@@ -65,7 +65,7 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-your-email@example.com}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-your-password}
       ACTIVATE_BASE_URL: ${ACTIVATE_BASE_URL:-http://localhost:5173/auth/activate}
-      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_SECRET: ${JWT_SECRET:-cardLearnJwtSecretKey2024DefaultForDevOnly!@#$%}
       JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx512m -XX:+UseG1GC}
     depends_on:
       mysql:
