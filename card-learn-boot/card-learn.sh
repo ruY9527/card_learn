@@ -82,7 +82,7 @@ find_config() {
     local config_file=""
     # 查找 conf 目录下的 yml 文件
     if [ -d "$CONF_DIR" ]; then
-        config_file=$(find "$CONF_DIR" -name "*.yml" -o -name "*.yaml" | head -1)
+        config_file=$(find "$CONF_DIR" \( -name "*.yml" -o -name "*.yaml" \) -print | head -1)
     fi
     echo "$config_file"
 }
