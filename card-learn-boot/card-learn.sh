@@ -246,15 +246,14 @@ start() {
     # 构建 JVM 参数
     local jvm_opts=$(build_jvm_opts)
     
-    # 启动命令（用数组避免参数拆分问题）
+    # 启动命令
     local detected_jdk=$(detect_jdk_version)
     print_info "JDK 版本: ${detected_jdk}"
     print_info "启动命令: ${JAVA_CMD} ${jvm_opts} -jar ${jar_file} ${config_param}"
 
-    # 后台启动，disown 使其不受终端关闭影响
-    "$JAVA_CMD" $jvm_opts -jar "$jar_file" $config_param > "${LOG_DIR}/console.log" 2>&1 < /dev/null &
+    # 后台启动（-- 分隔 nohup 自身选项和要执行的命令）
+    nohup -- "$JAVA_CMD" $jvm_opts -jar "$jar_file" $config_param > "${LOG_DIR}/console.log" 2>&1 < /dev/null &
     local pid=$!
-    disown $pid
     echo $pid > "$PID_FILE"
     
     # 等待启动
