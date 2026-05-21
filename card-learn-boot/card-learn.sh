@@ -246,17 +246,15 @@ start() {
     # 构建 JVM 参数
     local jvm_opts=$(build_jvm_opts)
     
-    # 启动命令
-    local start_cmd="${JAVA_CMD} ${jvm_opts} -jar '${jar_file}' ${config_param}"
-
+    # 启动命令（用数组避免参数拆分问题）
     local detected_jdk=$(detect_jdk_version)
     print_info "JDK 版本: ${detected_jdk}"
-    print_info "启动命令: $start_cmd"
+    print_info "启动命令: ${JAVA_CMD} ${jvm_opts} -jar ${jar_file} ${config_param}"
 
-    # 后台启动（eval 确保带引号的参数正确传递）
-    eval "nohup $start_cmd > '${LOG_DIR}/console.log' 2>&1 &"
-
+    # 后台启动，disown 使其不受终端关闭影响
+    "$JAVA_CMD" $jvm_opts -jar "$jar_file" $config_param > "${LOG_DIR}/console.log" 2>&1 < /dev/null &
     local pid=$!
+    disown $pid
     echo $pid > "$PID_FILE"
     
     # 等待启动
