@@ -3,8 +3,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 -- ================================================
 -- Card Learn 数据库初始化脚本
--- 合并时间: 2026-05-05
--- 包含所有版本的表结构和数据
+-- 合并时间: 2026-05-21
+-- 包含所有版本的表结构和数据 (V1 ~ V19)
 -- ================================================
 
 -- ----------------------------
@@ -24,16 +24,19 @@ CREATE TABLE `sys_user` (
   `password` varchar(100) NOT NULL COMMENT '密码',
   `nickname` varchar(50) DEFAULT NULL COMMENT '用户昵称',
   `avatar` varchar(255) DEFAULT '' COMMENT '头像地址',
+  `email` varchar(100) NOT NULL DEFAULT '' COMMENT '邮箱',
   `status` char(1) DEFAULT '0' COMMENT '帐号状态（0正常 1停用）',
   `del_flag` char(1) DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
+  `source` varchar(20) NOT NULL DEFAULT 'email' COMMENT '用户来源: email=邮箱注册, admin=管理员添加, init=系统初始化',
   `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
   `update_time` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`user_id`)
+  PRIMARY KEY (`user_id`),
+  UNIQUE KEY `uk_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='后台用户信息表';
 
-INSERT INTO `sys_user` (`username`, `password`, `nickname`, `status`) VALUES ('admin', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '管理员', '0');
+INSERT INTO `sys_user` (`username`, `password`, `nickname`, `status`, `source`) VALUES ('admin', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '管理员', '0', 'init');
 
 -- ----------------------------
 -- 2. 角色表
@@ -201,7 +204,9 @@ CREATE TABLE IF NOT EXISTS `sys_config` (
 INSERT INTO `sys_config` (`config_key`, `config_value`, `config_name`, `config_type`, `description`) VALUES
 ('sprint_exam_date', '2027-12-20', '考研倒计时日期', 'date', '考研冲刺阶段倒计时目标日期'),
 ('sprint_exam_name', '2027年全国硕士研究生招生考试', '考试名称', 'string', '冲刺阶段考试名称'),
-('sprint_enabled', 'true', '冲刺模式开关', 'boolean', '是否启用冲刺模式倒计时显示');
+('sprint_enabled', 'true', '冲刺模式开关', 'boolean', '是否启用冲刺模式倒计时显示'),
+('email_activation_required', 'true', '邮箱激活开关', 'boolean', '注册后是否需要邮箱激活，true=需要激活，false=直接激活'),
+('email_activate_url', 'http://localhost:5173/auth/activate', '邮箱激活链接地址', 'string', '激活邮件中的链接域名地址，如 https://yourdomain.com/auth/activate');
 
 -- ----------------------------
 -- 操作日志表
@@ -365,9 +370,10 @@ ADD COLUMN `update_user_id` bigint DEFAULT NULL COMMENT '更新人ID' AFTER `upd
 ALTER TABLE `sys_user`
 ADD COLUMN `update_user_id` bigint DEFAULT NULL COMMENT '更新人ID' AFTER `update_time`;
 
-ALTER TABLE `sys_app_user`
-ADD COLUMN `update_time` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间' AFTER `create_time`,
-ADD COLUMN `update_user_id` bigint DEFAULT NULL COMMENT '更新人ID' AFTER `update_time`;
+-- sys_app_user 已在 V12 中删除，跳过此变更
+-- ALTER TABLE `sys_app_user`
+-- ADD COLUMN `update_time` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间' AFTER `create_time`,
+-- ADD COLUMN `update_user_id` bigint DEFAULT NULL COMMENT '更新人ID' AFTER `update_time`;
 
 ALTER TABLE `biz_feedback`
 ADD COLUMN `update_user_id` bigint DEFAULT NULL COMMENT '更新人ID' AFTER `update_time`;
@@ -416,14 +422,10 @@ GROUP BY card_id;
 -- ----------------------------
 -- V6: 合并 sys_app_user 到 sys_user，统一用户表
 -- Date: 2026-04-27
+-- 注意: biz_user_progress 和 biz_feedback 已在建表时使用 user_id，跳过
 -- ----------------------------
-ALTER TABLE `biz_user_progress` CHANGE COLUMN `app_user_id` `user_id` BIGINT DEFAULT NULL COMMENT '用户ID';
-ALTER TABLE `biz_user_progress` DROP INDEX `idx_user_card`;
-ALTER TABLE `biz_user_progress` ADD INDEX `idx_user_card` (`user_id`, `card_id`);
-
-ALTER TABLE `biz_feedback` CHANGE COLUMN `app_user_id` `user_id` BIGINT DEFAULT NULL COMMENT '用户ID';
-ALTER TABLE `biz_feedback` DROP INDEX `idx_app_user_id`;
-ALTER TABLE `biz_feedback` ADD INDEX `idx_user_id` (`user_id`);
+-- biz_user_progress 已使用 user_id，无需变更
+-- biz_feedback 已使用 user_id，无需变更
 
 ALTER TABLE `biz_card_comment` CHANGE COLUMN `app_user_id` `user_id` BIGINT NOT NULL COMMENT '用户ID';
 ALTER TABLE `biz_card_comment` DROP INDEX `idx_app_user_id`;
@@ -438,6 +440,7 @@ CREATE TABLE biz_study_history (
   user_id BIGINT COMMENT '用户ID',
   card_id BIGINT NOT NULL COMMENT '卡片ID',
   status TINYINT NOT NULL COMMENT '状态: 0=未学, 1=模糊, 2=掌握',
+  source VARCHAR(20) DEFAULT NULL COMMENT '学习来源: web/ios/mini',
   create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '学习时间',
   INDEX idx_user_card (user_id, card_id),
   INDEX idx_user_status (user_id, status)
@@ -615,6 +618,8 @@ CREATE TABLE IF NOT EXISTS `biz_learning_goal` (
   `goal_type` VARCHAR(16) NOT NULL COMMENT '目标类型(daily_learn/daily_master)',
   `target_count` INT NOT NULL DEFAULT 20 COMMENT '目标数量',
   `enabled` TINYINT NOT NULL DEFAULT 1 COMMENT '是否启用(0禁用1启用)',
+  `reminder_hour` INT DEFAULT NULL COMMENT '提醒小时(0-23)',
+  `reminder_minute` INT DEFAULT NULL COMMENT '提醒分钟(0-59)',
   `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
