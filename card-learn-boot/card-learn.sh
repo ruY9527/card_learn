@@ -111,6 +111,33 @@ get_pid() {
     fi
 }
 
+# 查找 java 命令（兼容非交互式 shell PATH 不完整的情况）
+find_java() {
+    # 1. 已有 JAVA_HOME 且包含 java
+    if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+        echo "$JAVA_HOME/bin/java"
+        return
+    fi
+    # 2. PATH 中有 java
+    if command -v java &> /dev/null; then
+        echo "java"
+        return
+    fi
+    # 3. 常见安装路径查找
+    for dir in \
+        /usr/lib/jvm/java-17-openjdk* \
+        /usr/lib/jvm/java-11-openjdk* \
+        /usr/lib/jvm/java-8-openjdk* \
+        /usr/java/latest \
+        /usr/local/java; do
+        if [ -x "$dir/bin/java" ]; then
+            echo "$dir/bin/java"
+            return
+        fi
+    done
+    echo ""
+}
+
 # 检测 JDK 版本
 detect_jdk_version() {
     if [ "$JDK_VERSION" != "auto" ]; then
@@ -118,41 +145,42 @@ detect_jdk_version() {
         return
     fi
 
-    if ! command -v java &> /dev/null; then
+    local java_cmd=$(find_java)
+    if [ -z "$java_cmd" ]; then
         echo ""
         return
     fi
 
-    local version=$(java -version 2>&1 | head -1 | cut -d'"' -f2 | cut -d'.' -f1)
+    local version=$("$java_cmd" -version 2>&1 | head -1 | cut -d'"' -f2 | cut -d'.' -f1)
     if [ "$version" = "1" ]; then
-        java -version 2>&1 | head -1 | cut -d'"' -f2 | cut -d'.' -f2
+        "$java_cmd" -version 2>&1 | head -1 | cut -d'"' -f2 | cut -d'.' -f2
     else
         echo "$version"
     fi
 }
 
-# 设置 JAVA_HOME
+# 设置 JAVA_CMD
 set_java_home() {
     local version=$1
 
     if [ "$version" = "8" ]; then
         if [ -n "$JDK8_HOME" ] && [ -d "$JDK8_HOME" ]; then
             JAVA_CMD="$JDK8_HOME/bin/java"
-        elif [ -n "$JAVA_HOME" ]; then
+        elif [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
             JAVA_CMD="$JAVA_HOME/bin/java"
         else
-            JAVA_CMD="java"
+            JAVA_CMD=$(find_java)
         fi
     elif [ "$version" = "17" ]; then
         if [ -n "$JDK17_HOME" ] && [ -d "$JDK17_HOME" ]; then
             JAVA_CMD="$JDK17_HOME/bin/java"
-        elif [ -n "$JAVA_HOME" ]; then
+        elif [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
             JAVA_CMD="$JAVA_HOME/bin/java"
         else
-            JAVA_CMD="java"
+            JAVA_CMD=$(find_java)
         fi
     else
-        JAVA_CMD="java"
+        JAVA_CMD=$(find_java)
     fi
 }
 
