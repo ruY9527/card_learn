@@ -20,7 +20,7 @@ import java.util.List;
  * 学习报告控制器
  */
 @RestController
-@RequestMapping("/api/learning")
+@RequestMapping("/learning")
 @Api(tags = "学习报告")
 public class LearningReportController {
 

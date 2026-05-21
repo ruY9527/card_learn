@@ -46,7 +46,7 @@ import java.util.stream.Collectors;
  */
 @SuppressWarnings("unchecked")
 @RestController
-@RequestMapping("/api/miniprogram")
+@RequestMapping("/miniprogram")
 @Api(tags = "小程序公开接口")
 public class MiniProgramController {
 

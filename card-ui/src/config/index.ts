@@ -10,10 +10,10 @@ type Config = {
 
 const config: Config = {
   development: {
-    baseURL: '/api'
+    baseURL: ''
   },
   production: {
-    baseURL: '/api'
+    baseURL: ''
   }
 }
 

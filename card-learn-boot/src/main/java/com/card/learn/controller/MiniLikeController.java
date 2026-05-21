@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
  * 小程序点赞Controller
  */
 @RestController
-@RequestMapping("/api/miniprogram/like")
+@RequestMapping("/miniprogram/like")
 @Api(tags = "小程序点赞")
 public class MiniLikeController {
 

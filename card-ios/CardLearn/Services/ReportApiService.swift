@@ -7,7 +7,7 @@ final class ReportApiService: BaseApiService {
     // MARK: - 获取当前周期报告
 
     func getCurrentReport(userId: Int?, type: String = "weekly") async throws -> ReportDetail {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/learning/report/current"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/learning/report/current"))!
         var queryItems = [URLQueryItem(name: "type", value: type)]
         if let userId = userId {
             queryItems.append(URLQueryItem(name: "userId", value: String(userId)))
@@ -23,7 +23,7 @@ final class ReportApiService: BaseApiService {
     // MARK: - 获取历史报告列表
 
     func getHistoryReports(userId: Int?, type: String = "weekly", page: Int = 1, size: Int = 4) async throws -> ReportHistoryResponse {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/learning/report/history"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/learning/report/history"))!
         var queryItems = [
             URLQueryItem(name: "type", value: type),
             URLQueryItem(name: "page", value: String(page)),
@@ -43,7 +43,7 @@ final class ReportApiService: BaseApiService {
     // MARK: - 获取指定报告详情
 
     func getReportById(reportId: Int, userId: Int?) async throws -> ReportDetail {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/learning/report/\(reportId)"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/learning/report/\(reportId)"))!
         if let userId = userId {
             urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
         }
@@ -57,7 +57,7 @@ final class ReportApiService: BaseApiService {
     // MARK: - 获取薄弱点列表
 
     func getWeakPoints(userId: Int?, page: Int = 1, size: Int = 20) async throws -> WeakPointResponse {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/learning/weak-points"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/learning/weak-points"))!
         var queryItems = [
             URLQueryItem(name: "page", value: String(page)),
             URLQueryItem(name: "size", value: String(size))
@@ -76,7 +76,7 @@ final class ReportApiService: BaseApiService {
     // MARK: - 标记薄弱点已复习
 
     func markWeakPointReviewed(cardId: Int, userId: Int?) async throws {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/learning/weak-points/\(cardId)/review"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/learning/weak-points/\(cardId)/review"))!
         if let userId = userId {
             urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
         }

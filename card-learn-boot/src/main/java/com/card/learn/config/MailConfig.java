@@ -17,7 +17,7 @@ public class MailConfig {
     @Value("${spring.mail.host:smtp.example.com}")
     private String host;
 
-    @Value("${spring.mail.port:587}")
+    @Value("${spring.mail.port:465}")
     private Integer port;
 
     @Value("${spring.mail.username:noreply@example.com}")
@@ -33,11 +33,15 @@ public class MailConfig {
         mailSender.setPort(port);
         mailSender.setUsername(username);
         mailSender.setPassword(password);
+        mailSender.setProtocol("smtp");
         mailSender.setDefaultEncoding("UTF-8");
 
         Properties props = mailSender.getJavaMailProperties();
         props.put("mail.smtp.auth", "true");
-        props.put("mail.smtp.starttls.enable", "true");
+        props.put("mail.smtp.ssl.enable", "true");
+        props.put("mail.smtp.ssl.trust", host);
+        props.put("mail.smtp.timeout", "15000");
+        props.put("mail.smtp.connectiontimeout", "15000");
 
         return mailSender;
     }

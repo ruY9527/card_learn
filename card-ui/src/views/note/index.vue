@@ -134,7 +134,7 @@ const fetchData = async () => {
 
 const fetchSubjects = async () => {
   try {
-    const res = await request.get<any, { data: Subject[] }>('/api/miniprogram/subjects')
+    const res = await request.get<any, { data: Subject[] }>('/miniprogram/subjects')
     subjectList.value = res.data || []
   } catch (error) {
     console.error('获取科目列表失败:', error)
@@ -148,7 +148,7 @@ const handleExport = async () => {
   }
 
   try {
-    const res = await request.get<any, { data: string }>('/api/miniprogram/note/export', {
+    const res = await request.get<any, { data: string }>('/miniprogram/note/export', {
       params: { ...queryParams, pageSize: 1000 }
     })
     const content = res.data || ''

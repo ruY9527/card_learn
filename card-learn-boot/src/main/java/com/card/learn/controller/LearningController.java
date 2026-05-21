@@ -20,7 +20,7 @@ import java.util.List;
  * 学习服务Controller（SM-2、复习计划、统计）
  */
 @RestController
-@RequestMapping("/api/learning")
+@RequestMapping("/learning")
 @Api(tags = "学习服务")
 public class LearningController {
 

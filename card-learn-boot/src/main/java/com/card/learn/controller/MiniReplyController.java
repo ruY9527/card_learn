@@ -18,7 +18,7 @@ import java.util.List;
  * 小程序回复Controller
  */
 @RestController
-@RequestMapping("/api/miniprogram/reply")
+@RequestMapping("/miniprogram/reply")
 @Api(tags = "小程序回复")
 public class MiniReplyController {
 

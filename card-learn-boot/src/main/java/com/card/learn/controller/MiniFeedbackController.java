@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
  * 小程序端反馈控制器（需要登录）
  */
 @RestController
-@RequestMapping("/api/miniprogram/feedback")
+@RequestMapping("/miniprogram/feedback")
 @Api(tags = "小程序反馈接口（需登录）")
 public class MiniFeedbackController {
 

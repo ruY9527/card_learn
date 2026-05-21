@@ -82,30 +82,30 @@ public class SecurityConfig {
             ).permitAll()
             // 放行接口 - 小程序公开API（无需登录验证）
             .antMatchers(
-                "/api/miniprogram/login",
-                "/api/miniprogram/majors",
-                "/api/miniprogram/subjects",
-                "/api/miniprogram/cards",
-                "/api/miniprogram/cards/**",
-                "/api/miniprogram/progress",
-                "/api/miniprogram/stats",
-                "/api/miniprogram/subjects/**/stats",
-                "/api/miniprogram/review",
-                "/api/miniprogram/recommend",
-                "/api/miniprogram/sprint-config",
-                "/api/miniprogram/study-history/**",
-                "/api/miniprogram/feedback/list",
-                "/api/miniprogram/feedback/*",
-                "/api/miniprogram/comment/**",
-                "/api/miniprogram/reply/**",
-                "/api/miniprogram/like/**",
-                "/api/miniprogram/note/**"
+                "/miniprogram/login",
+                "/miniprogram/majors",
+                "/miniprogram/subjects",
+                "/miniprogram/cards",
+                "/miniprogram/cards/**",
+                "/miniprogram/progress",
+                "/miniprogram/stats",
+                "/miniprogram/subjects/**/stats",
+                "/miniprogram/review",
+                "/miniprogram/recommend",
+                "/miniprogram/sprint-config",
+                "/miniprogram/study-history/**",
+                "/miniprogram/feedback/list",
+                "/miniprogram/feedback/*",
+                "/miniprogram/comment/**",
+                "/miniprogram/reply/**",
+                "/miniprogram/like/**",
+                "/miniprogram/note/**"
             ).permitAll()
             // 放行接口 - 学习服务API
             .antMatchers(
-                "/api/learning/**",
-                "/api/incentive/**",
-                "/api/dashboard/**"
+                "/learning/**",
+                "/incentive/**",
+                "/dashboard/**"
             ).permitAll()
             // 其他请求需要认证
             .anyRequest().authenticated()

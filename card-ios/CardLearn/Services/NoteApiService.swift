@@ -5,7 +5,7 @@ final class NoteApiService: BaseApiService {
     static let shared = NoteApiService()
 
     func getMyNotes(userId: Int, subjectId: Int? = nil, keyword: String? = nil, pageNum: Int = 1, pageSize: Int = AppPageSize.comments) async throws -> PageResponse<Note> {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/note/my"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/note/my"))!
         var queryItems = [
             URLQueryItem(name: "userId", value: String(userId)),
             URLQueryItem(name: "pageNum", value: String(pageNum)),
@@ -27,7 +27,7 @@ final class NoteApiService: BaseApiService {
     }
 
     func editNote(noteId: Int, userId: Int, content: String) async throws {
-        let url = URL(string: config.getApiUrl(path: "/api/miniprogram/note/\(noteId)"))!
+        let url = URL(string: config.getApiUrl(path: "/miniprogram/note/\(noteId)"))!
         var request = URLRequest(url: url)
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -41,7 +41,7 @@ final class NoteApiService: BaseApiService {
     }
 
     func deleteNote(noteId: Int, userId: Int) async throws {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/note/\(noteId)"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/note/\(noteId)"))!
         urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
 
         var request = URLRequest(url: urlComponents.url!)
@@ -54,7 +54,7 @@ final class NoteApiService: BaseApiService {
     }
 
     func exportNotes(userId: Int, subjectId: Int? = nil) async throws -> String {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/note/export"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/note/export"))!
         var queryItems = [URLQueryItem(name: "userId", value: String(userId))]
         if let subjectId = subjectId, subjectId > 0 {
             queryItems.append(URLQueryItem(name: "subjectId", value: String(subjectId)))

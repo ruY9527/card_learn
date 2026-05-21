@@ -28,7 +28,7 @@ import java.util.List;
  * 小程序用户录入卡片控制器（使用临时表）
  */
 @RestController
-@RequestMapping("/api/miniprogram/card")
+@RequestMapping("/miniprogram/card")
 @Api(tags = "小程序用户卡片管理")
 public class MiniCardController {
 

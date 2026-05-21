@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
  * 小程序评论/笔记Controller
  */
 @RestController
-@RequestMapping("/api/miniprogram")
+@RequestMapping("/miniprogram")
 @Api(tags = "小程序评论/笔记")
 public class MiniCommentController {
 

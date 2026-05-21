@@ -7,7 +7,7 @@ final class LearningApiService: BaseApiService {
     // MARK: - SM-2 进度
 
     func getSM2Progress(cardId: Int, appUserId: Int?) async throws -> SM2Progress {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/learning/sm2/progress"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/learning/sm2/progress"))!
         var queryItems = [URLQueryItem(name: "cardId", value: String(cardId))]
         if let appUserId = appUserId {
             queryItems.append(URLQueryItem(name: "userId", value: String(appUserId)))
@@ -23,7 +23,7 @@ final class LearningApiService: BaseApiService {
     // MARK: - 复习
 
     func submitSM2Review(request: ReviewSubmitRequest, token: String?) async throws {
-        let url = URL(string: config.getApiUrl(path: "/api/learning/review"))!
+        let url = URL(string: config.getApiUrl(path: "/learning/review"))!
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -39,7 +39,7 @@ final class LearningApiService: BaseApiService {
     }
 
     func submitSimpleReview(cardId: Int, userId: Int?, status: Int, source: String = "ios") async throws -> ReviewResultVO {
-        let url = URL(string: config.getApiUrl(path: "/api/learning/review/simple"))!
+        let url = URL(string: config.getApiUrl(path: "/learning/review/simple"))!
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -57,7 +57,7 @@ final class LearningApiService: BaseApiService {
     // MARK: - 复习计划
 
     func getReviewPlan(appUserId: Int?) async throws -> [ReviewPlanResponse] {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/learning/plan"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/learning/plan"))!
         if let appUserId = appUserId {
             urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(appUserId))]
         }
@@ -71,7 +71,7 @@ final class LearningApiService: BaseApiService {
     // MARK: - 学习历史
 
     func getCardStudyHistory(cardId: Int, userId: Int) async throws -> CardStudyHistoryResponse {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/study-history/card/\(cardId)"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/study-history/card/\(cardId)"))!
         urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
         let response: APIResponse<CardStudyHistoryResponse> = try await get(url: urlComponents.url!)
         if response.code == 200, let history = response.data {
@@ -83,7 +83,7 @@ final class LearningApiService: BaseApiService {
     // MARK: - 科目进度与学习统计
 
     func getSubjectProgress(appUserId: Int?) async throws -> [SubjectProgressResponse] {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/learning/subject-progress"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/learning/subject-progress"))!
         if let appUserId = appUserId {
             urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(appUserId))]
         }
@@ -95,7 +95,7 @@ final class LearningApiService: BaseApiService {
     }
 
     func getLearningStats(appUserId: Int?) async throws -> LearningStatsResponse {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/learning/stats"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/learning/stats"))!
         if let appUserId = appUserId {
             urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(appUserId))]
         }
@@ -109,7 +109,7 @@ final class LearningApiService: BaseApiService {
     // MARK: - 设备注册
 
     func registerDevice(userId: Int, deviceToken: String, deviceType: String) async throws {
-        let url = URL(string: config.getApiUrl(path: "/api/learning/device/register"))!
+        let url = URL(string: config.getApiUrl(path: "/learning/device/register"))!
         var urlRequest = URLRequest(url: url)
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")

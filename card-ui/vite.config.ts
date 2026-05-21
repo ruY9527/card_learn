@@ -12,26 +12,61 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
-      '/api/miniprogram': {
+      '/miniprogram': {
         target: 'http://localhost:8080',
         changeOrigin: true
       },
-      '/api/learning': {
+      '/learning': {
         target: 'http://localhost:8080',
         changeOrigin: true
       },
-      '/api/dashboard': {
+      '/dashboard': {
         target: 'http://localhost:8080',
         changeOrigin: true
       },
-      '/api/incentive': {
+      '/incentive': {
         target: 'http://localhost:8080',
         changeOrigin: true
       },
-      '/api': {
+      '/auth': {
         target: 'http://localhost:8080',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
+        changeOrigin: true
+      },
+      '/captcha': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/major': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/subject': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/card': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/tag': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/feedback': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/system': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/admin': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/ai': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
       }
     }
   }

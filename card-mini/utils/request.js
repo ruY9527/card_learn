@@ -192,14 +192,14 @@ const login = (data) => {
 /**
  * 获取专业列表
  */
-const getMajorList = () => request({ url: '/api/miniprogram/majors' })
+const getMajorList = () => request({ url: '/miniprogram/majors' })
 
 /**
  * 获取科目列表
  * @param {number} majorId - 专业ID（可选）
  */
 const getSubjectList = (majorId) =>
-  request({ url: '/api/miniprogram/subjects', data: { majorId } })
+  request({ url: '/miniprogram/subjects', data: { majorId } })
 
 /**
  * 分页获取卡片列表
@@ -212,7 +212,7 @@ const getSubjectList = (majorId) =>
  * @param {number} params.pageSize - 每页数量
  */
 const getCardPage = (params) =>
-  request({ url: '/api/miniprogram/cards', data: params })
+  request({ url: '/miniprogram/cards', data: params })
 
 /**
  * 获取已学习卡片列表
@@ -221,7 +221,7 @@ const getCardPage = (params) =>
  * @param {number} pageSize - 每页数量
  */
 const getLearnedCards = (userId, pageNum = 1, pageSize = 20) =>
-  request({ url: '/api/miniprogram/cards', data: { userId: userId, status: 'learned', pageNum, pageSize } })
+  request({ url: '/miniprogram/cards', data: { userId: userId, status: 'learned', pageNum, pageSize } })
 
 /**
  * 获取已掌握卡片列表
@@ -230,7 +230,7 @@ const getLearnedCards = (userId, pageNum = 1, pageSize = 20) =>
  * @param {number} pageSize - 每页数量
  */
 const getMasteredCards = (userId, pageNum = 1, pageSize = 20) =>
-  request({ url: '/api/miniprogram/cards', data: { userId: userId, status: 'mastered', pageNum, pageSize } })
+  request({ url: '/miniprogram/cards', data: { userId: userId, status: 'mastered', pageNum, pageSize } })
 
 /**
  * 获取待复习卡片列表
@@ -239,7 +239,7 @@ const getMasteredCards = (userId, pageNum = 1, pageSize = 20) =>
  * @param {number} pageSize - 每页数量
  */
 const getReviewCardsList = (userId, pageNum = 1, pageSize = 20) =>
-  request({ url: '/api/miniprogram/cards', data: { userId: userId, status: 'review', pageNum, pageSize } })
+  request({ url: '/miniprogram/cards', data: { userId: userId, status: 'review', pageNum, pageSize } })
 
 /**
  * 获取卡片详情
@@ -247,7 +247,7 @@ const getReviewCardsList = (userId, pageNum = 1, pageSize = 20) =>
  * @param {number} userId - 用户ID（可选）
  */
 const getCardById = (cardId, userId) =>
-  request({ url: `/api/miniprogram/cards/${cardId}`, data: { userId: userId } })
+  request({ url: `/miniprogram/cards/${cardId}`, data: { userId: userId } })
 
 /**
  * 更新学习进度
@@ -257,14 +257,14 @@ const getCardById = (cardId, userId) =>
  * @param {number} data.status - 状态 0未学/1模糊/2掌握
  */
 const updateProgress = (data) =>
-  request({ url: '/api/miniprogram/progress', method: 'POST', data })
+  request({ url: '/miniprogram/progress', method: 'POST', data })
 
 /**
  * 获取学习统计
  * @param {number} userId - 用户ID（可选）
  */
 const getProgressStats = (userId) =>
-  request({ url: '/api/miniprogram/stats', data: { userId: userId } })
+  request({ url: '/miniprogram/stats', data: { userId: userId } })
 
 /**
  * 获取科目学习统计
@@ -272,14 +272,14 @@ const getProgressStats = (userId) =>
  * @param {number} userId - 用户ID（可选）
  */
 const getSubjectStats = (subjectId, userId) =>
-  request({ url: `/api/miniprogram/subjects/${subjectId}/stats`, data: { userId: userId } })
+  request({ url: `/miniprogram/subjects/${subjectId}/stats`, data: { userId: userId } })
 
 /**
  * 获取待复习卡片
  * @param {number} userId - 用户ID（可选）
  */
 const getReviewCards = (userId) =>
-  request({ url: '/api/miniprogram/review', data: { userId: userId } })
+  request({ url: '/miniprogram/review', data: { userId: userId } })
 
 // ==================== 反馈相关API（需登录） ====================
 
@@ -295,7 +295,7 @@ const getReviewCards = (userId) =>
  * @param {string} data.images - 图片URL列表JSON字符串（可选）
  */
 const submitFeedback = (data) =>
-  request({ url: '/api/miniprogram/feedback', method: 'POST', data, needAuth: true })
+  request({ url: '/miniprogram/feedback', method: 'POST', data, needAuth: true })
 
 /**
  * 获取用户反馈列表
@@ -304,27 +304,27 @@ const submitFeedback = (data) =>
  * @param {number} pageSize - 每页数量
  */
 const getUserFeedbackList = (userId, pageNum = 1, pageSize = 10) =>
-  request({ url: '/api/miniprogram/feedback/list', data: { userId: userId, pageNum, pageSize }, needAuth: true })
+  request({ url: '/miniprogram/feedback/list', data: { userId: userId, pageNum, pageSize }, needAuth: true })
 
 /**
  * 获取反馈详情
  * @param {number} id - 反馈ID
  */
 const getFeedbackById = (id) =>
-  request({ url: `/api/miniprogram/feedback/${id}`, needAuth: true })
+  request({ url: `/miniprogram/feedback/${id}`, needAuth: true })
 
 /**
  * 获取冲刺配置（倒计时）
  */
 const getSprintConfig = () =>
-  request({ url: '/api/miniprogram/sprint-config' })
+  request({ url: '/miniprogram/sprint-config' })
 
 /**
  * 获取今日推荐卡片（每个科目2条）
  * @param {number} majorId - 专业ID（可选，不传则获取所有专业的推荐）
  */
 const getRecommendCards = (majorId) =>
-  request({ url: '/api/miniprogram/recommend', data: { majorId } })
+  request({ url: '/miniprogram/recommend', data: { majorId } })
 
 // ==================== 用户录入卡片API ====================
 
@@ -333,7 +333,7 @@ const getRecommendCards = (majorId) =>
  * @param {Object} data - 卡片数据
  */
 const createCardByUser = (data) =>
-  request({ url: '/api/miniprogram/card/create', method: 'POST', data, needAuth: true })
+  request({ url: '/miniprogram/card/create', method: 'POST', data, needAuth: true })
 
 /**
  * 获取我的卡片列表
@@ -343,20 +343,20 @@ const createCardByUser = (data) =>
  * @param {string} params.auditStatus - 审核状态 0待审批 1已通过 2已拒绝
  */
 const getMyCards = (params) =>
-  request({ url: '/api/miniprogram/card/my', data: params, needAuth: true })
+  request({ url: '/miniprogram/card/my', data: params, needAuth: true })
 
 /**
  * 获取我的卡片统计
  */
 const getMyCardStats = () =>
-  request({ url: '/api/miniprogram/card/my/stats', needAuth: true })
+  request({ url: '/miniprogram/card/my/stats', needAuth: true })
 
 /**
  * 删除我的卡片
  * @param {number} id - 草稿ID
  */
 const deleteMyCard = (id) =>
-  request({ url: `/api/miniprogram/card/my/${id}`, method: 'DELETE', needAuth: true })
+  request({ url: `/miniprogram/card/my/${id}`, method: 'DELETE', needAuth: true })
 
 // ==================== 评论相关API ====================
 
@@ -370,7 +370,7 @@ const deleteMyCard = (id) =>
  * @param {string} data.commentType - 评论类型：QUALITY/POOR/NEUTRAL
  */
 const submitComment = (data) =>
-  request({ url: '/api/miniprogram/comment/submit', method: 'POST', data, needAuth: true })
+  request({ url: '/miniprogram/comment/submit', method: 'POST', data, needAuth: true })
 
 /**
  * 获取卡片评论列表
@@ -379,14 +379,14 @@ const submitComment = (data) =>
  * @param {number} pageSize - 每页数量
  */
 const getCardComments = (cardId, pageNum = 1, pageSize = 10) =>
-  request({ url: `/api/miniprogram/comment/list/${cardId}`, data: { pageNum, pageSize } })
+  request({ url: `/miniprogram/comment/list/${cardId}`, data: { pageNum, pageSize } })
 
 /**
  * 获取卡片评论统计
  * @param {number} cardId - 卡片ID
  */
 const getCommentStats = (cardId) =>
-  request({ url: `/api/miniprogram/comment/stats/${cardId}` })
+  request({ url: `/miniprogram/comment/stats/${cardId}` })
 
 // ==================== 回复相关API ====================
 
@@ -396,7 +396,7 @@ const getCommentStats = (cardId) =>
  * @param {Object} data - 回复数据
  */
 const submitReply = (commentId, data) =>
-  request({ url: `/api/miniprogram/reply/${commentId}`, method: 'POST', data, needAuth: true })
+  request({ url: `/miniprogram/reply/${commentId}`, method: 'POST', data, needAuth: true })
 
 /**
  * 获取评论的回复列表
@@ -406,7 +406,7 @@ const submitReply = (commentId, data) =>
  * @param {number} pageSize - 每页数量
  */
 const getReplyList = (commentId, userId, pageNum = 1, pageSize = 10) =>
-  request({ url: `/api/miniprogram/reply/list/${commentId}`, data: { userId, pageNum, pageSize } })
+  request({ url: `/miniprogram/reply/list/${commentId}`, data: { userId, pageNum, pageSize } })
 
 /**
  * 获取子回复列表
@@ -414,7 +414,7 @@ const getReplyList = (commentId, userId, pageNum = 1, pageSize = 10) =>
  * @param {number} userId - 用户ID（可选）
  */
 const getChildrenReplies = (parentReplyId, userId) =>
-  request({ url: `/api/miniprogram/reply/children/${parentReplyId}`, data: { userId } })
+  request({ url: `/miniprogram/reply/children/${parentReplyId}`, data: { userId } })
 
 /**
  * 删除回复
@@ -422,7 +422,7 @@ const getChildrenReplies = (parentReplyId, userId) =>
  * @param {number} userId - 用户ID
  */
 const deleteReply = (replyId, userId) =>
-  request({ url: `/api/miniprogram/reply/${replyId}`, method: 'DELETE', data: { userId }, needAuth: true })
+  request({ url: `/miniprogram/reply/${replyId}`, method: 'DELETE', data: { userId }, needAuth: true })
 
 // ==================== 点赞相关API ====================
 
@@ -432,7 +432,7 @@ const deleteReply = (replyId, userId) =>
  * @param {number} userId - 用户ID
  */
 const toggleCommentLike = (commentId, userId) =>
-  request({ url: `/api/miniprogram/like/comment/${commentId}`, method: 'POST', data: { userId }, needAuth: true })
+  request({ url: `/miniprogram/like/comment/${commentId}`, method: 'POST', data: { userId }, needAuth: true })
 
 /**
  * 点赞/取消点赞回复
@@ -440,7 +440,7 @@ const toggleCommentLike = (commentId, userId) =>
  * @param {number} userId - 用户ID
  */
 const toggleReplyLike = (replyId, userId) =>
-  request({ url: `/api/miniprogram/like/reply/${replyId}`, method: 'POST', data: { userId }, needAuth: true })
+  request({ url: `/miniprogram/like/reply/${replyId}`, method: 'POST', data: { userId }, needAuth: true })
 
 // ==================== 笔记相关API ====================
 
@@ -449,7 +449,7 @@ const toggleReplyLike = (replyId, userId) =>
  * @param {Object} params - 查询参数
  */
 const getMyNotes = (params) =>
-  request({ url: '/api/miniprogram/note/my', data: params, needAuth: true })
+  request({ url: '/miniprogram/note/my', data: params, needAuth: true })
 
 /**
  * 编辑笔记
@@ -458,7 +458,7 @@ const getMyNotes = (params) =>
  * @param {string} content - 笔记内容
  */
 const editNote = (noteId, userId, content) =>
-  request({ url: `/api/miniprogram/note/${noteId}`, method: 'PUT', data: { userId, content }, needAuth: true })
+  request({ url: `/miniprogram/note/${noteId}`, method: 'PUT', data: { userId, content }, needAuth: true })
 
 /**
  * 删除笔记
@@ -466,14 +466,14 @@ const editNote = (noteId, userId, content) =>
  * @param {number} userId - 用户ID
  */
 const deleteNote = (noteId, userId) =>
-  request({ url: `/api/miniprogram/note/${noteId}`, method: 'DELETE', data: { userId }, needAuth: true })
+  request({ url: `/miniprogram/note/${noteId}`, method: 'DELETE', data: { userId }, needAuth: true })
 
 /**
  * 导出笔记
  * @param {Object} params - 查询参数
  */
 const exportNotes = (params) =>
-  request({ url: '/api/miniprogram/note/export', data: params, needAuth: true })
+  request({ url: '/miniprogram/note/export', data: params, needAuth: true })
 
 /**
  * 简化复习提交（服务端自动计算SM-2）
@@ -484,7 +484,7 @@ const exportNotes = (params) =>
  * @param {string} [data.source] - 学习来源: web/ios/mini
  */
 const submitReview = (data) =>
-  request({ url: '/api/learning/review/simple', method: 'POST', data })
+  request({ url: '/learning/review/simple', method: 'POST', data })
 
 // ==================== 账号注销API ====================
 
@@ -493,7 +493,7 @@ const submitReview = (data) =>
  * @param {string} password - 登录密码
  */
 const deleteAccount = (password) =>
-  request({ url: '/api/auth/account/delete', method: 'POST', data: { password }, needAuth: true })
+  request({ url: '/auth/account/delete', method: 'POST', data: { password }, needAuth: true })
 
 // 导出API方法
 module.exports = {

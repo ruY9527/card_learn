@@ -18,7 +18,7 @@ import java.util.List;
  * 激励系统Controller（成就、等级、经验值、目标、排行榜）
  */
 @RestController
-@RequestMapping("/api/incentive")
+@RequestMapping("/incentive")
 @Api(tags = "激励系统")
 public class IncentiveController {
 

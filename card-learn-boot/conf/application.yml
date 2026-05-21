@@ -7,6 +7,8 @@ server:
   port: 8080
 
 spring:
+  profiles:
+    active: local
   application:
     name: card-learn-boot
   
@@ -47,7 +49,7 @@ spring:
   # 邮件配置（通过环境变量注入，禁止明文提交密码）
   mail:
     host: ${MAIL_HOST:smtp.exmail.qq.com}
-    port: ${MAIL_PORT:587}
+    port: ${MAIL_PORT:465}
     protocol: smtp
     default-encoding: UTF-8
     username: ${MAIL_USERNAME:your-email@example.com}
@@ -56,7 +58,7 @@ spring:
       mail:
         smtp:
           auth: true
-          starttls:
+          ssl:
             enable: true
 
   # MVC 配置

@@ -24,7 +24,7 @@ import java.util.List;
  * Dashboard数据统计控制器
  */
 @RestController
-@RequestMapping("/api/dashboard")
+@RequestMapping("/dashboard")
 @Api(tags = "数据看板")
 public class DashboardController {
 

@@ -5,7 +5,7 @@ final class AuthApiService: BaseApiService {
     static let shared = AuthApiService()
 
     func getCaptcha() async throws -> CaptchaResponse {
-        let url = URL(string: config.getBaseUrl(path: "/captcha/generate"))!
+        let url = URL(string: config.getApiUrl(path: "/captcha/generate"))!
         let response: APIResponse<CaptchaResponse> = try await get(url: url)
         if response.code == 200, let captcha = response.data {
             return captcha
@@ -14,7 +14,7 @@ final class AuthApiService: BaseApiService {
     }
 
     func login(username: String, password: String, captcha: String, captchaKey: String) async throws -> LoginResponse {
-        let url = URL(string: config.getBaseUrl(path: "/auth/login"))!
+        let url = URL(string: config.getApiUrl(path: "/auth/login"))!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -36,7 +36,7 @@ final class AuthApiService: BaseApiService {
 
     /// 注销账号
     func deleteAccount(password: String, token: String) async throws -> APIResponse<String> {
-        let url = URL(string: config.getBaseUrl(path: "/auth/account/delete"))!
+        let url = URL(string: config.getApiUrl(path: "/auth/account/delete"))!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

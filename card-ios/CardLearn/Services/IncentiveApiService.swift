@@ -29,7 +29,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取成就列表
     func getAchievementList(userId: Int, category: String? = nil) async throws -> [Achievement] {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/achievement/list"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/achievement/list"))!
         urlComponents.queryItems = [
             URLQueryItem(name: "userId", value: String(userId))
         ]
@@ -45,7 +45,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取用户成就统计
     func getUserAchievements(userId: Int) async throws -> AchievementListResponse {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/achievement/user"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/achievement/user"))!
         urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
         let response: APIResponse<AchievementListResponse> = try await authGet(url: urlComponents.url!)
         guard response.code == 200, let data = response.data else {
@@ -56,7 +56,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 检查并解锁成就
     func checkAchievement(userId: Int, actionType: String, sourceId: String? = nil) async throws -> AchievementCheckResponse {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/achievement/check"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/achievement/check"))!
         urlComponents.queryItems = [
             URLQueryItem(name: "userId", value: String(userId)),
             URLQueryItem(name: "actionType", value: actionType)
@@ -75,7 +75,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取用户等级信息
     func getLevelInfo(userId: Int) async throws -> UserLevel {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/level/info"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/level/info"))!
         urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
         let response: APIResponse<UserLevel> = try await authGet(url: urlComponents.url!)
         guard response.code == 200, let data = response.data else {
@@ -86,7 +86,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取经验值日志
     func getExpLog(userId: Int, sourceType: String? = nil, pageNum: Int = 1, pageSize: Int = 20) async throws -> PageResponse<ExpLog> {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/level/exp-log"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/level/exp-log"))!
         var queryItems = [
             URLQueryItem(name: "userId", value: String(userId)),
             URLQueryItem(name: "pageNum", value: String(pageNum)),
@@ -107,7 +107,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取当前目标设置
     func getCurrentGoal(userId: Int) async throws -> LearningGoal {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/goal/current"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/goal/current"))!
         urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
         let response: APIResponse<LearningGoal> = try await authGet(url: urlComponents.url!)
         guard response.code == 200, let data = response.data else {
@@ -118,7 +118,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 设置学习目标
     func setGoal(userId: Int, request: GoalSetRequest) async throws -> LearningGoal {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/goal/set"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/goal/set"))!
         urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
 
         var urlRequest = makeRequest(url: urlComponents.url!, method: "POST")
@@ -134,7 +134,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取今日目标进度
     func getGoalProgress(userId: Int) async throws -> GoalProgress {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/goal/progress"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/goal/progress"))!
         urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
         let response: APIResponse<GoalProgress> = try await authGet(url: urlComponents.url!)
         guard response.code == 200, let data = response.data else {
@@ -145,7 +145,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取本周目标完成情况
     func getWeekGoalProgress(userId: Int) async throws -> [WeekGoalRecord] {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/goal/week"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/goal/week"))!
         urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(userId))]
         let response: APIResponse<[WeekGoalRecord]> = try await authGet(url: urlComponents.url!)
         guard response.code == 200, let data = response.data else {
@@ -158,7 +158,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取总排行榜
     func getTotalRank(pageNum: Int = 1, pageSize: Int = 20) async throws -> PageResponse<RankItem> {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/rank/total"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/rank/total"))!
         urlComponents.queryItems = [
             URLQueryItem(name: "pageNum", value: String(pageNum)),
             URLQueryItem(name: "pageSize", value: String(pageSize))
@@ -172,7 +172,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取周排行榜
     func getWeekRank(pageNum: Int = 1, pageSize: Int = 20) async throws -> PageResponse<RankItem> {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/rank/week"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/rank/week"))!
         urlComponents.queryItems = [
             URLQueryItem(name: "pageNum", value: String(pageNum)),
             URLQueryItem(name: "pageSize", value: String(pageSize))
@@ -186,7 +186,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取连击排行榜
     func getStreakRank(pageNum: Int = 1, pageSize: Int = 20) async throws -> PageResponse<RankItem> {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/incentive/rank/streak"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/incentive/rank/streak"))!
         urlComponents.queryItems = [
             URLQueryItem(name: "pageNum", value: String(pageNum)),
             URLQueryItem(name: "pageSize", value: String(pageSize))
@@ -200,7 +200,7 @@ final class IncentiveApiService: BaseApiService {
 
     /// 获取用户排名
     func getUserRank(userId: Int) async throws -> RankPosition {
-        let url = URL(string: config.getApiUrl(path: "/api/incentive/rank/user/\(userId)"))!
+        let url = URL(string: config.getApiUrl(path: "/incentive/rank/user/\(userId)"))!
         let response: APIResponse<RankPosition> = try await authGet(url: url)
         guard response.code == 200, let data = response.data else {
             throw APIError.serverError(response.message ?? "获取用户排名失败")

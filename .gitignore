@@ -43,6 +43,9 @@ logs/
 *.swp
 *~
 
+# PID files
+*.pid
+
 # Package lock (可选，根据团队约定)
 # package-lock.json
 # yarn.lock

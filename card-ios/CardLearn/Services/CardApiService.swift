@@ -14,7 +14,7 @@ final class CardApiService: BaseApiService {
 
     func getMajorList() async throws -> [Major] {
         return try await retry {
-            let url = URL(string: self.config.getApiUrl(path: "/api/miniprogram/majors"))!
+            let url = URL(string: self.config.getApiUrl(path: "/miniprogram/majors"))!
             let response: APIResponse<[Major]> = try await self.get(url: url)
             if response.code == 200, let data = response.data {
                 return data
@@ -24,7 +24,7 @@ final class CardApiService: BaseApiService {
     }
 
     func getSubjectList(majorId: Int?) async throws -> [Subject] {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/subjects"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/subjects"))!
         if let majorId = majorId {
             urlComponents.queryItems = [URLQueryItem(name: "majorId", value: String(majorId))]
         }
@@ -39,7 +39,7 @@ final class CardApiService: BaseApiService {
 
     func getCardPage(subjectId: Int?, frontContent: String?, appUserId: Int?, status: String?, startDate: String? = nil, endDate: String? = nil, pageNum: Int = 1, pageSize: Int = AppPageSize.cards) async throws -> PageResponse<Card> {
         return try await retry {
-            var urlComponents = URLComponents(string: self.config.getApiUrl(path: "/api/miniprogram/cards"))!
+            var urlComponents = URLComponents(string: self.config.getApiUrl(path: "/miniprogram/cards"))!
             var queryItems: [URLQueryItem] = [
                 URLQueryItem(name: "pageNum", value: String(pageNum)),
                 URLQueryItem(name: "pageSize", value: String(pageSize))
@@ -73,7 +73,7 @@ final class CardApiService: BaseApiService {
     }
 
     func getCardById(cardId: Int, appUserId: Int?) async throws -> Card {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/cards/\(cardId)"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/cards/\(cardId)"))!
         if let appUserId = appUserId {
             urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(appUserId))]
         }
@@ -87,7 +87,7 @@ final class CardApiService: BaseApiService {
     // MARK: - 学习进度
 
     func updateProgress(cardId: Int, appUserId: Int?, status: Int, token: String?) async throws {
-        let url = URL(string: config.getApiUrl(path: "/api/miniprogram/progress"))!
+        let url = URL(string: config.getApiUrl(path: "/miniprogram/progress"))!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -107,7 +107,7 @@ final class CardApiService: BaseApiService {
     // MARK: - 统计
 
     func getSubjectStats(subjectId: Int, appUserId: Int?) async throws -> SubjectStats {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/subjects/\(subjectId)/stats"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/subjects/\(subjectId)/stats"))!
         if let appUserId = appUserId {
             urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(appUserId))]
         }
@@ -119,7 +119,7 @@ final class CardApiService: BaseApiService {
     }
 
     func getProgressStats(appUserId: Int?) async throws -> StudyStats {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/stats"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/stats"))!
         if let appUserId = appUserId {
             urlComponents.queryItems = [URLQueryItem(name: "userId", value: String(appUserId))]
         }
@@ -133,7 +133,7 @@ final class CardApiService: BaseApiService {
     // MARK: - 学习趋势
 
     func getLearnTrend(userId: Int?, days: Int = 30) async throws -> [DailyLearnTrend] {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/dashboard/learn-trend"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/dashboard/learn-trend"))!
         var queryItems = [URLQueryItem(name: "days", value: String(days))]
         if let userId = userId {
             queryItems.append(URLQueryItem(name: "userId", value: String(userId)))
@@ -156,7 +156,7 @@ final class CardApiService: BaseApiService {
         }
 
         let result: SprintConfig = try await retry {
-            let url = URL(string: self.config.getApiUrl(path: "/api/miniprogram/sprint-config"))!
+            let url = URL(string: self.config.getApiUrl(path: "/miniprogram/sprint-config"))!
             let response: APIResponse<SprintConfig> = try await self.get(url: url)
             if response.code == 200, let data = response.data {
                 return data
@@ -177,7 +177,7 @@ final class CardApiService: BaseApiService {
     // MARK: - 推荐
 
     func getRecommendCards(majorId: Int?) async throws -> [Card] {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/recommend"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/recommend"))!
         if let majorId = majorId {
             urlComponents.queryItems = [URLQueryItem(name: "majorId", value: String(majorId))]
         }

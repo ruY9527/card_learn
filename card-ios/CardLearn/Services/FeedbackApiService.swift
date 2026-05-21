@@ -5,7 +5,7 @@ final class FeedbackApiService: BaseApiService {
     static let shared = FeedbackApiService()
 
     func submitFeedback(appUserId: Int, cardId: Int?, majorId: Int?, subjectId: Int?, type: String, rating: Int?, content: String, contact: String?, images: [String]?, token: String) async throws {
-        let url = URL(string: config.getApiUrl(path: "/api/miniprogram/feedback"))!
+        let url = URL(string: config.getApiUrl(path: "/miniprogram/feedback"))!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -38,7 +38,7 @@ final class FeedbackApiService: BaseApiService {
     }
 
     func getUserFeedbackList(appUserId: Int, pageNum: Int = 1, pageSize: Int = AppPageSize.feedback, token: String) async throws -> PageResponse<Feedback> {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/feedback/list"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/feedback/list"))!
         urlComponents.queryItems = [
             URLQueryItem(name: "userId", value: String(appUserId)),
             URLQueryItem(name: "pageNum", value: String(pageNum)),

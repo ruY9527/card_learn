@@ -5,7 +5,7 @@ final class UserCardApiService: BaseApiService {
     static let shared = UserCardApiService()
 
     func createCard(subjectId: Int, frontContent: String, backContent: String, difficultyLevel: Int, tagIds: [Int]?, token: String) async throws -> Int {
-        let url = URL(string: config.getApiUrl(path: "/api/miniprogram/card/create"))!
+        let url = URL(string: config.getApiUrl(path: "/miniprogram/card/create"))!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -31,7 +31,7 @@ final class UserCardApiService: BaseApiService {
     }
 
     func getMyCards(auditStatus: String?, pageNum: Int = 1, pageSize: Int = AppPageSize.myCards, token: String) async throws -> PageResponse<MyCard> {
-        var urlComponents = URLComponents(string: config.getApiUrl(path: "/api/miniprogram/card/my"))!
+        var urlComponents = URLComponents(string: config.getApiUrl(path: "/miniprogram/card/my"))!
         var queryItems: [URLQueryItem] = [
             URLQueryItem(name: "pageNum", value: String(pageNum)),
             URLQueryItem(name: "pageSize", value: String(pageSize))
@@ -52,7 +52,7 @@ final class UserCardApiService: BaseApiService {
     }
 
     func getMyCardStats(token: String) async throws -> MyCardStats {
-        let url = URL(string: config.getApiUrl(path: "/api/miniprogram/card/my/stats"))!
+        let url = URL(string: config.getApiUrl(path: "/miniprogram/card/my/stats"))!
         var request = URLRequest(url: url)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
 
@@ -64,7 +64,7 @@ final class UserCardApiService: BaseApiService {
     }
 
     func deleteMyCard(draftId: Int, token: String) async throws {
-        let url = URL(string: config.getApiUrl(path: "/api/miniprogram/card/my/\(draftId)"))!
+        let url = URL(string: config.getApiUrl(path: "/miniprogram/card/my/\(draftId)"))!
         var request = URLRequest(url: url)
         request.httpMethod = "DELETE"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
