@@ -9,6 +9,7 @@ import com.card.learn.vo.ReplyVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,7 +30,7 @@ public class MiniReplyController {
      */
     @PostMapping("/{commentId}")
     @ApiOperation("提交回复")
-    public Result<Long> submit(@PathVariable Long commentId, @RequestBody BizCardReply reply) {
+    public Result<Long> submit(@PathVariable Long commentId, @RequestBody @Validated BizCardReply reply) {
         if (reply.getUserId() == null) {
             return Result.error(AppMessages.PLEASE_LOGIN_REPLY);
         }

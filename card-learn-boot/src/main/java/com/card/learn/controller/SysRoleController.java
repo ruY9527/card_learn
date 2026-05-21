@@ -7,6 +7,7 @@ import com.card.learn.service.ISysRoleService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -45,14 +46,14 @@ public class SysRoleController {
 
     @PostMapping
     @ApiOperation("新增角色")
-    public Result<Void> save(@RequestBody SysRole role) {
+    public Result<Void> save(@RequestBody @Validated SysRole role) {
         roleService.save(role);
         return Result.success();
     }
 
     @PutMapping
     @ApiOperation("更新角色")
-    public Result<Void> update(@RequestBody SysRole role) {
+    public Result<Void> update(@RequestBody @Validated SysRole role) {
         roleService.updateById(role);
         return Result.success();
     }

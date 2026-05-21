@@ -8,6 +8,7 @@ import com.card.learn.vo.WeakPointVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -23,6 +24,7 @@ public class WeakPointServiceImpl implements IWeakPointService {
     private BizWeakPointMapper weakPointMapper;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void recordWeakPoint(Long userId, Long cardId, Integer status) {
         if (status == 0 || status == 1) {
             // 遗忘或模糊 -> 记录/更新薄弱点

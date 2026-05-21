@@ -1,7 +1,6 @@
 package com.card.learn.vo;
 
 import com.card.learn.entity.SysRole;
-import com.card.learn.entity.SysUser;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -15,6 +14,6 @@ public class UserDetailVO implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    private SysUser user;
+    private UserVO user;
     private List<SysRole> roles;
 }

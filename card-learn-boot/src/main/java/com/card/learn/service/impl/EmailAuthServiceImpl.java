@@ -121,7 +121,7 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Object register(EmailRegisterDTO dto) {
         // 验证密码格式
         if (!isValidPassword(dto.getPassword())) {
@@ -217,7 +217,7 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public LoginVO activate(String code, String key) {
         String redisKey = EMAIL_ACTIVATE_PREFIX + key;
         String cached = (String) redisTemplate.opsForValue().get(redisKey);
@@ -273,6 +273,7 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void resetPassword(ResetPasswordDTO dto) {
         // 验证密码格式
         if (!isValidPassword(dto.getNewPassword())) {

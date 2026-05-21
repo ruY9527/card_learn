@@ -8,6 +8,7 @@ import com.card.learn.service.ISysConfigService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.card.learn.dto.ConfigUpdateDTO;
@@ -102,7 +103,7 @@ public class SysConfigController {
      */
     @PostMapping
     @ApiOperation("新增配置")
-    public Result<Void> addConfig(@RequestBody SysConfig config) {
+    public Result<Void> addConfig(@RequestBody @Validated SysConfig config) {
         if (config.getConfigKey() == null || config.getConfigValue() == null) {
             return Result.error(AppMessages.CONFIG_KEY_VALUE_REQUIRED);
         }

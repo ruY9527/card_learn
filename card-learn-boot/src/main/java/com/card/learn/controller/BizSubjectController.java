@@ -9,6 +9,7 @@ import com.card.learn.vo.SubjectVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -38,14 +39,14 @@ public class BizSubjectController {
 
     @PostMapping
     @ApiOperation("新增科目")
-    public Result<Void> save(@RequestBody BizSubject subject) {
+    public Result<Void> save(@RequestBody @Validated BizSubject subject) {
         subjectService.save(subject);
         return Result.success();
     }
 
     @PutMapping
     @ApiOperation("更新科目")
-    public Result<Void> update(@RequestBody BizSubject subject) {
+    public Result<Void> update(@RequestBody @Validated BizSubject subject) {
         subjectService.updateById(subject);
         return Result.success();
     }

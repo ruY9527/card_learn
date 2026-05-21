@@ -45,7 +45,6 @@ mybatis-plus:
   type-aliases-package: com.card.learn.entity
   configuration:
     map-underscore-to-camel-case: true
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
       id-type: auto
@@ -53,9 +52,9 @@ mybatis-plus:
       logic-delete-value: '2'
       logic-not-delete-value: '0'
 
-# JWT配置
+# JWT配置 - 生产环境必须通过环境变量覆盖
 jwt:
-  secret: card-learn-jwt-secret-key-20240101
+  secret: ${JWT_SECRET:cardLearnJwtSecretKey20240101DefaultForDevOnly!@#$%}
   expiration: 86400000
   header: Authorization
   prefix: Bearer
@@ -69,8 +68,8 @@ email:
   send-interval-seconds: 60
   activate-base-url: http://localhost:5173/auth/activate
 
-# Knife4j配置
+# Knife4j配置 - 生产环境应设置为false
 knife4j:
-  enable: true
+  enable: ${KNIFE4J_ENABLE:true}
   setting:
     language: zh-CN

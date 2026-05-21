@@ -11,6 +11,7 @@ import com.card.learn.service.IBizCardDraftService;
 import com.card.learn.vo.CardAuditVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +23,7 @@ import java.util.List;
 /**
  * 管理端卡片审批控制器（审批临时表中的卡片）
  */
+@Slf4j
 @RestController
 @RequestMapping("/card/audit")
 @Api(tags = "卡片审批管理")
@@ -59,18 +61,14 @@ public class AdminCardController {
     @PostMapping("/process")
     @ApiOperation("审批卡片")
     public Result<AuditResultVO> auditCard(@RequestBody @Validated CardAuditDTO dto) {
-        try {
-            Long cardId = draftService.auditDraftCard(dto);
-            String msg = "1".equals(dto.getAuditStatus()) ? AppMessages.AUDIT_APPROVED : AppMessages.AUDIT_REJECTED;
+        Long cardId = draftService.auditDraftCard(dto);
+        String msg = "1".equals(dto.getAuditStatus()) ? AppMessages.AUDIT_APPROVED : AppMessages.AUDIT_REJECTED;
 
-            AuditResultVO result = new AuditResultVO();
-            result.setCardId(cardId);
-            result.setMessage(msg);
+        AuditResultVO result = new AuditResultVO();
+        result.setCardId(cardId);
+        result.setMessage(msg);
 
-            return Result.success(result);
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
-        }
+        return Result.success(result);
     }
 
     /**
@@ -90,6 +88,7 @@ public class AdminCardController {
     @ApiOperation("批量审批通过")
     public Result<String> batchPass(@RequestBody List<Long> draftIds, BatchAuditDTO auditDTO) {
         int passCount = 0;
+        int failCount = 0;
         for (Long draftId : draftIds) {
             CardAuditDTO dto = new CardAuditDTO();
             dto.setCardId(draftId);
@@ -99,8 +98,12 @@ public class AdminCardController {
                 draftService.auditDraftCard(dto);
                 passCount++;
             } catch (RuntimeException e) {
-                // 跳过已审批的卡片
+                failCount++;
+                log.warn("批量审批通过失败, draftId={}, 原因: {}", draftId, e.getMessage());
             }
+        }
+        if (failCount > 0) {
+            return Result.success(String.format(AppMessages.BATCH_APPROVE_TEMPLATE + "，失败%d张", passCount, failCount));
         }
         return Result.success(String.format(AppMessages.BATCH_APPROVE_TEMPLATE, passCount));
     }
@@ -112,6 +115,7 @@ public class AdminCardController {
     @ApiOperation("批量审批拒绝")
     public Result<String> batchReject(@RequestBody List<Long> draftIds, BatchAuditDTO auditDTO) {
         int rejectCount = 0;
+        int failCount = 0;
         for (Long draftId : draftIds) {
             CardAuditDTO dto = new CardAuditDTO();
             dto.setCardId(draftId);
@@ -122,8 +126,12 @@ public class AdminCardController {
                 draftService.auditDraftCard(dto);
                 rejectCount++;
             } catch (RuntimeException e) {
-                // 跳过已审批的卡片
+                failCount++;
+                log.warn("批量审批拒绝失败, draftId={}, 原因: {}", draftId, e.getMessage());
             }
+        }
+        if (failCount > 0) {
+            return Result.success(String.format(AppMessages.BATCH_REJECT_TEMPLATE + "，失败%d张", rejectCount, failCount));
         }
         return Result.success(String.format(AppMessages.BATCH_REJECT_TEMPLATE, rejectCount));
     }

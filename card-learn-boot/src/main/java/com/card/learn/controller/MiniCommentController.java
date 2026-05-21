@@ -13,6 +13,7 @@ import com.card.learn.vo.NoteVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -31,7 +32,7 @@ public class MiniCommentController {
      */
     @PostMapping("/comment/submit")
     @ApiOperation("提交评论")
-    public Result<Long> submit(@RequestBody BizCardComment comment) {
+    public Result<Long> submit(@RequestBody @Validated BizCardComment comment) {
         if (comment.getUserId() == null) {
             return Result.error(AppMessages.PLEASE_LOGIN_SUBMIT_COMMENT);
         }

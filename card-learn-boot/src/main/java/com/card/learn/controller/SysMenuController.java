@@ -10,6 +10,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -68,14 +69,14 @@ public class SysMenuController {
 
     @PostMapping
     @ApiOperation("新增菜单")
-    public Result<Void> save(@RequestBody SysMenu menu) {
+    public Result<Void> save(@RequestBody @Validated SysMenu menu) {
         menuService.save(menu);
         return Result.success();
     }
 
     @PutMapping
     @ApiOperation("更新菜单")
-    public Result<Void> update(@RequestBody SysMenu menu) {
+    public Result<Void> update(@RequestBody @Validated SysMenu menu) {
         menuService.updateById(menu);
         return Result.success();
     }

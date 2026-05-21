@@ -11,6 +11,7 @@ import com.card.learn.vo.CardVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -49,14 +50,14 @@ public class BizCardController {
 
     @PostMapping
     @ApiOperation("新增卡片")
-    public Result<Long> save(@RequestBody BizCard card) {
+    public Result<Long> save(@RequestBody @Validated BizCard card) {
         cardService.save(card);
         return Result.success(card.getCardId());
     }
 
     @PutMapping
     @ApiOperation("更新卡片")
-    public Result<Void> update(@RequestBody BizCard card) {
+    public Result<Void> update(@RequestBody @Validated BizCard card) {
         cardService.updateById(card);
         return Result.success();
     }

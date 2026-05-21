@@ -16,6 +16,7 @@ import com.card.learn.service.IIncentiveService;
 import com.card.learn.service.ILearningService;
 import com.card.learn.service.IWeakPointService;
 import com.card.learn.vo.*;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ import java.util.stream.Collectors;
 /**
  * 学习服务实现
  */
+@Slf4j
 @Service
 public class LearningServiceImpl implements ILearningService {
 
@@ -65,14 +67,14 @@ public class LearningServiceImpl implements ILearningService {
         vo.setCardId(cardId);
 
         if (progress != null) {
-            vo.setEaseFactor(progress.getEaseFactor() != null ? progress.getEaseFactor() : 2.5);
-            vo.setRepetitions(progress.getRepetitions() != null ? progress.getRepetitions() : 0);
-            vo.setInterval(progress.getIntervalDays() != null ? progress.getIntervalDays() : 1);
+            vo.setEaseFactor(progress.getEaseFactor() != null ? progress.getEaseFactor() : AppConstants.SM2_DEFAULT_EASE_FACTOR);
+            vo.setRepetitions(progress.getRepetitions() != null ? progress.getRepetitions() : AppConstants.SM2_DEFAULT_REPETITIONS);
+            vo.setInterval(progress.getIntervalDays() != null ? progress.getIntervalDays() : AppConstants.SM2_DEFAULT_INTERVAL);
             vo.setNextReviewTime(progress.getNextReviewTime());
         } else {
-            vo.setEaseFactor(2.5);
-            vo.setRepetitions(0);
-            vo.setInterval(1);
+            vo.setEaseFactor(AppConstants.SM2_DEFAULT_EASE_FACTOR);
+            vo.setRepetitions(AppConstants.SM2_DEFAULT_REPETITIONS);
+            vo.setInterval(AppConstants.SM2_DEFAULT_INTERVAL);
         }
 
         return vo;
@@ -93,9 +95,11 @@ public class LearningServiceImpl implements ILearningService {
         try {
             nextReviewTime = LocalDateTime.parse(timeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         } catch (Exception e) {
+            log.debug("日期格式不匹配 yyyy-MM-dd HH:mm:ss, 尝试下一种格式: {}", timeStr);
             try {
                 nextReviewTime = LocalDateTime.parse(timeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
             } catch (Exception e2) {
+                log.debug("日期格式不匹配 yyyy-MM-dd'T'HH:mm:ss, 尝试ISO_ZONED_DATE_TIME: {}", timeStr);
                 nextReviewTime = ZonedDateTime.parse(timeStr, DateTimeFormatter.ISO_ZONED_DATE_TIME).toLocalDateTime();
             }
         }
@@ -123,7 +127,7 @@ public class LearningServiceImpl implements ILearningService {
         BizReviewPlan plan = reviewPlanMapper.selectPendingByUserAndCard(dto.getUserId(), dto.getCardId());
 
         if (plan != null) {
-            plan.setStatus("1");
+            plan.setStatus(AppConstants.REVIEW_PLAN_COMPLETED);
             plan.setActualReviewDate(LocalDateTime.now());
             plan.setSm2Quality(dto.getQuality());
             reviewPlanMapper.updateById(plan);
@@ -134,7 +138,7 @@ public class LearningServiceImpl implements ILearningService {
         newPlan.setUserId(dto.getUserId());
         newPlan.setCardId(dto.getCardId());
         newPlan.setScheduledDate(nextReviewTime.toLocalDate());
-        newPlan.setStatus("0");
+        newPlan.setStatus(AppConstants.REVIEW_PLAN_PENDING);
         reviewPlanMapper.insert(newPlan);
 
         // 3. 记录学习历史
@@ -171,9 +175,9 @@ public class LearningServiceImpl implements ILearningService {
         // 2. 加载当前 SM-2 状态
         BizUserProgress progress = progressMapper.selectByUserIdAndCardId(dto.getUserId(), dto.getCardId());
 
-        double currentEF = 2.5;
-        int currentReps = 0;
-        int currentInterval = 1;
+        double currentEF = AppConstants.SM2_DEFAULT_EASE_FACTOR;
+        int currentReps = AppConstants.SM2_DEFAULT_REPETITIONS;
+        int currentInterval = AppConstants.SM2_DEFAULT_INTERVAL;
 
         if (progress != null) {
             if (progress.getEaseFactor() != null) {
@@ -215,7 +219,7 @@ public class LearningServiceImpl implements ILearningService {
         // 5. 创建/更新复习计划
         BizReviewPlan plan = reviewPlanMapper.selectPendingByUserAndCard(dto.getUserId(), dto.getCardId());
         if (plan != null) {
-            plan.setStatus("1");
+            plan.setStatus(AppConstants.REVIEW_PLAN_COMPLETED);
             plan.setActualReviewDate(LocalDateTime.now());
             plan.setSm2Quality(quality);
             reviewPlanMapper.updateById(plan);
@@ -225,7 +229,7 @@ public class LearningServiceImpl implements ILearningService {
         newPlan.setUserId(dto.getUserId());
         newPlan.setCardId(dto.getCardId());
         newPlan.setScheduledDate(nextReviewTime.toLocalDate());
-        newPlan.setStatus("0");
+        newPlan.setStatus(AppConstants.REVIEW_PLAN_PENDING);
         reviewPlanMapper.insert(newPlan);
 
         // 6. 记录学习历史
@@ -245,21 +249,21 @@ public class LearningServiceImpl implements ILearningService {
 
         // 9. 激励系统：发放经验值 + 检查成就
         String cardIdStr = String.valueOf(dto.getCardId());
-        incentiveService.awardExp(dto.getUserId(), 1, AppConstants.EXP_SOURCE_STUDY, cardIdStr, AppMessages.STUDY_CARD);
+        incentiveService.awardExp(dto.getUserId(), AppConstants.EXP_REWARD_STUDY, AppConstants.EXP_SOURCE_STUDY, cardIdStr, AppMessages.STUDY_CARD);
         if (dto.getStatus() == 2) {
-            incentiveService.awardExp(dto.getUserId(), 5, AppConstants.EXP_SOURCE_MASTER, cardIdStr, AppMessages.MASTER_CARD);
+            incentiveService.awardExp(dto.getUserId(), AppConstants.EXP_REWARD_MASTER, AppConstants.EXP_SOURCE_MASTER, cardIdStr, AppMessages.MASTER_CARD);
         }
 
         AchievementCheckDTO checkDTO = new AchievementCheckDTO();
         checkDTO.setUserId(dto.getUserId());
-        checkDTO.setActionType("learn");
+        checkDTO.setActionType(AppConstants.ACTION_TYPE_LEARN);
         checkDTO.setSourceId(cardIdStr);
         incentiveService.checkAndUnlockAchievement(checkDTO);
 
         if (dto.getStatus() == 2) {
             AchievementCheckDTO masterCheckDTO = new AchievementCheckDTO();
             masterCheckDTO.setUserId(dto.getUserId());
-            masterCheckDTO.setActionType("master");
+            masterCheckDTO.setActionType(AppConstants.ACTION_TYPE_MASTER);
             masterCheckDTO.setSourceId(cardIdStr);
             incentiveService.checkAndUnlockAchievement(masterCheckDTO);
         }
@@ -382,7 +386,7 @@ public class LearningServiceImpl implements ILearningService {
             device.setUserId(dto.getUserId());
             device.setDeviceToken(dto.getDeviceToken());
             device.setDeviceType(dto.getDeviceType());
-            device.setPushEnabled("1");
+            device.setPushEnabled(AppConstants.PUSH_ENABLED);
             device.setLastActiveTime(LocalDateTime.now());
             deviceMapper.insert(device);
         } else {

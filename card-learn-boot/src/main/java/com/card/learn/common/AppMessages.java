@@ -10,6 +10,7 @@ public final class AppMessages {
     // ==================== 通用 ====================
     public static final String SUCCESS = "操作成功";
     public static final String FAILED = "操作失败";
+    public static final String SYSTEM_ERROR = "系统繁忙，请稍后重试";
 
     // ==================== 认证与登录 ====================
     public static final String CAPTCHA_REQUIRED = "请输入验证码";

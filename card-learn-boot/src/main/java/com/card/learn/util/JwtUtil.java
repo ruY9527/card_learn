@@ -3,6 +3,7 @@ package com.card.learn.util;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -14,6 +15,7 @@ import java.util.Date;
  * JWT工具类
  * 支持 JDK 8 和 JDK 17
  */
+@Slf4j
 @Component
 public class JwtUtil {
 
@@ -63,7 +65,17 @@ public class JwtUtil {
                     .build()
                     .parseSignedClaims(token);
             return true;
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            log.warn("JWT token已过期: {}", e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.security.SecurityException e) {
+            log.warn("JWT签名验证失败: {}", e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.MalformedJwtException e) {
+            log.warn("JWT格式无效: {}", e.getMessage());
+            return false;
         } catch (Exception e) {
+            log.warn("JWT验证失败: {}", e.getMessage());
             return false;
         }
     }

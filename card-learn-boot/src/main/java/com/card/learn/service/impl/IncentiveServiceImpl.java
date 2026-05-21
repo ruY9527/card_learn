@@ -220,8 +220,8 @@ public class IncentiveServiceImpl implements IIncentiveService {
         wrapper.eq(BizLearningGoal::getUserId, userId);
         List<BizLearningGoal> goals = learningGoalMapper.selectList(wrapper);
 
-        vo.setDailyLearnTarget(20);
-        vo.setDailyMasterTarget(10);
+        vo.setDailyLearnTarget(AppConstants.DEFAULT_DAILY_LEARN_TARGET);
+        vo.setDailyMasterTarget(AppConstants.DEFAULT_DAILY_MASTER_TARGET);
         vo.setEnabled(true);
 
         for (BizLearningGoal goal : goals) {
@@ -526,7 +526,7 @@ public class IncentiveServiceImpl implements IIncentiveService {
             BizLearningGoal goal = new BizLearningGoal();
             goal.setUserId(userId);
             goal.setGoalType(goalType);
-            goal.setTargetCount(targetCount != null ? targetCount : 20);
+            goal.setTargetCount(targetCount != null ? targetCount : AppConstants.DEFAULT_DAILY_LEARN_TARGET);
             goal.setEnabled(enabled != null && enabled ? 1 : 0);
             goal.setReminderHour(reminderHour);
             goal.setReminderMinute(reminderMinute);

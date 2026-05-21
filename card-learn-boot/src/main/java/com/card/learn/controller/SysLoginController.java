@@ -109,65 +109,43 @@ public class SysLoginController {
     @PostMapping("/email-code/send")
     @ApiOperation("发送邮箱验证码")
     public Result<EmailCodeKeyVO> sendEmailCode(@Valid @RequestBody SendEmailCodeDTO dto) {
-        try {
-            String codeKey = emailAuthService.sendEmailCode(dto.getEmail(), dto.getType());
-            EmailCodeKeyVO data = new EmailCodeKeyVO(codeKey);
-            return Result.success(AppMessages.CAPTCHA_SENT, data);
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
-        }
+        String codeKey = emailAuthService.sendEmailCode(dto.getEmail(), dto.getType());
+        EmailCodeKeyVO data = new EmailCodeKeyVO(codeKey);
+        return Result.success(AppMessages.CAPTCHA_SENT, data);
     }
 
     @PostMapping("/email/register")
     @ApiOperation("邮箱注册")
     public Result<?> emailRegister(@Valid @RequestBody EmailRegisterDTO dto) {
-        try {
-            Object result = emailAuthService.register(dto);
-            if (result instanceof LoginVO) {
-                // 不需要激活，直接返回登录信息
-                return Result.success(AppMessages.REGISTER_SUCCESS, result);
-            } else {
-                // 需要激活，返回用户名
-                EmailCodeKeyVO data = new EmailCodeKeyVO(result.toString());
-                return Result.success(AppMessages.REGISTER_SUCCESS_ACTIVATE, data);
-            }
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
+        Object result = emailAuthService.register(dto);
+        if (result instanceof LoginVO) {
+            return Result.success(AppMessages.REGISTER_SUCCESS, result);
+        } else {
+            EmailCodeKeyVO data = new EmailCodeKeyVO(result.toString());
+            return Result.success(AppMessages.REGISTER_SUCCESS_ACTIVATE, data);
         }
     }
 
     @GetMapping("/activate")
     @ApiOperation("激活账号")
     public Result<LoginVO> activate(@RequestParam String code, @RequestParam String key) {
-        try {
-            LoginVO loginVO = emailAuthService.activate(code, key);
-            return Result.success(AppMessages.ACTIVATE_SUCCESS, loginVO);
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
-        }
+        LoginVO loginVO = emailAuthService.activate(code, key);
+        return Result.success(AppMessages.ACTIVATE_SUCCESS, loginVO);
     }
 
     @PostMapping("/password/reset-code/send")
     @ApiOperation("发送重置密码验证码")
     public Result<EmailCodeKeyVO> sendResetCode(@Valid @RequestBody SendEmailCodeDTO dto) {
-        try {
-            String codeKey = emailAuthService.sendResetCode(dto.getEmail());
-            EmailCodeKeyVO data = new EmailCodeKeyVO(codeKey);
-            return Result.success(AppMessages.CAPTCHA_SENT, data);
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
-        }
+        String codeKey = emailAuthService.sendResetCode(dto.getEmail());
+        EmailCodeKeyVO data = new EmailCodeKeyVO(codeKey);
+        return Result.success(AppMessages.CAPTCHA_SENT, data);
     }
 
     @PostMapping("/password/reset")
     @ApiOperation("重置密码")
     public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordDTO dto) {
-        try {
-            emailAuthService.resetPassword(dto);
-            return Result.success(AppMessages.PASSWORD_RESET_SUCCESS, null);
-        } catch (RuntimeException e) {
-            return Result.error(e.getMessage());
-        }
+        emailAuthService.resetPassword(dto);
+        return Result.success(AppMessages.PASSWORD_RESET_SUCCESS, null);
     }
 
     @PostMapping("/account/delete")

@@ -13,11 +13,14 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import com.card.learn.vo.UserDetailVO;
+import com.card.learn.vo.UserVO;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * 用户管理控制器
@@ -38,14 +41,17 @@ public class SysUserController {
 
     @GetMapping("/page")
     @ApiOperation("分页查询用户")
-    public Result<Page<SysUser>> page(UserQueryDTO queryDTO) {
-        return Result.success(userService.pageUsers(queryDTO));
+    public Result<Page<UserVO>> page(UserQueryDTO queryDTO) {
+        Page<SysUser> userPage = userService.pageUsers(queryDTO);
+        Page<UserVO> voPage = new Page<>(userPage.getCurrent(), userPage.getSize(), userPage.getTotal());
+        voPage.setRecords(userPage.getRecords().stream().map(this::toUserVO).collect(Collectors.toList()));
+        return Result.success(voPage);
     }
 
     @GetMapping("/list")
     @ApiOperation("获取全部用户列表")
-    public Result<List<SysUser>> list() {
-        return Result.success(userService.list());
+    public Result<List<UserVO>> list() {
+        return Result.success(userService.list().stream().map(this::toUserVO).collect(Collectors.toList()));
     }
 
     @GetMapping("/detail/{id}")
@@ -54,14 +60,14 @@ public class SysUserController {
         SysUser user = userService.getById(id);
         List<SysRole> roles = roleService.selectRolesByUserId(id);
         UserDetailVO detail = new UserDetailVO();
-        detail.setUser(user);
+        detail.setUser(toUserVO(user));
         detail.setRoles(roles);
         return Result.success(detail);
     }
 
     @PostMapping
     @ApiOperation("新增用户")
-    public Result<Void> save(@RequestBody SysUser user) {
+    public Result<Void> save(@RequestBody @Validated SysUser user) {
         // 检查用户名是否存在
         if (userService.getByUsername(user.getUsername()) != null) {
             return Result.error(AppMessages.USERNAME_ALREADY_EXISTS);
@@ -86,7 +92,7 @@ public class SysUserController {
 
     @PutMapping
     @ApiOperation("更新用户")
-    public Result<Void> update(@RequestBody SysUser user) {
+    public Result<Void> update(@RequestBody @Validated SysUser user) {
         // 如果传递了密码，需要进行加密处理
         if (user.getPassword() != null && !user.getPassword().isEmpty()) {
             user.setPassword(passwordEncoder.encode(user.getPassword()));
@@ -127,6 +133,25 @@ public class SysUserController {
         user.setStatus(status);
         userService.updateById(user);
         return Result.success();
+    }
+
+    private UserVO toUserVO(SysUser user) {
+        if (user == null) {
+            return null;
+        }
+        UserVO vo = new UserVO();
+        vo.setUserId(user.getUserId());
+        vo.setUsername(user.getUsername());
+        vo.setNickname(user.getNickname());
+        vo.setEmail(user.getEmail());
+        vo.setAvatar(user.getAvatar());
+        vo.setStatus(user.getStatus());
+        vo.setSource(user.getSource());
+        vo.setCreateBy(user.getCreateBy());
+        vo.setCreateTime(user.getCreateTime());
+        vo.setUpdateBy(user.getUpdateBy());
+        vo.setUpdateTime(user.getUpdateTime());
+        return vo;
     }
 
 }

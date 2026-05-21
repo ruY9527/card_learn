@@ -138,6 +138,7 @@ public class ReportServiceImpl implements IReportService {
             log.info("Generated {} report for user={}, period={}~{}", reportType, userId, period[0], period[1]);
         } catch (Exception e) {
             log.error("Failed to save report for user={}", userId, e);
+            throw new RuntimeException("报告保存失败", e);
         }
     }
 
@@ -198,8 +199,8 @@ public class ReportServiceImpl implements IReportService {
         // 连续学习天数
         overview.setStreakDays(calculateStreakDays(userId));
 
-        // 学习时长（暂用学习次数*2分钟估算）
-        overview.setStudyDuration(overview.getTotalCards() * 2);
+        // 学习时长（暂用学习次数*每卡分钟数估算）
+        overview.setStudyDuration(overview.getTotalCards() * AppConstants.MINUTES_PER_CARD);
 
         return overview;
     }
@@ -316,7 +317,7 @@ public class ReportServiceImpl implements IReportService {
 
         // 平均每日学习时长
         long daysBetween = java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate) + 1;
-        habits.setAvgDailyDuration(daysBetween > 0 ? (int)(total * 2.0 / daysBetween) : 0);
+        habits.setAvgDailyDuration(daysBetween > 0 ? (int)(total * (double) AppConstants.MINUTES_PER_CARD / daysBetween) : 0);
 
         // 学习频率
         long studyDays = history.stream()
@@ -469,7 +470,7 @@ public class ReportServiceImpl implements IReportService {
             return detail;
         } catch (Exception e) {
             log.error("Failed to parse report data for id={}", entity.getId(), e);
-            return null;
+            throw new RuntimeException("报告数据解析失败", e);
         }
     }
 

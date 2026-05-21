@@ -10,6 +10,7 @@ import com.card.learn.vo.TagVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -50,7 +51,7 @@ public class BizTagController {
 
     @PostMapping
     @ApiOperation("新增标签")
-    public Result<Void> save(@RequestBody BizTag tag) {
+    public Result<Void> save(@RequestBody @Validated BizTag tag) {
         // 检查同一科目下是否已存在同名标签
         List<BizTag> existing = tagService.lambdaQuery()
                 .eq(BizTag::getTagName, tag.getTagName())
@@ -66,7 +67,7 @@ public class BizTagController {
 
     @PutMapping
     @ApiOperation("更新标签")
-    public Result<Void> update(@RequestBody BizTag tag) {
+    public Result<Void> update(@RequestBody @Validated BizTag tag) {
         // 检查同一科目下是否已存在同名标签（排除自身）
         List<BizTag> existing = tagService.lambdaQuery()
                 .eq(BizTag::getTagName, tag.getTagName())

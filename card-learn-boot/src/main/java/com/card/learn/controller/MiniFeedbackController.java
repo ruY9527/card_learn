@@ -9,6 +9,7 @@ import com.card.learn.service.IBizFeedbackService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -27,7 +28,7 @@ public class MiniFeedbackController {
      */
     @PostMapping
     @ApiOperation("提交反馈")
-    public Result<Void> submitFeedback(@RequestBody BizFeedback feedback) {
+    public Result<Void> submitFeedback(@RequestBody @Validated BizFeedback feedback) {
         if (feedback.getUserId() == null) {
             return Result.error(AppMessages.PLEASE_LOGIN_SUBMIT_FEEDBACK);
         }

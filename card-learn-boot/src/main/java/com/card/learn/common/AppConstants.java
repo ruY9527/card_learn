@@ -114,4 +114,31 @@ public final class AppConstants {
 
     // ==================== 排名类型 ====================
     public static final String RANK_TYPE_TOTAL = "total";
+
+    // ==================== SM-2 默认参数 ====================
+    public static final double SM2_DEFAULT_EASE_FACTOR = 2.5;
+    public static final int SM2_DEFAULT_REPETITIONS = 0;
+    public static final int SM2_DEFAULT_INTERVAL = 1;
+
+    // ==================== 复习计划状态 ====================
+    public static final String REVIEW_PLAN_PENDING = "0";
+    public static final String REVIEW_PLAN_COMPLETED = "1";
+
+    // ==================== 设备推送状态 ====================
+    public static final String PUSH_ENABLED = "1";
+
+    // ==================== 经验值奖励 ====================
+    public static final int EXP_REWARD_STUDY = 1;
+    public static final int EXP_REWARD_MASTER = 5;
+
+    // ==================== 激励动作类型 ====================
+    public static final String ACTION_TYPE_LEARN = "learn";
+    public static final String ACTION_TYPE_MASTER = "master";
+
+    // ==================== 学习估算 ====================
+    public static final int MINUTES_PER_CARD = 2;
+
+    // ==================== 默认目标 ====================
+    public static final int DEFAULT_DAILY_LEARN_TARGET = 20;
+    public static final int DEFAULT_DAILY_MASTER_TARGET = 10;
 }

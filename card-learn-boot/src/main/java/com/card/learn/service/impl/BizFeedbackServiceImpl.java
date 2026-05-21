@@ -30,7 +30,7 @@ public class BizFeedbackServiceImpl extends ServiceImpl<BizFeedbackMapper, BizFe
     }
 
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void processFeedback(Long id, String status, String adminReply) {
         BizFeedback feedback = getById(id);
         if (feedback != null) {

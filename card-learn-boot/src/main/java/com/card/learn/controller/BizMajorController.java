@@ -8,6 +8,7 @@ import com.card.learn.service.IBizMajorService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,14 +38,14 @@ public class BizMajorController {
 
     @PostMapping
     @ApiOperation("新增专业")
-    public Result<Void> save(@RequestBody BizMajor major) {
+    public Result<Void> save(@RequestBody @Validated BizMajor major) {
         majorService.save(major);
         return Result.success();
     }
 
     @PutMapping
     @ApiOperation("更新专业")
-    public Result<Void> update(@RequestBody BizMajor major) {
+    public Result<Void> update(@RequestBody @Validated BizMajor major) {
         majorService.updateById(major);
         return Result.success();
     }

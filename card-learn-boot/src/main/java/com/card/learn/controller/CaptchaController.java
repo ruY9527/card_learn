@@ -4,6 +4,7 @@ import com.card.learn.common.Result;
 import com.card.learn.util.CaptchaUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * 验证码控制器
  */
+@Slf4j
 @RestController
 @RequestMapping("/captcha")
 @Api(tags = "验证码管理")
@@ -66,7 +68,7 @@ public class CaptchaController {
             byte[] bytes = baos.toByteArray();
             return Base64.getEncoder().encodeToString(bytes);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("验证码图片转Base64失败", e);
             return "";
         }
     }

@@ -28,6 +28,7 @@ import com.card.learn.util.JwtUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.web.bind.annotation.*;
 
@@ -105,7 +106,7 @@ public class MiniProgramController {
      */
     @PostMapping("/login")
     @ApiOperation("小程序用户登录")
-    public Result<LoginVO> login(@RequestBody LoginDTO params) {
+    public Result<LoginVO> login(@RequestBody @Validated LoginDTO params) {
         String username = params.getUsername();
         String password = params.getPassword();
         String captcha = params.getCaptcha();
