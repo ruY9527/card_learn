@@ -247,15 +247,15 @@ start() {
     local jvm_opts=$(build_jvm_opts)
     
     # 启动命令
-    local start_cmd="${JAVA_CMD} ${jvm_opts} -jar ${jar_file} ${config_param}"
+    local start_cmd="${JAVA_CMD} ${jvm_opts} -jar '${jar_file}' ${config_param}"
 
     local detected_jdk=$(detect_jdk_version)
     print_info "JDK 版本: ${detected_jdk}"
     print_info "启动命令: $start_cmd"
-    
-    # 后台启动
-    nohup $start_cmd > "${LOG_DIR}/console.log" 2>&1 &
-    
+
+    # 后台启动（eval 确保带引号的参数正确传递）
+    eval "nohup $start_cmd > '${LOG_DIR}/console.log' 2>&1 &"
+
     local pid=$!
     echo $pid > "$PID_FILE"
     
