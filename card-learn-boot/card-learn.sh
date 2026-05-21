@@ -124,12 +124,19 @@ find_java() {
         return
     fi
     # 3. 常见安装路径查找
+    for candidate in \
+        /usr/bin/java \
+        /usr/java/latest/bin/java \
+        /usr/local/java/bin/java; do
+        if [ -x "$candidate" ]; then
+            echo "$candidate"
+            return
+        fi
+    done
     for dir in \
         /usr/lib/jvm/java-17-openjdk* \
         /usr/lib/jvm/java-11-openjdk* \
-        /usr/lib/jvm/java-8-openjdk* \
-        /usr/java/latest \
-        /usr/local/java; do
+        /usr/lib/jvm/java-8-openjdk*; do
         if [ -x "$dir/bin/java" ]; then
             echo "$dir/bin/java"
             return
