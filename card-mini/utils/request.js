@@ -486,6 +486,15 @@ const exportNotes = (params) =>
 const submitReview = (data) =>
   request({ url: '/api/learning/review/simple', method: 'POST', data })
 
+// ==================== 账号注销API ====================
+
+/**
+ * 注销账号
+ * @param {string} password - 登录密码
+ */
+const deleteAccount = (password) =>
+  request({ url: '/api/auth/account/delete', method: 'POST', data: { password }, needAuth: true })
+
 // 导出API方法
 module.exports = {
   request,
@@ -524,5 +533,6 @@ module.exports = {
   editNote,
   deleteNote,
   exportNotes,
-  submitReview
+  submitReview,
+  deleteAccount
 }

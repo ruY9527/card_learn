@@ -26,9 +26,27 @@
         <text class="user-status">{{isLoggedIn ? '已登录' : '点击登录保存学习进度'}}</text>
       </view>
     </view>
-    <!-- 退出按钮 -->
-    <view class="logout-btn" wx:if="{{isLoggedIn}}" catchtap="logout">
-      <text class="logout-text">退出</text>
+    <!-- 退出/注销按钮 -->
+    <view class="action-btns" wx:if="{{isLoggedIn}}">
+      <view class="logout-btn" catchtap="logout">
+        <text class="logout-text">退出</text>
+      </view>
+      <view class="delete-btn" catchtap="showDeleteAccount">
+        <text class="delete-text">注销</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 注销账号密码输入弹窗 -->
+  <view class="delete-overlay" wx:if="{{showDeleteInput}}" catchtap="hideDeleteAccount">
+    <view class="delete-dialog" catchtap="">
+      <view class="delete-dialog-title">注销账号</view>
+      <view class="delete-dialog-desc">请输入登录密码以确认注销</view>
+      <input class="delete-password-input" type="text" password placeholder="请输入密码" value="{{deletePassword}}" bindinput="onDeletePasswordInput" />
+      <view class="delete-dialog-buttons">
+        <view class="delete-dialog-btn cancel" bindtap="hideDeleteAccount">取消</view>
+        <view class="delete-dialog-btn confirm" bindtap="confirmDeleteAccount">确认注销</view>
+      </view>
     </view>
   </view>
 

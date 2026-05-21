@@ -10,6 +10,8 @@ struct ProfileView: View {
     @State private var showMyCards: Bool = false
     @State private var showMyNotes: Bool = false
     @State private var showIncentiveCenter: Bool = false
+    @State private var showDeleteAlert: Bool = false
+    @State private var deletePassword: String = ""
 
     private let apiService = CardApiService.shared
 
@@ -123,6 +125,55 @@ struct ProfileView: View {
                         )
                         .padding(.horizontal, 16)
                     }
+
+                    // 账号管理
+                    if appState.isLoggedIn {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("账号管理")
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundColor(AppColor.textPrimary)
+                                .padding(.horizontal, 16)
+
+                            VStack(spacing: 1) {
+                                Button(action: logout) {
+                                    HStack {
+                                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                                            .foregroundColor(AppColor.textSecondary)
+                                            .frame(width: 24)
+                                        Text("退出登录")
+                                            .font(.system(size: 15))
+                                            .foregroundColor(AppColor.textPrimary)
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .foregroundColor(AppColor.disabledText)
+                                    }
+                                    .padding(14)
+                                    .background(Color.white)
+                                }
+
+                                Divider().padding(.horizontal, 14)
+
+                                Button(action: { showDeleteAlert = true }) {
+                                    HStack {
+                                        Image(systemName: "person.crop.circle.badge.minus")
+                                            .foregroundColor(.red)
+                                            .frame(width: 24)
+                                        Text("注销账号")
+                                            .font(.system(size: 15))
+                                            .foregroundColor(.red)
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .foregroundColor(AppColor.disabledText)
+                                    }
+                                    .padding(14)
+                                    .background(Color.white)
+                                }
+                            }
+                            .background(Color.white)
+                            .cornerRadius(12)
+                            .padding(.horizontal, 16)
+                        }
+                    }
                 }
                 .padding(.top, 16)
                 .padding(.bottom, 80)
@@ -155,6 +206,19 @@ struct ProfileView: View {
                     showLoginModal = false
                 })
             }
+            .alert("注销账号", isPresented: $showDeleteAlert) {
+                SecureField("请输入密码", text: $deletePassword)
+                Button("确认注销", role: .destructive) {
+                    Task {
+                        await performDeleteAccount()
+                    }
+                }
+                Button("取消", role: .cancel) {
+                    deletePassword = ""
+                }
+            } message: {
+                Text("请输入密码以确认注销，注销后账号将无法恢复")
+            }
         }
         .onAppear {
             Task {
@@ -163,12 +227,29 @@ struct ProfileView: View {
         }
     }
 
+    private func logout() {
+        appState.logout()
+    }
+
     private func fetchSprintConfig() async {
         do {
             sprintConfig = try await apiService.getSprintConfig()
         } catch {
             sprintConfig = nil
         }
+    }
+
+    private func performDeleteAccount() async {
+        guard !deletePassword.isEmpty else { return }
+        do {
+            let response = try await APIService.shared.deleteAccount(password: deletePassword, token: appState.token)
+            if response.code == 200 {
+                appState.logout()
+            }
+        } catch {
+            // Error handled by APIError
+        }
+        deletePassword = ""
     }
 }
 
@@ -224,8 +305,6 @@ struct UserCard: View {
     let userInfo: UserInfo?
     let action: () -> Void
 
-    @EnvironmentObject var appState: AppState
-
     var body: some View {
         Button(action: action) {
             HStack(spacing: 16) {
@@ -254,28 +333,12 @@ struct UserCard: View {
                 }
 
                 Spacer()
-
-                if isLoggedIn {
-                    Button(action: logout) {
-                        Text("退出")
-                            .font(.system(size: 14))
-                            .foregroundColor(AppColor.error)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(AppColor.errorLight)
-                            .cornerRadius(8)
-                    }
-                }
             }
             .padding(16)
             .background(Color.white)
             .cornerRadius(12)
             .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
         }
-    }
-
-    private func logout() {
-        appState.logout()
     }
 }
 

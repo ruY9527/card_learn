@@ -90,4 +90,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return false;
     }
 
+    @Override
+    public SysUser getByEmailIncludeDeleted(String email) {
+        return userMapper.selectByEmailIncludeDeleted(email);
+    }
+
 }

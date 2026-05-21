@@ -36,6 +36,10 @@ public class SysUser implements Serializable {
     @TableLogic
     private String delFlag;
 
+    /** 用户来源（email=邮箱注册, admin=管理员添加, init=系统初始化） */
+    @TableField(updateStrategy = FieldStrategy.NOT_NULL)
+    private String source;
+
     private Long createBy;
 
     @TableField(fill = FieldFill.INSERT)

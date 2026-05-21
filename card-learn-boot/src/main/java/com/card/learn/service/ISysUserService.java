@@ -52,4 +52,9 @@ public interface ISysUserService extends IService<SysUser> {
      */
     boolean checkPassword(Long userId, String rawPassword);
 
+    /**
+     * 根据邮箱查询用户（含已注销），用于重新注册时检测
+     */
+    SysUser getByEmailIncludeDeleted(String email);
+
 }

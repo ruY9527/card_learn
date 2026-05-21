@@ -39,8 +39,9 @@ public interface IEmailAuthService {
      * 发送重置密码验证码
      *
      * @param email 邮箱
+     * @return codeKey
      */
-    void sendResetCode(String email);
+    String sendResetCode(String email);
 
     /**
      * 重置密码

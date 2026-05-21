@@ -2,6 +2,8 @@ package com.card.learn.controller;
 
 import com.card.learn.common.AppMessages;
 import com.card.learn.common.Result;
+import com.card.learn.dto.DeleteAccountDTO;
+import com.card.learn.dto.UpdateProfileDTO;
 import com.card.learn.dto.EmailRegisterDTO;
 import com.card.learn.dto.LoginDTO;
 import com.card.learn.dto.ResetPasswordDTO;
@@ -18,15 +20,16 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import com.card.learn.vo.EmailCodeKeyVO;
 import com.card.learn.vo.LoginUserInfoVO;
 import com.card.learn.vo.LoginVO;
 
 import javax.validation.Valid;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -105,11 +108,10 @@ public class SysLoginController {
 
     @PostMapping("/email-code/send")
     @ApiOperation("发送邮箱验证码")
-    public Result<Map<String, String>> sendEmailCode(@Valid @RequestBody SendEmailCodeDTO dto) {
+    public Result<EmailCodeKeyVO> sendEmailCode(@Valid @RequestBody SendEmailCodeDTO dto) {
         try {
             String codeKey = emailAuthService.sendEmailCode(dto.getEmail(), dto.getType());
-            Map<String, String> data = new HashMap<>();
-            data.put("codeKey", codeKey);
+            EmailCodeKeyVO data = new EmailCodeKeyVO(codeKey);
             return Result.success(AppMessages.CAPTCHA_SENT, data);
         } catch (RuntimeException e) {
             return Result.error(e.getMessage());
@@ -126,8 +128,7 @@ public class SysLoginController {
                 return Result.success(AppMessages.REGISTER_SUCCESS, result);
             } else {
                 // 需要激活，返回用户名
-                Map<String, String> data = new HashMap<>();
-                data.put("username", result.toString());
+                EmailCodeKeyVO data = new EmailCodeKeyVO(result.toString());
                 return Result.success(AppMessages.REGISTER_SUCCESS_ACTIVATE, data);
             }
         } catch (RuntimeException e) {
@@ -148,15 +149,10 @@ public class SysLoginController {
 
     @PostMapping("/password/reset-code/send")
     @ApiOperation("发送重置密码验证码")
-    public Result<Map<String, String>> sendResetCode(@RequestBody Map<String, String> body) {
-        String email = body.get("email");
-        if (email == null || email.isEmpty()) {
-            return Result.error(AppMessages.EMAIL_REQUIRED);
-        }
+    public Result<EmailCodeKeyVO> sendResetCode(@Valid @RequestBody SendEmailCodeDTO dto) {
         try {
-            emailAuthService.sendResetCode(email);
-            Map<String, String> data = new HashMap<>();
-            data.put("codeKey", "sent");
+            String codeKey = emailAuthService.sendResetCode(dto.getEmail());
+            EmailCodeKeyVO data = new EmailCodeKeyVO(codeKey);
             return Result.success(AppMessages.CAPTCHA_SENT, data);
         } catch (RuntimeException e) {
             return Result.error(e.getMessage());
@@ -172,6 +168,41 @@ public class SysLoginController {
         } catch (RuntimeException e) {
             return Result.error(e.getMessage());
         }
+    }
+
+    @PostMapping("/account/delete")
+    @ApiOperation("注销账号")
+    public Result<Void> deleteAccount(@Valid @RequestBody DeleteAccountDTO dto) {
+        String username = (String) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        SysUser user = userService.getByUsername(username);
+        if (user == null) {
+            return Result.error(AppMessages.USER_NOT_FOUND);
+        }
+        if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
+            return Result.error(AppMessages.PASSWORD_WRONG);
+        }
+        userService.removeById(user.getUserId());
+        // 主动设置Redis缓存，使JWT Filter立即拦截已注销用户的后续请求
+        redisTemplate.opsForValue().set("user:deleted:" + username, "1", 5, java.util.concurrent.TimeUnit.MINUTES);
+        return Result.success(AppMessages.ACCOUNT_DELETE_SUCCESS, null);
+    }
+
+    @PutMapping("/profile")
+    @ApiOperation("更新个人信息")
+    public Result<Void> updateProfile(@RequestBody UpdateProfileDTO dto) {
+        String username = (String) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        SysUser user = userService.getByUsername(username);
+        if (user == null) {
+            return Result.error(AppMessages.USER_NOT_FOUND);
+        }
+        if (dto.getNickname() != null && !dto.getNickname().trim().isEmpty()) {
+            user.setNickname(dto.getNickname().trim());
+        }
+        if (dto.getAvatar() != null) {
+            user.setAvatar(dto.getAvatar());
+        }
+        userService.updateById(user);
+        return Result.success();
     }
 
     @PostMapping("/logout")

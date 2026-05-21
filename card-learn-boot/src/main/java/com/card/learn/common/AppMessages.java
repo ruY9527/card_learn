@@ -38,6 +38,8 @@ public final class AppMessages {
     public static final String ACTIVATE_LINK_EXPIRED = "激活链接已失效，请重新注册";
     public static final String ACTIVATE_LINK_INVALID = "激活链接无效";
     public static final String ACCOUNT_ALREADY_ACTIVATED = "该账号已激活，请直接登录";
+    public static final String ACCOUNT_DELETE_SUCCESS = "账号注销成功";
+    public static final String ACCOUNT_ALREADY_DELETED = "该账号已被注销";
 
     // ==================== 卡片相关 ====================
     public static final String CARD_NOT_FOUND = "卡片不存在";

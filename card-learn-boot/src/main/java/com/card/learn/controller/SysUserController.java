@@ -1,6 +1,7 @@
 package com.card.learn.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.card.learn.common.AppConstants;
 import com.card.learn.common.AppMessages;
 import com.card.learn.common.Result;
 import com.card.learn.dto.UserQueryDTO;
@@ -74,6 +75,10 @@ public class SysUserController {
         // 默认状态为正常
         if (user.getStatus() == null || user.getStatus().isEmpty()) {
             user.setStatus("0");
+        }
+        // 默认来源为管理员添加
+        if (user.getSource() == null || user.getSource().isEmpty()) {
+            user.setSource(AppConstants.USER_SOURCE_ADMIN);
         }
         userService.save(user);
         return Result.success();

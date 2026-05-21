@@ -88,9 +88,9 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
         if (AppConstants.EMAIL_TYPE_REGISTER.equals(type) && userService.existsByEmail(email)) {
             throw new RuntimeException(AppMessages.EMAIL_ALREADY_REGISTERED);
         }
-        // 重置类型需检查邮箱已注册
+        // 重置类型：邮箱未注册时静默返回，不暴露用户是否存在
         if (AppConstants.EMAIL_TYPE_RESET.equals(type) && !userService.existsByEmail(email)) {
-            throw new RuntimeException(AppMessages.EMAIL_NOT_REGISTERED);
+            return UUID.randomUUID().toString();
         }
 
         // 生成验证码
@@ -128,7 +128,7 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
             throw new RuntimeException(AppMessages.PASSWORD_FORMAT_INVALID);
         }
 
-        // 检查邮箱未注册
+        // 检查邮箱未注册（活跃用户）
         if (userService.existsByEmail(dto.getEmail())) {
             throw new RuntimeException(AppMessages.EMAIL_ALREADY_REGISTERED);
         }
@@ -146,22 +146,37 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
         // 验证成功后删除验证码
         redisTemplate.delete(redisKey);
 
-        // 生成用户名
-        String username = generateUsername(dto.getEmail());
-
         // 读取配置：是否需要邮箱激活
         String activationRequired = configService.getConfigValue("email_activation_required");
         boolean needActivation = !"false".equals(activationRequired);
 
-        // 创建用户
-        SysUser user = new SysUser();
-        user.setUsername(username);
-        user.setPassword(passwordEncoder.encode(dto.getPassword()));
-        user.setNickname(username);
-        user.setEmail(dto.getEmail());
-        user.setStatus(needActivation ? "1" : "0"); // 需要激活=1，不需要=0
-        user.setDelFlag("0");
-        userService.save(user);
+        // 检查是否存在已注销的同邮箱账号，若有则重新激活
+        SysUser deletedUser = userService.getByEmailIncludeDeleted(dto.getEmail());
+        SysUser user;
+        if (deletedUser != null) {
+            // 重新激活已注销账号
+            user = deletedUser;
+            user.setPassword(passwordEncoder.encode(dto.getPassword()));
+            user.setNickname(user.getUsername());
+            user.setStatus(needActivation ? "1" : "0");
+            user.setDelFlag("0");
+            userService.updateById(user);
+            log.info("重新激活已注销账号: userId={}, email={}", user.getUserId(), dto.getEmail());
+        } else {
+            // 生成用户名
+            String username = generateUsername(dto.getEmail());
+
+            // 创建新用户
+            user = new SysUser();
+            user.setUsername(username);
+            user.setPassword(passwordEncoder.encode(dto.getPassword()));
+            user.setNickname(username);
+            user.setEmail(dto.getEmail());
+            user.setStatus(needActivation ? "1" : "0"); // 需要激活=1，不需要=0
+            user.setDelFlag("0");
+            user.setSource(AppConstants.USER_SOURCE_EMAIL);
+            userService.save(user);
+        }
 
         if (needActivation) {
             // 生成激活码并发送激活邮件
@@ -176,10 +191,10 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
                 baseUrl = "http://localhost:5173/auth/activate";
             }
             String activateUrl = baseUrl + "?code=" + activateCode + "&key=" + activateKey;
-            emailService.sendActivateEmail(dto.getEmail(), username, activateUrl);
+            emailService.sendActivateEmail(dto.getEmail(), user.getUsername(), activateUrl);
 
-            log.info("用户注册成功（待激活）: username={}, email={}", username, dto.getEmail());
-            return username;
+            log.info("用户注册成功（待激活）: username={}, email={}", user.getUsername(), dto.getEmail());
+            return user.getUsername();
         } else {
             // 不需要激活，直接生成token返回
             String token = jwtUtil.generateToken(user.getUsername());
@@ -196,7 +211,7 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
             loginVO.setToken(token);
             loginVO.setUser(userInfo);
 
-            log.info("用户注册成功（已激活）: username={}, email={}", username, dto.getEmail());
+            log.info("用户注册成功（已激活）: username={}, email={}", user.getUsername(), dto.getEmail());
             return loginVO;
         }
     }
@@ -253,8 +268,8 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
     }
 
     @Override
-    public void sendResetCode(String email) {
-        sendEmailCode(email, AppConstants.EMAIL_TYPE_RESET);
+    public String sendResetCode(String email) {
+        return sendEmailCode(email, AppConstants.EMAIL_TYPE_RESET);
     }
 
     @Override
@@ -264,10 +279,10 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
             throw new RuntimeException(AppMessages.PASSWORD_FORMAT_INVALID);
         }
 
-        // 检查邮箱已注册
+        // 检查邮箱已注册（不暴露用户是否存在）
         SysUser user = userService.getByEmail(dto.getEmail());
         if (user == null) {
-            throw new RuntimeException(AppMessages.EMAIL_NOT_REGISTERED);
+            throw new RuntimeException(AppMessages.CAPTCHA_WRONG);
         }
 
         // 验证验证码

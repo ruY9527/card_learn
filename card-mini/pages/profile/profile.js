@@ -1,5 +1,5 @@
 // pages/profile/profile.js
-const { getCaptcha, login, getSprintConfig } = require('../../utils/request')
+const { getCaptcha, login, getSprintConfig, deleteAccount } = require('../../utils/request')
 
 Page({
   data: {
@@ -35,7 +35,9 @@ Page({
     needNavigateBack: false,  // 是否需要在登录成功后返回上一页
     loginRedirectUrl: '',     // 登录成功后的跳转地址
     showPassword: false,      // 是否显示密码
-    canSubmit: false          // 是否可以提交登录
+    canSubmit: false,         // 是否可以提交登录
+    showDeleteInput: false,   // 是否显示注销密码输入
+    deletePassword: ''        // 注销时输入的密码
   },
 
   getStoredLoginState() {
@@ -343,6 +345,57 @@ Page({
             historyList: []
           })
           wx.showToast({ title: '已退出', icon: 'success' })
+        }
+      }
+    })
+  },
+
+  // 显示注销账号输入
+  showDeleteAccount() {
+    this.setData({ showDeleteInput: true, deletePassword: '' })
+  },
+
+  // 隐藏注销账号输入
+  hideDeleteAccount() {
+    this.setData({ showDeleteInput: false, deletePassword: '' })
+  },
+
+  // 输入注销密码
+  onDeletePasswordInput(e) {
+    this.setData({ deletePassword: e.detail.value })
+  },
+
+  // 确认注销账号
+  async confirmDeleteAccount() {
+    const password = this.data.deletePassword
+    if (!password) {
+      wx.showToast({ title: '请输入密码', icon: 'none' })
+      return
+    }
+    wx.showModal({
+      title: '确认注销',
+      content: '此操作不可逆，账号注销后将无法恢复',
+      confirmText: '确认注销',
+      confirmColor: '#e64340',
+      cancelText: '取消',
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            await deleteAccount(password)
+            wx.showToast({ title: '账号已注销', icon: 'success' })
+            wx.removeStorageSync('userInfo')
+            wx.removeStorageSync('token')
+            this.setData({
+              isLoggedIn: false,
+              userInfo: { nickname: '游客', avatar: '' },
+              stats: { learned: 0, mastered: 0, review: 0 },
+              historyList: [],
+              showDeleteInput: false,
+              deletePassword: ''
+            })
+          } catch (error) {
+            wx.showToast({ title: error.message || '注销失败', icon: 'none' })
+          }
         }
       }
     })

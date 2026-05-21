@@ -5,6 +5,11 @@ export const getLearnStats = (userId?: number) => {
   return request.get<any, { data: any }>('/dashboard/learning-stats', { params: { userId } })
 }
 
+// 获取学习连续记录
+export const getUserStreak = (userId: number) => {
+  return request.get<any, { data: any }>('/learning/stats', { params: { userId } })
+}
+
 // 冲刺配置
 export const getSprintConfigData = () => {
   return request.get<any, { data: any }>('/miniprogram/sprint-config')
@@ -64,4 +69,9 @@ export const submitSimpleReview = (data: {
 // 某日学习详情（热力图点击）
 export const getDayLearnDetail = (date: string, userId: number) => {
   return request.get<any, { data: any }>('/dashboard/day-detail', { params: { date, userId } })
+}
+
+// 注销账号
+export const deleteAccount = (password: string) => {
+  return request.post<any, any>('/auth/account/delete', { password })
 }

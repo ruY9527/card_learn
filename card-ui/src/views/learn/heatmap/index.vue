@@ -108,7 +108,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import * as echarts from 'echarts'
 import { getLearnTrend } from '@/api/content'
-import { getDayLearnDetail } from '@/api/learn'
+import { getDayLearnDetail, getUserStreak } from '@/api/learn'
 import { useUserStore } from '@/store/user'
 
 const userStore = useUserStore()
@@ -120,6 +120,7 @@ const drawerVisible = ref(false)
 const drawerTitle = ref('')
 const dayDetail = ref<any>(null)
 const dayLoading = ref(false)
+const streakCount = ref(0)
 
 // 计算统计摘要
 const yearDays = computed(() => trendData.value.filter(d => d.count > 0).length)
@@ -128,23 +129,7 @@ const maxDaily = computed(() => {
   if (trendData.value.length === 0) return 0
   return Math.max(...trendData.value.map(d => d.count))
 })
-const streakDays = computed(() => {
-  // 计算当前连续学习天数（从今天往回数）
-  const dateSet = new Set(trendData.value.filter(d => d.count > 0).map(d => d.date))
-  let streak = 0
-  const today = new Date()
-  for (let i = 0; i < 400; i++) {
-    const d = new Date(today)
-    d.setDate(d.getDate() - i)
-    const dateStr = d.toISOString().slice(0, 10)
-    if (dateSet.has(dateStr)) {
-      streak++
-    } else {
-      break
-    }
-  }
-  return streak
-})
+const streakDays = computed(() => streakCount.value)
 
 const sourceLabel = (source: string) => {
   const map: Record<string, string> = { web: '网页端', ios: 'iOS', mini: '小程序' }
@@ -160,14 +145,22 @@ const initChart = () => {
 
   chart = echarts.init(chartRef.value)
 
+  // 辅助函数：获取本地日期字符串
+  const getLocalDateStr = (d: Date) => {
+    const year = d.getFullYear()
+    const month = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
   // 构建近12个月的日期范围
   const endDate = new Date()
   const startDate = new Date()
   startDate.setFullYear(startDate.getFullYear() - 1)
   startDate.setDate(startDate.getDate() + 1)
 
-  const startStr = startDate.toISOString().slice(0, 10)
-  const endStr = endDate.toISOString().slice(0, 10)
+  const startStr = getLocalDateStr(startDate)
+  const endStr = getLocalDateStr(endDate)
 
   // 构建数据映射
   const dataMap = new Map<string, number>()
@@ -179,7 +172,7 @@ const initChart = () => {
   const heatData: [string, number][] = []
   const current = new Date(startDate)
   while (current <= endDate) {
-    const dateStr = current.toISOString().slice(0, 10)
+    const dateStr = getLocalDateStr(current)
     heatData.push([dateStr, dataMap.get(dateStr) || 0])
     current.setDate(current.getDate() + 1)
   }
@@ -200,7 +193,11 @@ const initChart = () => {
       type: 'piecewise',
       orient: 'horizontal',
       left: 'center',
-      bottom: 0,
+      bottom: 10,
+      itemGap: 10,
+      itemWidth: 14,
+      itemHeight: 14,
+      padding: [8, 16],
       pieces: [
         { min: 0, max: 0, label: '0', color: '#ebedf0' },
         { min: 1, max: 3, label: '1-3', color: '#9be9a8' },
@@ -208,25 +205,29 @@ const initChart = () => {
         { min: 10, max: 19, label: '10-19', color: '#30a14e' },
         { min: 20, label: '20+', color: '#216e39' }
       ],
-      textStyle: { color: '#666' }
+      textStyle: { color: '#666', fontSize: 12 }
     },
     calendar: {
       range: [startStr, endStr],
-      cellSize: ['auto', 16],
+      cellSize: ['auto', 14],
+      orient: 'horizontal',
       left: 40,
       right: 20,
-      top: 20,
-      bottom: 40,
+      top: 35,
+      bottom: 65,
       yearLabel: { show: false },
       monthLabel: {
         nameMap: 'ZH',
         color: '#666',
-        fontSize: 12
+        fontSize: 12,
+        margin: 8
       },
       dayLabel: {
         nameMap: 'ZH',
         color: '#999',
-        fontSize: 11
+        fontSize: 11,
+        show: true,
+        position: 'start'
       },
       itemStyle: {
         borderWidth: 3,
@@ -284,6 +285,17 @@ onMounted(async () => {
     trendData.value = res.data || []
   } catch {
     trendData.value = []
+  }
+
+  // 获取连续学习天数
+  try {
+    const userId = userStore.userInfo?.userId
+    if (userId) {
+      const res = await getUserStreak(userId)
+      streakCount.value = res.data?.currentStreak || 0
+    }
+  } catch {
+    streakCount.value = 0
   }
 
   await nextTick()
@@ -393,7 +405,7 @@ onUnmounted(() => {
   border-radius: 20px;
   border: 1px solid #f0f0f0;
   width: 100%;
-  height: 220px;
+  height: 300px;
 }
 
 // ========== 抽屉内容 ==========
@@ -540,7 +552,7 @@ onUnmounted(() => {
   }
 
   .chart-container {
-    height: 200px;
+    height: 270px;
   }
 
   .day-stats {

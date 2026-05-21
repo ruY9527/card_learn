@@ -8,14 +8,59 @@
           <span class="brand-text">Card Learn</span>
         </div>
         <div class="nav-user">
-          <span class="user-name">{{ userStore.userInfo?.nickname || '同学' }}</span>
-          <el-avatar :size="36" :src="userStore.userInfo?.avatar" class="user-avatar">
-            {{ (userStore.userInfo?.nickname || 'U')[0] }}
-          </el-avatar>
-          <el-button text class="logout-btn" @click="handleLogout">退出</el-button>
+          <el-dropdown trigger="click" @command="handleUserCommand">
+            <div class="user-dropdown-trigger">
+              <span class="user-name">{{ userStore.userInfo?.nickname || '同学' }}</span>
+              <el-avatar :size="36" :src="userStore.userInfo?.avatar" class="user-avatar">
+                {{ (userStore.userInfo?.nickname || 'U')[0] }}
+              </el-avatar>
+            </div>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="profile">
+                  <el-icon><User /></el-icon>个人信息
+                </el-dropdown-item>
+                <el-dropdown-item command="deleteAccount" divided>
+                  <el-icon><WarningFilled /></el-icon><span style="color: #f56c6c;">注销账号</span>
+                </el-dropdown-item>
+                <el-dropdown-item command="logout">
+                  <el-icon><SwitchButton /></el-icon>退出登录
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </div>
     </header>
+
+    <!-- 个人信息弹窗 -->
+    <el-dialog v-model="showProfile" title="个人信息" width="420px" :close-on-click-modal="false">
+      <div class="profile-dialog">
+        <div class="profile-avatar-section">
+          <el-avatar :size="72" :src="profileForm.avatar" class="profile-avatar">
+            {{ (profileForm.nickname || 'U')[0] }}
+          </el-avatar>
+        </div>
+        <el-form label-width="70px" class="profile-form">
+          <el-form-item label="用户名">
+            <el-input :model-value="userStore.userInfo?.username" disabled />
+          </el-form-item>
+          <el-form-item label="邮箱">
+            <el-input :model-value="userStore.userInfo?.email || '未绑定'" disabled />
+          </el-form-item>
+          <el-form-item label="昵称">
+            <el-input v-model="profileForm.nickname" placeholder="请输入昵称" maxlength="20" show-word-limit />
+          </el-form-item>
+          <el-form-item label="头像链接">
+            <el-input v-model="profileForm.avatar" placeholder="输入图片URL（可选）" clearable />
+          </el-form-item>
+        </el-form>
+      </div>
+      <template #footer>
+        <el-button @click="showProfile = false">取消</el-button>
+        <el-button type="primary" :loading="profileSaving" @click="handleSaveProfile">保存</el-button>
+      </template>
+    </el-dialog>
 
     <!-- 欢迎区 + 冲刺倒计时 -->
     <section class="welcome-section">
@@ -132,11 +177,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowRight } from '@element-plus/icons-vue'
+import { ArrowRight, User, SwitchButton, WarningFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
-import { getLearnStats, getSprintConfigData, getRecommendCards } from '@/api/learn'
+import { getLearnStats, getSprintConfigData, getRecommendCards, deleteAccount } from '@/api/learn'
+import { updateProfile } from '@/api/auth'
+import { ElMessageBox, ElMessage } from 'element-plus'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -145,9 +192,65 @@ const stats = ref<any>({})
 const sprintConfig = ref<any>(null)
 const recommendCards = ref<any[]>([])
 
+const showProfile = ref(false)
+const profileSaving = ref(false)
+const profileForm = reactive({ nickname: '', avatar: '' })
+
+const handleUserCommand = (command: string) => {
+  if (command === 'profile') {
+    profileForm.nickname = userStore.userInfo?.nickname || ''
+    profileForm.avatar = userStore.userInfo?.avatar || ''
+    showProfile.value = true
+  } else if (command === 'logout') {
+    handleLogout()
+  } else if (command === 'deleteAccount') {
+    handleDeleteAccount()
+  }
+}
+
+const handleSaveProfile = async () => {
+  if (!profileForm.nickname.trim()) {
+    ElMessage.warning('昵称不能为空')
+    return
+  }
+  profileSaving.value = true
+  try {
+    await updateProfile({ nickname: profileForm.nickname, avatar: profileForm.avatar })
+    const info = { ...userStore.userInfo, nickname: profileForm.nickname, avatar: profileForm.avatar }
+    userStore.setUserInfo(info)
+    ElMessage.success('保存成功')
+    showProfile.value = false
+  } catch {
+    // 错误已由拦截器处理
+  } finally {
+    profileSaving.value = false
+  }
+}
+
 const handleLogout = () => {
   userStore.logout()
   router.push('/login')
+}
+
+const handleDeleteAccount = async () => {
+  try {
+    const { value } = await ElMessageBox.prompt('请输入密码以确认注销账号', '注销账号', {
+      confirmButtonText: '确认注销',
+      cancelButtonText: '取消',
+      inputType: 'password',
+      inputPlaceholder: '请输入登录密码',
+      type: 'warning'
+    })
+    if (!value) return
+    await deleteAccount(value)
+    ElMessage.success('账号注销成功')
+    userStore.logout()
+    router.push('/login')
+  } catch (e: any) {
+    if (e !== 'cancel' && e?.message) {
+      ElMessage.error(e.message)
+    }
+  }
 }
 
 onMounted(async () => {
@@ -208,7 +311,20 @@ onMounted(async () => {
 .nav-user {
   display: flex;
   align-items: center;
-  gap: 12px;
+
+  .user-dropdown-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: background 0.2s;
+
+    &:hover {
+      background: #f5f7fb;
+    }
+  }
 
   .user-name {
     font-size: 14px;
@@ -221,13 +337,26 @@ onMounted(async () => {
     color: #fff;
     font-weight: 600;
   }
+}
 
-  .logout-btn {
-    color: #999;
-    font-size: 13px;
+// ========== 个人信息弹窗 ==========
+.profile-dialog {
+  .profile-avatar-section {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 24px;
 
-    &:hover {
-      color: #f56c6c;
+    .profile-avatar {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      font-weight: 600;
+      font-size: 28px;
+    }
+  }
+
+  .profile-form {
+    :deep(.el-form-item) {
+      margin-bottom: 18px;
     }
   }
 }

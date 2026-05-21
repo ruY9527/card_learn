@@ -3,7 +3,7 @@
 <mapper namespace="com.card.learn.mapper.SysUserMapper">
 
     <select id="selectByUsername" resultType="com.card.learn.entity.SysUser">
-        SELECT * FROM sys_user WHERE username = #{username}
+        SELECT * FROM sys_user WHERE username = #{username} AND del_flag = '0'
     </select>
 
     <select id="selectByEmail" resultType="com.card.learn.entity.SysUser">
@@ -27,9 +27,14 @@
           AND del_flag = '0'
     </select>
 
+    <select id="selectByEmailIncludeDeleted" resultType="com.card.learn.entity.SysUser">
+        SELECT * FROM sys_user WHERE email = #{email} LIMIT 1
+    </select>
+
     <select id="selectPageByCondition" resultType="com.card.learn.entity.SysUser">
         SELECT * FROM sys_user
         <where>
+            AND del_flag = '0'
             <if test="username != null and username != ''">
                 AND username LIKE CONCAT('%', #{username}, '%')
             </if>

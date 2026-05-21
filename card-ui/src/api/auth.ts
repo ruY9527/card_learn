@@ -15,3 +15,8 @@ export const login = (data: LoginForm) => {
 export const logout = () => {
   return request.post('/auth/logout')
 }
+
+// 更新个人信息
+export const updateProfile = (data: { nickname?: string; avatar?: string }) => {
+  return request.put<any, any>('/auth/profile', data)
+}

@@ -12,6 +12,11 @@ public final class AppConstants {
     public static final String SOURCE_IOS = "ios";
     public static final String SOURCE_MINI = "mini";
 
+    // ==================== 用户注册来源 ====================
+    public static final String USER_SOURCE_EMAIL = "email";
+    public static final String USER_SOURCE_ADMIN = "admin";
+    public static final String USER_SOURCE_INIT = "init";
+
     // ==================== 卡片状态筛选 ====================
     public static final String STATUS_ALL = "all";
     public static final String STATUS_LEARNED = "learned";

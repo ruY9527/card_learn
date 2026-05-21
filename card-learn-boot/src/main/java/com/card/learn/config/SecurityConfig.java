@@ -82,6 +82,7 @@ public class SecurityConfig {
             ).permitAll()
             // 放行接口 - 小程序公开API（无需登录验证）
             .antMatchers(
+                "/api/miniprogram/login",
                 "/api/miniprogram/majors",
                 "/api/miniprogram/subjects",
                 "/api/miniprogram/cards",

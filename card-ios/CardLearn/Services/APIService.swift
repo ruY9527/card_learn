@@ -67,6 +67,10 @@ class APIService {
         try await authApi.login(username: username, password: password, captcha: captcha, captchaKey: captchaKey)
     }
 
+    func deleteAccount(password: String, token: String) async throws -> APIResponse<String> {
+        try await authApi.deleteAccount(password: password, token: token)
+    }
+
     // MARK: - 反馈相关 API (FeedbackApiService)
 
     func submitFeedback(appUserId: Int, cardId: Int?, majorId: Int?, subjectId: Int?, type: String, rating: Int?, content: String, contact: String?, images: [String]?, token: String) async throws {

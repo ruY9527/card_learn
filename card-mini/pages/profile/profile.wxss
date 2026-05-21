@@ -122,6 +122,12 @@
   display: block;
 }
 
+.action-btns {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
 .logout-btn {
   padding: 12rpx 24rpx;
   background-color: #F5F5F5;
@@ -131,6 +137,82 @@
 .logout-text {
   font-size: 26rpx;
   color: #909399;
+}
+
+.delete-btn {
+  padding: 12rpx 24rpx;
+}
+
+.delete-text {
+  font-size: 24rpx;
+  color: #e64340;
+}
+
+/* 注销弹窗 */
+.delete-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.delete-dialog {
+  width: 80%;
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 48rpx;
+}
+
+.delete-dialog-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 16rpx;
+  color: #303133;
+}
+
+.delete-dialog-desc {
+  font-size: 28rpx;
+  color: #909399;
+  text-align: center;
+  margin-bottom: 32rpx;
+}
+
+.delete-password-input {
+  border: 2rpx solid #eee;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  font-size: 28rpx;
+  margin-bottom: 32rpx;
+}
+
+.delete-dialog-buttons {
+  display: flex;
+  gap: 24rpx;
+}
+
+.delete-dialog-btn {
+  flex: 1;
+  text-align: center;
+  padding: 20rpx;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+}
+
+.delete-dialog-btn.cancel {
+  background: #f5f5f5;
+  color: #666;
+}
+
+.delete-dialog-btn.confirm {
+  background: #e64340;
+  color: #fff;
 }
 
 /* 统计区域 */

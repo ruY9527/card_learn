@@ -17,9 +17,8 @@ public class SendEmailCodeDTO {
     private String email;
 
     /**
-     * 验证码用途: register | reset
+     * 验证码用途: register | reset（重置密码时可不传）
      */
-    @NotBlank(message = "验证码类型不能为空")
     private String type;
 
 }

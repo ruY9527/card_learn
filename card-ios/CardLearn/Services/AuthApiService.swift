@@ -33,4 +33,22 @@ final class AuthApiService: BaseApiService {
         }
         throw APIError.serverError(response.message ?? "登录失败")
     }
+
+    /// 注销账号
+    func deleteAccount(password: String, token: String) async throws -> APIResponse<String> {
+        let url = URL(string: config.getBaseUrl(path: "/auth/account/delete"))!
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+
+        let body: [String: String] = ["password": password]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let response: APIResponse<String> = try await post(url: request)
+        if response.code == 200 {
+            return response
+        }
+        throw APIError.serverError(response.message ?? "注销账号失败")
+    }
 }

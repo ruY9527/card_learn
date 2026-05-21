@@ -7,6 +7,7 @@ import com.card.learn.entity.BizAchievement;
 import com.card.learn.mapper.BizAchievementMapper;
 import com.card.learn.mapper.BizUserLevelMapper;
 import com.card.learn.service.IIncentiveService;
+import com.card.learn.vo.AchievementStatsVO;
 import com.card.learn.vo.AchievementVO;
 import com.card.learn.vo.LearningGoalVO;
 import com.card.learn.vo.RankVO;
@@ -15,9 +16,7 @@ import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 管理端-激励系统Controller
@@ -47,10 +46,9 @@ public class AdminIncentiveController {
 
     @GetMapping("/achievement/stats")
     @ApiOperation("成就统计概览")
-    public Result<Map<String, Object>> getAchievementStats() {
-        Map<String, Object> stats = new HashMap<>();
+    public Result<AchievementStatsVO> getAchievementStats() {
         long total = achievementMapper.selectCount(null);
-        stats.put("totalAchievements", total);
+        AchievementStatsVO stats = new AchievementStatsVO(total);
         return Result.success(stats);
     }
 

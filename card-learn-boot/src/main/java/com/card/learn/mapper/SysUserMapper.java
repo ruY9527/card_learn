@@ -20,6 +20,11 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
 
     boolean existsByUsername(@Param("username") String username);
 
+    /**
+     * 查询邮箱对应的用户（含已注销），用于重新注册时检测
+     */
+    SysUser selectByEmailIncludeDeleted(@Param("email") String email);
+
     Page<SysUser> selectPageByCondition(Page<SysUser> page, @Param("username") String username, @Param("status") String status);
 
 }
