@@ -23,12 +23,12 @@ spring:
     time-zone: Asia/Shanghai
     serialization:
       write-dates-as-timestamps: false
-  # 邮件配置（请替换为实际SMTP信息）
+  # 邮件配置（通过环境变量注入）
   mail:
-    host: smtp.example.com
-    port: 587
-    username: noreply@example.com
-    password: xxxxxx
+    host: ${MAIL_HOST:smtp.exmail.qq.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:your-email@example.com}
+    password: ${MAIL_PASSWORD:your-password}
     properties:
       mail:
         smtp:
@@ -61,12 +61,12 @@ jwt:
 
 # 邮箱认证配置
 email:
-  from: noreply@example.com
+  from: ${MAIL_USERNAME:your-email@example.com}
   verify-code-ttl: 300
   activate-code-ttl: 86400
   send-limit-per-day: 10
   send-interval-seconds: 60
-  activate-base-url: http://localhost:5173/auth/activate
+  activate-base-url: ${ACTIVATE_BASE_URL:http://localhost:5173/auth/activate}
 
 # Knife4j配置 - 生产环境应设置为false
 knife4j:

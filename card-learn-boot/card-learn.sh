@@ -233,12 +233,12 @@ start() {
     fi
     print_info "JAR 文件: $jar_file"
     
-    # 查找配置文件
+    # 查找配置文件（使用 additional-location 追加，不覆盖 jar 内默认配置和 profile 激活）
     local config_file=$(find_config)
     local config_param=""
     if [ -n "$config_file" ]; then
-        config_param="--spring.config.location=file:${config_file}"
-        print_info "配置文件: $config_file"
+        config_param="--spring.config.additional-location=file:${config_file}"
+        print_info "配置文件: $config_file (追加模式)"
     else
         print_warning "未找到配置文件，使用默认配置"
     fi
