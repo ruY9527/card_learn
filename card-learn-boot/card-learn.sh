@@ -283,18 +283,15 @@ start() {
         print_warning "未找到配置文件，使用默认配置"
     fi
     
-    # 构建 JVM 参数（同时设置 JAVA_CMD）
-    local jvm_opts=$(build_jvm_opts)
-
-    # 校验 JAVA_CMD 是否可用
+    # 查找 Java（在主 shell 中设置，避免子 shell 丢失）
+    JAVA_CMD=$(find_java)
     if [ -z "$JAVA_CMD" ]; then
         print_error "未找到 Java 命令，请安装 JDK 或设置 JAVA_HOME/JDK8_HOME/JDK17_HOME 环境变量"
         return 1
     fi
-    if ! command -v "$JAVA_CMD" &> /dev/null && [ ! -x "$JAVA_CMD" ]; then
-        print_error "Java 命令不可用: $JAVA_CMD，请检查 JDK 安装路径"
-        return 1
-    fi
+
+    # 构建 JVM 参数
+    local jvm_opts=$(build_jvm_opts)
 
     # 启动命令
     local detected_jdk=$(detect_jdk_version)
