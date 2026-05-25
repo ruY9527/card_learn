@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 背景圆 -->
+    <path
+        android:fillColor="#667eea"
+        android:pathData="M54,54m-40,0a40,40 0,1 1,80 0a40,40 0,1 1,-80 0"/>
+    <!-- 书本图标 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,35h32v4H38V35zM38,42h32v4H38V42zM38,49h24v4H38V49zM38,56h28v4H38V56zM38,63h20v4H38V63z"/>
+    <!-- 卡片图标 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,70h24v12H42V70z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1"/>
+</vector>

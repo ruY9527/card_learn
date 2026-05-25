@@ -63,3 +63,25 @@ xcuserdata/
 
 # Spring Boot build output
 BOOT-INF/
+
+# Android
+**/build/
+**/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+google-services.json
+local.properties
+
+# HarmonyOS NEXT
+**/oh_modules/
+**/.hvigor/
+**/build/
+**/node_modules/
+*.har
+*.hap

@@ -8,6 +8,8 @@
 card_learn/
 ├── card-learn-boot/     # 后端项目 (Spring Boot)
 ├── card-ios/            # iOS 客户端 (SwiftUI)
+├── card-android/        # Android 客户端 (Kotlin + Jetpack Compose)
+├── card-next/           # 鸿蒙 NEXT 客户端 (ArkTS + ArkUI)
 ├── card-mini/           # 小程序项目 (Uni-app Vue3 + TS)
 ├── card-ui/             # 管理后台 (Vue 3 + Element Plus)
 ├── sql/                 # 数据库脚本
@@ -30,6 +32,21 @@ card_learn/
 - iOS 16+
 - MVVM 架构
 - 翻转卡片交互
+
+### Android 客户端 (card-android)
+- Kotlin + Jetpack Compose
+- Material 3
+- Retrofit + OkHttp 网络请求
+- ViewModel 状态管理
+- SM-2 间隔重复算法
+- 支持国内应用市场发布（华为、小米、OPPO、vivo、应用宝、360、百度）
+
+### 鸿蒙 NEXT 客户端 (card-next)
+- ArkTS + ArkUI (HarmonyOS NEXT API 12)
+- @ohos.net.http 网络请求
+- 声明式 UI 开发
+- SM-2 间隔重复算法
+- DevEco Studio 开发
 
 ### 小程序 (card-mini)
 - Uni-app (Vue 3 + TypeScript)
@@ -85,6 +102,20 @@ npm run dev:mp-weixin
 
 使用微信开发者工具打开 `dist/dev/mp-weixin` 目录
 
+### 5. 运行 Android 客户端
+
+使用 Android Studio 打开 `card-android` 目录，等待 Gradle 同步完成后运行。
+
+- Debug 模式自动连接 `localhost:8080`（需启动后端）
+- Release 打包自动切换到生产域名 `learn.thisforyou.cn`
+
+### 6. 运行鸿蒙 NEXT 客户端
+
+使用 DevEco Studio 打开 `card-next` 目录，等待 Hvigor 同步完成后运行。
+
+- Debug 模式自动连接 `10.0.2.2:8080`（模拟器访问宿主机）
+- Release 打包自动切换到生产域名 `learn.thisforyou.cn`
+
 ## 功能模块
 
 ### 管理后台
@@ -100,8 +131,9 @@ npm run dev:mp-weixin
 - 邮箱配置（激活开关、激活链接地址）
 - 冲刺配置（考试倒计时）
 
-### iOS 客户端
-- 首页: 专业分类、科目列表、卡片学习
+### iOS / Android / 鸿蒙客户端
+三个原生客户端功能一致：
+- 首页: 专业分类、科目列表、卡片学习、冲刺倒计时
 - 学习: 翻转卡片、学习状态标记（不熟/模糊/掌握）
 - 复习计划: SM-2算法生成的复习计划、按日期分组展示
 - 学习统计: 连续学习天数、今日学习/掌握数量、科目进度
@@ -115,6 +147,10 @@ npm run dev:mp-weixin
 - 激励中心: 等级经验、成就列表、排行榜
 - 学习报告: 趋势分析、薄弱知识点、学习习惯
 - 邮箱注册/登录、忘记密码
+
+Android 额外支持：
+- 国内应用市场兼容（隐私政策弹窗、权限适配、混淆签名）
+- Debug/Release 环境自动切换
 
 ### 小程序
 - 首页: 专业分类、科目列表、推荐卡片
@@ -166,6 +202,8 @@ npm run dev:mp-weixin
 - [x] SM-2间隔重复算法
 - [x] 复习计划系统
 - [x] iOS客户端
+- [x] Android客户端 (Kotlin + Jetpack Compose)
+- [x] 鸿蒙 NEXT 客户端 (ArkTS + ArkUI)
 - [x] 学习统计与连续记录
 - [x] 卡片审批流程
 - [x] 用户反馈系统
@@ -179,6 +217,19 @@ npm run dev:mp-weixin
 - [ ] AI辅助录入功能
 
 ## 版本历史
+
+### v1.4 (2026-05-25)
+
+**新功能：**
+- Android 客户端：使用 Kotlin + Jetpack Compose 完整实现，功能与 iOS 一致
+- 鸿蒙 NEXT 客户端：使用 ArkTS + ArkUI 完整实现，功能与 iOS 一致
+- 两个新客户端均支持 SM-2 间隔重复算法、52个 API 端点、全部功能模块
+- Android 支持国内应用市场发布（华为、小米、OPPO、vivo、应用宝、360、百度）
+
+**优化：**
+- Android 客户端适配：隐私政策弹窗、POST_NOTIFICATIONS 权限、网络安全配置、签名框架、ProGuard 混淆
+- 鸿蒙客户端使用 `BuildProfile.isDebugMode()` 自动切换 Debug/Release 环境
+- 更新 .gitignore 支持 Android 和鸿蒙 NEXT 项目
 
 ### v1.3 (2026-05-06)
 

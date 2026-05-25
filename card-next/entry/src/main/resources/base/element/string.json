@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "考研学习卡片主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "考研学习卡片应用"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "考研学习卡片"
+    },
+    {
+      "name": "app_name",
+      "value": "考研学习卡片"
+    }
+  ]
+}

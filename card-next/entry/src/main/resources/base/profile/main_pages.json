@@ -1,0 +1,15 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/HomePage",
+    "pages/StudyPage",
+    "pages/CardDetailPage",
+    "pages/ReviewPage",
+    "pages/StatsPage",
+    "pages/ProfilePage",
+    "pages/LoginPage",
+    "pages/FeedbackPage",
+    "pages/NotePage",
+    "pages/IncentivePage"
+  ]
+}

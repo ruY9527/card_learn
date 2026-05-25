@@ -1,0 +1,108 @@
+import { router } from '@kit.ArkUI'
+import { appState } from '../common/AppState'
+import { Major, Subject, Card } from '../models/Models'
+import { CardApiService } from '../services/ApiService'
+
+@Entry
+@Component
+struct HomePage {
+  @State majorList: Major[] = []
+  @State selectedMajorId: number = 0
+  @State subjectList: Subject[] = []
+  @State recommendCards: Card[] = []
+  @State sprintDays: number = 0
+  @State isLoading: boolean = false
+
+  aboutToAppear(): void {
+    this.loadData()
+  }
+
+  async loadData(): Promise<void> {
+    this.isLoading = true
+    this.majorList = appState.majors
+    this.selectedMajorId = appState.selectedMajorId || (this.majorList.length > 0 ? this.majorList[0].id : 0)
+    await appState.loadSprintConfig()
+    this.sprintDays = appState.getDaysUntilExam()
+    if (this.selectedMajorId) {
+      this.subjectList = await CardApiService.getSubjects(this.selectedMajorId)
+      this.recommendCards = await CardApiService.getRecommendCards(this.selectedMajorId)
+    }
+    this.isLoading = false
+  }
+
+  async onMajorChange(majorId: number): Promise<void> {
+    this.selectedMajorId = majorId
+    await appState.saveSelectedMajor(majorId)
+    this.subjectList = await CardApiService.getSubjects(majorId)
+    this.recommendCards = await CardApiService.getRecommendCards(majorId)
+  }
+
+  build() {
+    Column() {
+      if (this.sprintDays > 0) {
+        Row() {
+          Text(`距离考试还有 ${this.sprintDays} 天`)
+            .fontSize(14).fontColor(Color.White).fontWeight(FontWeight.Medium)
+        }
+        .width('100%').height(36).backgroundColor('#667eea').justifyContent(FlexAlign.Center)
+      }
+
+      Scroll() {
+        Column() {
+          Row() {
+            Text('选择专业').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#303133')
+            Blank()
+            Select(this.majorList.map((m: Major) => ({ value: m.name, icon: '' })))
+              .selected(this.majorList.findIndex((m: Major) => m.id === this.selectedMajorId))
+              .value(this.majorList.find((m: Major) => m.id === this.selectedMajorId)?.name || '请选择')
+              .onSelect((index: number) => {
+                if (this.majorList[index]) this.onMajorChange(this.majorList[index].id)
+              })
+          }
+          .width('100%').padding({ left: 16, right: 16, top: 16 })
+
+          Text('学习科目').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#303133')
+            .width('100%').padding({ left: 16, top: 16 })
+
+          Grid() {
+            ForEach(this.subjectList, (subject: Subject) => {
+              GridItem() {
+                Column() {
+                  Text(subject.name).fontSize(14).fontWeight(FontWeight.Medium).fontColor('#303133')
+                    .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+                  Text(`${subject.learnedCount}/${subject.cardCount}`).fontSize(12).fontColor('#909399').margin({ top: 4 })
+                  Progress({ value: subject.masteryRate * 100, total: 100, type: ProgressType.Ring })
+                    .width(40).height(40).margin({ top: 8 }).color('#667eea').backgroundColor('#E8E8E8')
+                }
+                .width('100%').padding(12).backgroundColor(Color.White).borderRadius(12).alignItems(HorizontalAlign.Center)
+              }
+              .onClick(() => {
+                router.pushUrl({ url: 'pages/StudyPage', params: { subjectId: subject.id, subjectName: subject.name } })
+              })
+            })
+          }
+          .columnsTemplate('1fr 1fr 1fr 1fr').columnsGap(8).rowsGap(8)
+          .width('100%').padding({ left: 16, right: 16, top: 8 })
+
+          Text('推荐卡片').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#303133')
+            .width('100%').padding({ left: 16, top: 20 })
+
+          ForEach(this.recommendCards, (card: Card) => {
+            Row() {
+              Column() {
+                Text(card.question).fontSize(14).fontColor('#303133').maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(card.subjectName).fontSize(12).fontColor('#909399').margin({ top: 4 })
+              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+              Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')
+            }
+            .width('100%').padding(16).backgroundColor(Color.White).borderRadius(12).margin({ left: 16, right: 16, top: 8 })
+            .onClick(() => { router.pushUrl({ url: 'pages/CardDetailPage', params: { cardId: card.id } }) })
+          })
+        }
+        .width('100%').padding({ bottom: 20 })
+      }
+      .layoutWeight(1).width('100%').scrollBar(BarState.Off)
+    }
+    .width('100%').height('100%')
+  }
+}
