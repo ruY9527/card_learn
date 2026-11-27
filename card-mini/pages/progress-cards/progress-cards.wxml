@@ -36,7 +36,7 @@
           <text class="label-icon">❓</text>
           <text class="label-text">问题</text>
         </view>
-        <markdown-render content="{{item.frontContent.length > 100 ? item.frontContent.substring(0, 100) + '...' : item.frontContent}}"></markdown-render>
+        <markdown-render content="{{item.frontContentPreview}}"></markdown-render>
       </view>
 
       <view class="card-footer">

@@ -148,8 +148,8 @@
         :page-sizes="[10, 20, 50, 100]"
         :total="total"
         layout="total, sizes, prev, pager, next, jumper"
-        @size-change="handleQuery"
-        @current-change="handleQuery"
+        @size-change="handlePageChange"
+        @current-change="handlePageChange"
         class="pagination"
       />
     </el-card>
@@ -285,6 +285,11 @@ const fetchLogList = async () => {
   }
 }
 
+// 分页变更：不重置 pageNum，直接拉取当前页
+const handlePageChange = () => {
+  fetchLogList()
+}
+
 // 搜索
 const handleQuery = () => {
   queryParams.pageNum = 1
@@ -343,7 +348,7 @@ onMounted(() => {
       .stats-value {
         font-size: 24px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-color-primary, #303133);
       }
 
       .stats-label {

@@ -210,6 +210,9 @@ Page({
       ? submitReview({ cardId: card.cardId, userId: this.data.userId, status: status, source: 'mini' })
       : updateProgress({ cardId: card.cardId, userId: this.data.userId, status: status, source: 'mini' })
 
+    // 先记录旧状态，再更新 currentCard.status —— 否则 saveProgressLocal 读到的永远是新状态，prevStatus 判断失效
+    const prevStatus = card.status || 0
+
     apiCall.then((res) => {
       // 显示下次复习时间
       let toastTitle = this.getStatusToast(status)
@@ -234,8 +237,8 @@ Page({
       currentCard.status = status
       this.setData({ currentCard })
 
-      // 保存到本地存储
-      this.saveProgressLocal(status)
+      // 保存到本地存储（传入旧状态，避免被新状态覆盖导致重复计数）
+      this.saveProgressLocal(status, prevStatus)
 
       // 单卡模式不自动跳转
       if (!this.data.isSingleMode) {
@@ -245,7 +248,7 @@ Page({
       }
     }).catch(error => {
       console.error('更新进度失败:', error)
-      this.saveProgressLocal(status)
+      this.saveProgressLocal(status, prevStatus)
       if (!this.data.isSingleMode) {
         setTimeout(() => {
           this.goToNext()
@@ -262,19 +265,24 @@ Page({
   },
 
   // 保存进度到本地
-  saveProgressLocal(status) {
+  // @param {number} status - 新状态
+  // @param {number} prevStatus - 更新前状态（由 handleStatus 在 setData 之前捕获）
+  saveProgressLocal(status, prevStatus) {
     let stats = wx.getStorageSync('stats') || { learned: 0, mastered: 0, review: 0 }
 
-    // 防止重复计数
-    const prevStatus = this.data.currentCard.status || 0
-    
-    // 调整计数
+    // prevStatus 优先取显式传入的旧状态；兜底取当前卡片状态
+    if (prevStatus === undefined || prevStatus === null) {
+      prevStatus = (this.data.currentCard && this.data.currentCard.status) || 0
+    }
+
+    // 调整计数：prevStatus=0 且 status=2 直接掌握，learned 与 mastered 各 +1
     if (prevStatus === 0 && status >= 1) stats.learned++
+    if (prevStatus === 0 && status === 2) stats.mastered++
+    if (prevStatus === 0 && status === 1) stats.review++
     if (prevStatus === 1 && status === 2) {
       stats.mastered++
       stats.review--
     }
-    if (prevStatus === 0 && status === 1) stats.review++
     if (prevStatus === 2 && status === 1) {
       stats.mastered--
       stats.review++
@@ -363,6 +371,8 @@ Page({
       progress: Math.round(((newIndex + 1) / this.data.totalCount) * 100)
     })
     console.log('切换到上一张:', newIndex, newCard)
+    // 切卡后刷新当前卡片评论数
+    this.loadCommentStats()
   },
 
   // 下一张
@@ -406,6 +416,8 @@ Page({
       progress: Math.round(((newIndex + 1) / totalCount) * 100)
     })
     console.log('切换到下一张:', newIndex, newCard)
+    // 切卡后刷新当前卡片评论数
+    this.loadCommentStats()
   },
 
   // 按钮点击上一张
@@ -488,9 +500,12 @@ Page({
     this.setData({ commentContent: e.detail.value })
   },
 
-  // 切换保存为笔记
-  toggleSaveAsNote() {
-    this.setData({ saveAsNote: !this.data.saveAsNote })
+  // 切换保存为笔记（checkbox-group change 事件：e.detail.value 为选中项数组）
+  toggleSaveAsNote(e) {
+    const checked = (e && e.detail && Array.isArray(e.detail.value))
+      ? e.detail.value.length > 0
+      : !this.data.saveAsNote
+    this.setData({ saveAsNote: checked })
   },
 
   // 提交评论

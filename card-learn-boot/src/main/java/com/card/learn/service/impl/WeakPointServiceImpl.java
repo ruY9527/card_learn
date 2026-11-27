@@ -40,6 +40,8 @@ public class WeakPointServiceImpl implements IWeakPointService {
             } else {
                 existing.setErrorCount(existing.getErrorCount() + 1);
                 existing.setLastErrorTime(LocalDateTime.now());
+                // 再次答错时，之前已标记为 reviewed 的薄弱点必须重新激活为 active
+                existing.setStatus(AppConstants.WEAK_POINT_ACTIVE);
                 weakPointMapper.updateById(existing);
             }
         } else if (status == 2) {

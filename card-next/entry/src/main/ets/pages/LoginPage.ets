@@ -10,23 +10,33 @@ struct LoginPage {
   @State password: string = ''
   @State email: string = ''
   @State captchaCode: string = ''
-  @State captchaId: string = ''
+  @State captchaKey: string = ''
   @State captchaImage: string = ''
   @State nickname: string = ''
   @State emailCode: string = ''
+  @State emailCodeKey: string = ''
   @State isLoading: boolean = false
   @State errorMessage: string = ''
   @State countdown: number = 0
+  private countdownTimer: number = 0
 
   aboutToAppear(): void {
     this.refreshCaptcha()
   }
 
+  // 页面销毁时清理倒计时定时器，避免内存泄漏与野指针回调
+  aboutToDisappear(): void {
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer)
+      this.countdownTimer = 0
+    }
+  }
+
   async refreshCaptcha(): Promise<void> {
     const captcha = await AuthApiService.generateCaptcha()
     if (captcha) {
-      this.captchaId = captcha.captchaId
-      this.captchaImage = captcha.captchaImage
+      this.captchaKey = captcha.key
+      this.captchaImage = captcha.image
     }
   }
 
@@ -37,7 +47,7 @@ struct LoginPage {
     }
     this.isLoading = true
     this.errorMessage = ''
-    const success = await appState.login(this.username, this.password, this.captchaId, this.captchaCode)
+    const success = await appState.login(this.username, this.password, this.captchaKey, this.captchaCode)
     this.isLoading = false
     if (success) {
       router.back()
@@ -48,13 +58,14 @@ struct LoginPage {
   }
 
   async onRegister(): Promise<void> {
-    if (!this.email || !this.emailCode || !this.password || !this.nickname) {
+    if (!this.email || !this.emailCode || !this.password) {
       this.errorMessage = '请填写完整信息'
       return
     }
     this.isLoading = true
     this.errorMessage = ''
-    const result = await AuthApiService.emailRegister(this.email, this.emailCode, this.password, this.nickname)
+    // 后端 EmailRegisterDTO{email,code,codeKey,password}：code 为邮箱验证码，codeKey 为发送验证码时返回的 key
+    const result = await AuthApiService.emailRegister(this.email, this.emailCode, this.emailCodeKey, this.password)
     this.isLoading = false
     if (result) {
       router.back()
@@ -68,11 +79,20 @@ struct LoginPage {
       this.errorMessage = '请输入邮箱'
       return
     }
-    await AuthApiService.sendEmailCode(this.email)
+    const res = await AuthApiService.sendEmailCode(this.email, 'register')
+    if (res?.codeKey) {
+      this.emailCodeKey = res.codeKey
+    }
     this.countdown = 60
-    const timer = setInterval(() => {
+    if (this.countdownTimer) {
+      clearInterval(this.countdownTimer)
+    }
+    this.countdownTimer = setInterval(() => {
       this.countdown--
-      if (this.countdown <= 0) clearInterval(timer)
+      if (this.countdown <= 0) {
+        clearInterval(this.countdownTimer)
+        this.countdownTimer = 0
+      }
     }, 1000)
   }
 

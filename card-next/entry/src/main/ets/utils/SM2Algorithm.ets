@@ -55,8 +55,13 @@ export class SM2Algorithm {
     interval: number
   ): SM2Result {
     let newRepetitions: number
-    let newEaseFactor: number
     let newInterval: number
+
+    // 先更新简易度因子，后续计算间隔时使用更新后的值
+    let newEaseFactor: number = easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02))
+    if (newEaseFactor < SM2Algorithm.MIN_EASE_FACTOR) {
+      newEaseFactor = SM2Algorithm.MIN_EASE_FACTOR
+    }
 
     if (quality >= 3) {
       // 正确回答
@@ -65,21 +70,14 @@ export class SM2Algorithm {
       } else if (repetitions === 1) {
         newInterval = 6
       } else {
-        newInterval = Math.round(interval * easeFactor)
+        // 使用更新后的 newEaseFactor 计算间隔
+        newInterval = Math.round(interval * newEaseFactor)
       }
       newRepetitions = repetitions + 1
     } else {
       // 错误回答，重置
       newRepetitions = 0
       newInterval = 1
-    }
-
-    // 更新简易度因子
-    newEaseFactor = easeFactor + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02))
-
-    // 确保不低于最小值
-    if (newEaseFactor < SM2Algorithm.MIN_EASE_FACTOR) {
-      newEaseFactor = SM2Algorithm.MIN_EASE_FACTOR
     }
 
     // 计算下次复习日期

@@ -158,4 +158,39 @@
         ORDER BY card_id ASC
     </select>
 
+    <!-- 小程序卡片分页：状态/日期过滤下推到 SQL，保证分页 total 与筛选结果一致 -->
+    <select id="selectMiniCards" resultType="com.card.learn.entity.BizCard">
+        SELECT c.* FROM biz_card c
+        LEFT JOIN biz_user_progress p ON p.card_id = c.card_id AND p.user_id = #{userId}
+        <where>
+            AND <include refid="auditStatusCondition"/>
+            <if test="subjectId != null">
+                AND c.subject_id = #{subjectId}
+            </if>
+            <if test="frontContent != null and frontContent != ''">
+                AND c.front_content LIKE CONCAT('%', #{frontContent}, '%')
+            </if>
+            <if test="status != null and status != '' and status != 'all'">
+                <choose>
+                    <when test="status == 'learned'">
+                        AND p.status &gt;= 1
+                    </when>
+                    <when test="status == 'mastered'">
+                        AND p.status = 2
+                    </when>
+                    <when test="status == 'review'">
+                        AND p.status = 1
+                    </when>
+                    <when test="status == 'unlearned'">
+                        AND (p.status IS NULL OR p.status = 0)
+                    </when>
+                </choose>
+            </if>
+            <if test="startDate != null and endDate != null">
+                AND p.update_time &gt;= #{startDate} AND p.update_time &lt; #{endDate}
+            </if>
+        </where>
+        ORDER BY c.card_id ASC
+    </select>
+
 </mapper>

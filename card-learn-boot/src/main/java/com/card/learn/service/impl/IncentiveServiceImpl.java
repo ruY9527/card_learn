@@ -30,8 +30,8 @@ import java.util.List;
 @Service
 public class IncentiveServiceImpl implements IIncentiveService {
 
-    /** 等级经验值配置：索引=等级，值=该等级所需累计经验 */
-    private static final int[] LEVEL_EXP = {0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500};
+    /** 等级经验值配置：1-indexed，索引=等级，值=升到该等级所需累计经验；索引0为占位 */
+    private static final int[] LEVEL_EXP = {0, 0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500};
 
     /** 等级名称 */
     private static final String[] LEVEL_NAMES = AppMessages.LEVEL_NAMES;
@@ -59,6 +59,12 @@ public class IncentiveServiceImpl implements IIncentiveService {
 
     @Autowired
     private BizLearningStreakMapper streakMapper;
+
+    @Autowired
+    private BizCardCommentMapper cardCommentMapper;
+
+    @Autowired
+    private BizCardDraftMapper cardDraftMapper;
 
     // ==================== 经验值 ====================
 
@@ -99,6 +105,30 @@ public class IncentiveServiceImpl implements IIncentiveService {
         updateGoalProgress(userId, sourceType);
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean awardExpOnce(Long userId, int exp, String sourceType, String sourceId, String description) {
+        if (userId == null || exp <= 0) {
+            return false;
+        }
+        // 同一用户、同一来源、同一来源ID当天只发放一次，防止重复提交刷经验
+        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        LocalDateTime endOfDay = startOfDay.plusDays(1);
+        LambdaQueryWrapper<BizExpLog> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(BizExpLog::getUserId, userId)
+                .eq(BizExpLog::getSourceType, sourceType)
+                .eq(BizExpLog::getSourceId, sourceId)
+                .ge(BizExpLog::getCreateTime, startOfDay)
+                .lt(BizExpLog::getCreateTime, endOfDay);
+        Long count = expLogMapper.selectCount(wrapper);
+        if (count != null && count > 0) {
+            log.debug("用户 {} 当天已发放 {}/{} 经验，跳过", userId, sourceType, sourceId);
+            return false;
+        }
+        awardExp(userId, exp, sourceType, sourceId, description);
+        return true;
+    }
+
     // ==================== 成就 ====================
 
     @Override
@@ -126,7 +156,11 @@ public class IncentiveServiceImpl implements IIncentiveService {
         result.setNewAchievements(new ArrayList<>());
         result.setLeveledUp(false);
 
-        // 获取用户统计数据
+        // 记录解锁前等级，用于判断是否因成就奖励经验而升级
+        BizUserLevel levelBefore = getOrCreateUserLevel(userId);
+        int oldLevel = levelBefore.getLevel();
+
+        // 获取用户统计数据（历史累计，非仅当天）
         int learnCount = getDailyCountSum(userId, AppConstants.COUNT_TYPE_LEARN);
         int masterCount = getDailyCountSum(userId, AppConstants.COUNT_TYPE_MASTER);
         int reviewCount = getDailyCountSum(userId, AppConstants.COUNT_TYPE_REVIEW);
@@ -169,10 +203,11 @@ public class IncentiveServiceImpl implements IIncentiveService {
             }
         }
 
-        // 返回当前状态
+        // 返回当前状态，并标注是否因成就奖励而升级
         BizUserLevel userLevel = getOrCreateUserLevel(userId);
         result.setTotalExp(userLevel.getTotalExp());
         result.setLevel(userLevel.getLevel());
+        result.setLeveledUp(userLevel.getLevel() > oldLevel);
 
         return result;
     }
@@ -191,18 +226,32 @@ public class IncentiveServiceImpl implements IIncentiveService {
         int nextLevel = userLevel.getLevel() + 1;
         if (nextLevel <= LEVEL_EXP.length - 1) {
             vo.setNextLevelExp(LEVEL_EXP[nextLevel]);
-            int currentLevelExp = LEVEL_EXP[userLevel.getLevel()];
-            int nextLevelExp = LEVEL_EXP[nextLevel];
-            int rangeExp = nextLevelExp - currentLevelExp;
-            int progressExp = userLevel.getTotalExp() - currentLevelExp;
-            vo.setProgressPercent(rangeExp > 0 ? Math.round(progressExp * 100.0 / rangeExp * 10.0) / 10.0 : 100.0);
-            vo.setExpToNextLevel(nextLevelExp - userLevel.getTotalExp());
+            vo.setProgressPercent(calculateLevelProgressPercent(userLevel.getLevel(), userLevel.getTotalExp()));
+            vo.setExpToNextLevel(Math.max(0, LEVEL_EXP[nextLevel] - userLevel.getTotalExp()));
         } else {
             vo.setNextLevelExp(LEVEL_EXP[LEVEL_EXP.length - 1]);
             vo.setProgressPercent(100.0);
             vo.setExpToNextLevel(0);
         }
         return vo;
+    }
+
+    /** 等级进度百分比纯计算（1-indexed；新用户 level=1、totalExp=0 应为 0%，而非 -50%） */
+    public static double calculateLevelProgressPercent(int level, int totalExp) {
+        if (level < 1 || level >= LEVEL_EXP.length) {
+            return 100.0;
+        }
+        int nextLevel = level + 1;
+        if (nextLevel > LEVEL_EXP.length - 1) {
+            return 100.0;
+        }
+        int currentLevelExp = LEVEL_EXP[level];
+        int nextLevelExp = LEVEL_EXP[nextLevel];
+        int rangeExp = nextLevelExp - currentLevelExp;
+        int progressExp = totalExp - currentLevelExp;
+        double percent = rangeExp > 0 ? Math.round(progressExp * 100.0 / rangeExp * 10.0) / 10.0 : 100.0;
+        // 钳位到 [0,100]，避免数据异常时出现 -50.0% 或超过 100%
+        return Math.max(0.0, Math.min(100.0, percent));
     }
 
     @Override
@@ -356,7 +405,8 @@ public class IncentiveServiceImpl implements IIncentiveService {
         return userLevel;
     }
 
-    private int calculateLevel(int totalExp) {
+    /** 根据累计经验计算等级（纯函数，便于单测） */
+    public static int calculateLevel(int totalExp) {
         for (int i = LEVEL_EXP.length - 1; i >= 1; i--) {
             if (totalExp >= LEVEL_EXP[i]) {
                 return i;
@@ -427,21 +477,15 @@ public class IncentiveServiceImpl implements IIncentiveService {
         newRecord.setGoalType(goalType);
         newRecord.setTargetCount(target);
         newRecord.setActualCount(1);
-        newRecord.setCompleted(0);
+        // 目标值 <= 1 时，首次记录即达成
+        newRecord.setCompleted(1 >= target ? 1 : 0);
         goalRecordMapper.insert(newRecord);
     }
 
     private int getDailyCountSum(Long userId, String type) {
-        BizUserDailyCount count = dailyCountMapper.selectByUserAndDate(userId, LocalDate.now());
-        if (count == null) {
-            return 0;
-        }
-        switch (type) {
-            case AppConstants.COUNT_TYPE_LEARN: return count.getLearnCount();
-            case AppConstants.COUNT_TYPE_MASTER: return count.getMasterCount();
-            case AppConstants.COUNT_TYPE_REVIEW: return count.getReviewCount();
-            default: return 0;
-        }
+        // 历史累计（跨所有日期），累计型成就依赖此值；仅查当天会导致累计成就永不解锁
+        Integer sum = dailyCountMapper.sumByUserAndType(userId, type);
+        return sum != null ? sum : 0;
     }
 
     private int getStreakDays(Long userId) {
@@ -480,12 +524,19 @@ public class IncentiveServiceImpl implements IIncentiveService {
     }
 
     private boolean checkSocialAchievement(AchievementVO achievement, Long userId, String actionType) {
-        // 简化处理：根据 actionType 匹配
-        if (AppConstants.ACHIEVE_FIRST_COMMENT.equals(achievement.getCode()) && AppConstants.ACHIEVE_ALIAS_COMMENT.equals(actionType)) {
-            return true;
+        // 必须校验真实数据，不能仅凭客户端传入的 actionType 发成就（否则可被随意触发）
+        if (AppConstants.ACHIEVE_FIRST_COMMENT.equals(achievement.getCode())) {
+            Number count = cardCommentMapper.selectCount(
+                    new LambdaQueryWrapper<BizCardComment>().eq(BizCardComment::getUserId, userId));
+            return count != null && count.intValue() > 0;
         }
-        if (AppConstants.ACHIEVE_FIRST_CONTRIBUTE.equals(achievement.getCode()) && AppConstants.ACHIEVE_ALIAS_CONTRIBUTE.equals(actionType)) {
-            return true;
+        if (AppConstants.ACHIEVE_FIRST_CONTRIBUTE.equals(achievement.getCode())) {
+            // 投稿已通过审批才算真实贡献
+            Number count = cardDraftMapper.selectCount(
+                    new LambdaQueryWrapper<BizCardDraft>()
+                            .eq(BizCardDraft::getCreateBy, userId)
+                            .eq(BizCardDraft::getAuditStatus, "1"));
+            return count != null && count.intValue() > 0;
         }
         return false;
     }

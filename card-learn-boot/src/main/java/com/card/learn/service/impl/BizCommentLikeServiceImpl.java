@@ -6,6 +6,8 @@ import com.card.learn.common.AppMessages;
 import com.card.learn.entity.BizCardComment;
 import com.card.learn.entity.BizCardReply;
 import com.card.learn.entity.BizCommentLike;
+import com.card.learn.mapper.BizCardCommentMapper;
+import com.card.learn.mapper.BizCardReplyMapper;
 import com.card.learn.mapper.BizCommentLikeMapper;
 import com.card.learn.service.IBizCardCommentService;
 import com.card.learn.service.IBizCardReplyService;
@@ -24,14 +26,28 @@ public class BizCommentLikeServiceImpl extends ServiceImpl<BizCommentLikeMapper,
     private BizCommentLikeMapper likeMapper;
 
     @Autowired
+    private BizCardCommentMapper commentMapper;
+
+    @Autowired
+    private BizCardReplyMapper replyMapper;
+
+    @Autowired
     private IBizCardCommentService commentService;
 
     @Autowired
     private IBizCardReplyService replyService;
 
+    /** likeType 只能是 1(喜欢)/2(不喜欢) */
+    private boolean isValidLikeType(Integer likeType) {
+        return likeType != null && (likeType == 1 || likeType == 2);
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int toggleCommentLike(Long commentId, Long userId, Integer likeType) {
+        if (!isValidLikeType(likeType)) {
+            return 0;
+        }
         LambdaQueryWrapper<BizCommentLike> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(BizCommentLike::getCommentId, commentId)
                .eq(BizCommentLike::getUserId, userId);
@@ -43,7 +59,7 @@ public class BizCommentLikeServiceImpl extends ServiceImpl<BizCommentLikeMapper,
         }
 
         if (existing == null) {
-            // 无记录 -> 新增
+            // 无记录 -> 新增，原子增加计数
             BizCommentLike like = new BizCommentLike();
             like.setCommentId(commentId);
             like.setUserId(userId);
@@ -53,51 +69,38 @@ public class BizCommentLikeServiceImpl extends ServiceImpl<BizCommentLikeMapper,
             save(like);
 
             if (likeType == 1) {
-                comment.setLikeCount((comment.getLikeCount() == null ? 0 : comment.getLikeCount()) + 1);
+                commentMapper.incrLikeCount(commentId, 1);
             } else {
-                comment.setDislikeCount((comment.getDislikeCount() == null ? 0 : comment.getDislikeCount()) + 1);
+                commentMapper.incrDislikeCount(commentId, 1);
             }
-            commentService.updateById(comment);
             return likeType;
         } else if (existing.getLikeType().equals(likeType)) {
-            // 同类型 -> 取消
+            // 同类型 -> 取消，原子减少计数
             removeById(existing.getLikeId());
 
             if (likeType == 1) {
-                if (comment.getLikeCount() != null && comment.getLikeCount() > 0) {
-                    comment.setLikeCount(comment.getLikeCount() - 1);
-                }
+                commentMapper.incrLikeCount(commentId, -1);
             } else {
-                if (comment.getDislikeCount() != null && comment.getDislikeCount() > 0) {
-                    comment.setDislikeCount(comment.getDislikeCount() - 1);
-                }
+                commentMapper.incrDislikeCount(commentId, -1);
             }
-            commentService.updateById(comment);
             return 0;
         } else {
-            // 不同类型 -> 切换
+            // 不同类型 -> 切换：旧类型-1，新类型+1
             Integer oldType = existing.getLikeType();
             existing.setLikeType(likeType);
             existing.setUpdateBy(userId);
             updateById(existing);
 
-            // 减少旧类型计数
-            if (oldType == 1) {
-                if (comment.getLikeCount() != null && comment.getLikeCount() > 0) {
-                    comment.setLikeCount(comment.getLikeCount() - 1);
-                }
-            } else {
-                if (comment.getDislikeCount() != null && comment.getDislikeCount() > 0) {
-                    comment.setDislikeCount(comment.getDislikeCount() - 1);
-                }
+            if (oldType != null && oldType == 1) {
+                commentMapper.incrLikeCount(commentId, -1);
+            } else if (oldType != null && oldType == 2) {
+                commentMapper.incrDislikeCount(commentId, -1);
             }
-            // 增加新类型计数
             if (likeType == 1) {
-                comment.setLikeCount((comment.getLikeCount() == null ? 0 : comment.getLikeCount()) + 1);
+                commentMapper.incrLikeCount(commentId, 1);
             } else {
-                comment.setDislikeCount((comment.getDislikeCount() == null ? 0 : comment.getDislikeCount()) + 1);
+                commentMapper.incrDislikeCount(commentId, 1);
             }
-            commentService.updateById(comment);
             return likeType;
         }
     }
@@ -105,6 +108,9 @@ public class BizCommentLikeServiceImpl extends ServiceImpl<BizCommentLikeMapper,
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int toggleReplyLike(Long replyId, Long userId, Integer likeType) {
+        if (!isValidLikeType(likeType)) {
+            return 0;
+        }
         LambdaQueryWrapper<BizCommentLike> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(BizCommentLike::getReplyId, replyId)
                .eq(BizCommentLike::getUserId, userId);
@@ -116,7 +122,7 @@ public class BizCommentLikeServiceImpl extends ServiceImpl<BizCommentLikeMapper,
         }
 
         if (existing == null) {
-            // 无记录 -> 新增
+            // 无记录 -> 新增，原子增加计数
             BizCommentLike like = new BizCommentLike();
             like.setReplyId(replyId);
             like.setUserId(userId);
@@ -126,49 +132,38 @@ public class BizCommentLikeServiceImpl extends ServiceImpl<BizCommentLikeMapper,
             save(like);
 
             if (likeType == 1) {
-                reply.setLikeCount((reply.getLikeCount() == null ? 0 : reply.getLikeCount()) + 1);
+                replyMapper.incrLikeCount(replyId, 1);
             } else {
-                reply.setDislikeCount((reply.getDislikeCount() == null ? 0 : reply.getDislikeCount()) + 1);
+                replyMapper.incrDislikeCount(replyId, 1);
             }
-            replyService.updateById(reply);
             return likeType;
         } else if (existing.getLikeType().equals(likeType)) {
-            // 同类型 -> 取消
+            // 同类型 -> 取消，原子减少计数
             removeById(existing.getLikeId());
 
             if (likeType == 1) {
-                if (reply.getLikeCount() != null && reply.getLikeCount() > 0) {
-                    reply.setLikeCount(reply.getLikeCount() - 1);
-                }
+                replyMapper.incrLikeCount(replyId, -1);
             } else {
-                if (reply.getDislikeCount() != null && reply.getDislikeCount() > 0) {
-                    reply.setDislikeCount(reply.getDislikeCount() - 1);
-                }
+                replyMapper.incrDislikeCount(replyId, -1);
             }
-            replyService.updateById(reply);
             return 0;
         } else {
-            // 不同类型 -> 切换
+            // 不同类型 -> 切换：旧类型-1，新类型+1
             Integer oldType = existing.getLikeType();
             existing.setLikeType(likeType);
             existing.setUpdateBy(userId);
             updateById(existing);
 
-            if (oldType == 1) {
-                if (reply.getLikeCount() != null && reply.getLikeCount() > 0) {
-                    reply.setLikeCount(reply.getLikeCount() - 1);
-                }
-            } else {
-                if (reply.getDislikeCount() != null && reply.getDislikeCount() > 0) {
-                    reply.setDislikeCount(reply.getDislikeCount() - 1);
-                }
+            if (oldType != null && oldType == 1) {
+                replyMapper.incrLikeCount(replyId, -1);
+            } else if (oldType != null && oldType == 2) {
+                replyMapper.incrDislikeCount(replyId, -1);
             }
             if (likeType == 1) {
-                reply.setLikeCount((reply.getLikeCount() == null ? 0 : reply.getLikeCount()) + 1);
+                replyMapper.incrLikeCount(replyId, 1);
             } else {
-                reply.setDislikeCount((reply.getDislikeCount() == null ? 0 : reply.getDislikeCount()) + 1);
+                replyMapper.incrDislikeCount(replyId, 1);
             }
-            replyService.updateById(reply);
             return likeType;
         }
     }

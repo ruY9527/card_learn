@@ -1,10 +1,12 @@
 import { router } from '@kit.ArkUI'
 import { FeedbackApiService } from '../services/ApiService'
+import { FeedbackType } from '../models/Models'
 
 @Entry
 @Component
 struct FeedbackPage {
-  @State feedbackType: string = 'bug'
+  // 后端 BizFeedback.type 枚举：SUGGESTION/ERROR/FUNCTION/OTHER
+  @State feedbackType: FeedbackType = FeedbackType.ERROR
   @State title: string = ''
   @State content: string = ''
   @State isSubmitting: boolean = false
@@ -30,7 +32,8 @@ struct FeedbackPage {
           ])
             .selected(0)
             .onSelect((index: number) => {
-              const types = ['bug', 'feature', 'content', 'other']
+              // 选项顺序：Bug反馈/功能建议/内容纠错/其他 → FUNCTION/SUGGESTION/ERROR/OTHER
+              const types: FeedbackType[] = [FeedbackType.FUNCTION, FeedbackType.SUGGESTION, FeedbackType.ERROR, FeedbackType.OTHER]
               this.feedbackType = types[index]
             })
         }
@@ -50,7 +53,9 @@ struct FeedbackPage {
           .enabled(!this.isSubmitting && this.title.length > 0 && this.content.length > 0)
           .onClick(async () => {
             this.isSubmitting = true
-            const success = await FeedbackApiService.submitFeedback(this.feedbackType, this.title, this.content)
+            // 后端 BizFeedback 无 title 字段，将标题并入 content；type 传后端枚举
+            const fullContent = `${this.title}\n${this.content}`
+            const success = await FeedbackApiService.submitFeedback(this.feedbackType, fullContent)
             this.isSubmitting = false
             if (success) router.back()
           })

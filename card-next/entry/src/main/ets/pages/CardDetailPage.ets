@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI'
-import { Card } from '../models/Models'
+import { Card, SM2ReviewRequest } from '../models/Models'
 import { CardApiService, LearningApiService } from '../services/ApiService'
+import { appState } from '../common/AppState'
 
 @Entry
 @Component
@@ -28,11 +29,25 @@ struct CardDetailPage {
 
   async onRate(quality: number): Promise<void> {
     if (!this.card) return
+    const userId = appState.userInfo ? appState.userInfo.userId : 0
     if (this.isReview) {
-      await LearningApiService.submitReview(this.cardId, quality)
+      // 后端 POST /learning/review 收完整 SM2ReviewDTO（全字段 @NotNull）
+      // 先取当前进度以填 easeFactor/repetitions/interval，再构造请求
+      const progress = await LearningApiService.getSM2Progress(this.cardId, userId)
+      const payload = new SM2ReviewRequest()
+      payload.cardId = this.cardId
+      payload.userId = userId
+      payload.quality = quality
+      if (progress) {
+        payload.easeFactor = progress.easeFactor
+        payload.repetitions = progress.repetitions
+        payload.interval = progress.interval
+      }
+      payload.nextReviewTime = new Date().toISOString()
+      await LearningApiService.submitReview(payload)
     } else {
       const status = quality >= 4 ? 1 : 0
-      await CardApiService.updateProgress(this.cardId, status)
+      await CardApiService.updateProgress(this.cardId, status, userId)
     }
     router.back()
   }
@@ -56,19 +71,19 @@ struct CardDetailPage {
           Stack() {
             Column() {
               Text('问题').fontSize(12).fontColor('#909399').margin({ bottom: 8 })
-              Text(this.card!.question).fontSize(18).fontColor('#303133').textAlign(TextAlign.Center).padding(20)
+              Text(this.card!.frontContent).fontSize(18).fontColor('#303133').textAlign(TextAlign.Center).padding(20)
             }
             .width('90%').height(300).backgroundColor(Color.White).borderRadius(16)
             .justifyContent(FlexAlign.Center)
             .shadow({ radius: 8, color: '#1A000000', offsetY: 4 })
             .visibility(this.isFlipped ? Visibility.Hidden : Visibility.Visible)
-            .rotate({ x: 0, y: this.isFlipped ? 90 : 0, z: 0 })
+            .rotate({ x: 0, y: 1, z: 0, angle: this.isFlipped ? 90 : 0 })
             .animation({ duration: 300, curve: Curve.EaseInOut })
 
             Column() {
               Text('答案').fontSize(12).fontColor('#909399').margin({ bottom: 8 })
               Scroll() {
-                Text(this.card!.answer).fontSize(16).fontColor('#303133').padding(20)
+                Text(this.card!.backContent).fontSize(16).fontColor('#303133').padding(20)
               }
               .layoutWeight(1)
             }
@@ -76,7 +91,7 @@ struct CardDetailPage {
             .justifyContent(FlexAlign.Center)
             .shadow({ radius: 8, color: '#1A000000', offsetY: 4 })
             .visibility(this.isFlipped ? Visibility.Visible : Visibility.Hidden)
-            .rotate({ x: 0, y: this.isFlipped ? 0 : -90, z: 0 })
+            .rotate({ x: 0, y: 1, z: 0, angle: this.isFlipped ? 0 : -90 })
             .animation({ duration: 300, curve: Curve.EaseInOut })
           }
           .width('100%').height(320).align(Alignment.Center)
@@ -109,7 +124,7 @@ struct CardDetailPage {
             Row() {
               Text('难度').fontSize(13).fontColor('#909399')
               Blank()
-              Text(`${this.card!.difficulty} / 5`).fontSize(13).fontColor('#303133')
+              Text(`${this.card!.difficultyLevel} / 5`).fontSize(13).fontColor('#303133')
             }.width('100%').margin({ top: 8 })
           }
           .width('90%').padding(16).backgroundColor(Color.White).borderRadius(12).margin({ top: 20 })

@@ -113,7 +113,8 @@ const fetchData = async () => {
   loading.value = true
   try {
     const res = await request.get('/system/menu/list')
-    tableData.value = buildMenuTree(res.data)
+    // 后端已返回树结构，直接使用，避免二次 buildMenuTree 清空 children
+    tableData.value = res.data || []
   } catch (error) {
     console.error(error)
   } finally {
@@ -171,7 +172,7 @@ const handleEdit = (row: SysMenu) => {
 }
 
 const handleDelete = async (row: SysMenu) => {
-  await ElMessageBox.confirm('确定删除该菜单？', '提示', { type: 'warning' })
+  if (!(await ElMessageBox.confirm('确定删除该菜单？', '提示', { type: 'warning' }).catch(() => false))) return
   try {
     await request.delete(`/system/menu/${row.menuId}`)
     ElMessage.success('删除成功')

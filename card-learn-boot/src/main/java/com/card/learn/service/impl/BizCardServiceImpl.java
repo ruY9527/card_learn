@@ -49,6 +49,14 @@ public class BizCardServiceImpl extends ServiceImpl<BizCardMapper, BizCard> impl
     }
 
     @Override
+    public Page<BizCard> selectMiniCards(Long subjectId, String frontContent, Long userId,
+                                         String status, LocalDateTime startDate, LocalDateTime endDate,
+                                         Integer pageNum, Integer pageSize) {
+        Page<BizCard> page = new Page<>(pageNum, pageSize);
+        return cardMapper.selectMiniCards(page, subjectId, frontContent, userId, status, startDate, endDate);
+    }
+
+    @Override
     public Page<CardVO> pageCardsWithSubjectName(CardQueryDTO queryDTO) {
         Page<CardVO> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
         return cardMapper.selectCardsWithSubjectName(page, queryDTO.getSubjectId(), queryDTO.getFrontContent());

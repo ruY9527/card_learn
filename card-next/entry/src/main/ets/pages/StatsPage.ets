@@ -1,5 +1,6 @@
 import { router } from '@kit.ArkUI'
 import { CardApiService } from '../services/ApiService'
+import { appState } from '../common/AppState'
 
 @Entry
 @Component
@@ -14,7 +15,8 @@ struct StatsPage {
   }
 
   async loadStats(): Promise<void> {
-    const stats = await CardApiService.getStudyStats()
+    const userId = appState.userInfo ? appState.userInfo.userId : undefined
+    const stats = await CardApiService.getStudyStats(userId)
     if (stats) {
       this.currentStreak = stats.currentStreak
       this.longestStreak = stats.longestStreak

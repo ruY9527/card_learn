@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI'
 import { Note } from '../models/Models'
 import { NoteApiService } from '../services/ApiService'
+import { appState } from '../common/AppState'
 
 @Entry
 @Component
@@ -15,8 +16,9 @@ struct NotePage {
 
   async loadNotes(): Promise<void> {
     this.isLoading = true
-    const result = await NoteApiService.getMyNotes(undefined, undefined, this.pageNum)
-    if (result) this.noteList = result.list
+    const userId = appState.userInfo ? appState.userInfo.userId : 0
+    const result = await NoteApiService.getMyNotes(userId, undefined, undefined, this.pageNum)
+    if (result) this.noteList = result.records
     this.isLoading = false
   }
 
@@ -33,7 +35,7 @@ struct NotePage {
         ForEach(this.noteList, (note: Note) => {
           ListItem() {
             Column() {
-              Text(note.cardQuestion || '笔记').fontSize(14).fontWeight(FontWeight.Medium).fontColor('#303133')
+              Text(note.cardFrontContent || '笔记').fontSize(14).fontWeight(FontWeight.Medium).fontColor('#303133')
                 .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
               Text(note.content).fontSize(13).fontColor('#606266')
                 .maxLines(3).textOverflow({ overflow: TextOverflow.Ellipsis }).margin({ top: 6 })

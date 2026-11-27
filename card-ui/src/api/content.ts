@@ -251,7 +251,7 @@ export const getUserList = async (): Promise<SysUser[]> => {
 /**
  * 获取用户学习过的卡片列表（分页）
  */
-export const getStudiedCards = (params: { userId?: number; pageNum: number; pageSize: number }) => {
+export const getStudiedCards = (params: { userId?: number; keyword?: string; pageNum: number; pageSize: number }) => {
   return request.get<any, { data: { records: StudiedCard[]; total: number; pageNum: number; pageSize: number } }>('/miniprogram/study-history/cards', { params })
 }
 

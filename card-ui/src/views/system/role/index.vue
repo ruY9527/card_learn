@@ -12,7 +12,7 @@
           <el-input v-model="queryParams.roleName" placeholder="请输入角色名称" clearable />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">查询</el-button>
+          <el-button type="primary" @click="() => { queryParams.pageNum = 1; fetchData() }">查询</el-button>
           <el-button @click="resetQuery">重置</el-button>
         </el-form-item>
       </el-form>
@@ -196,7 +196,7 @@ const handleEdit = (row: SysRole) => {
 }
 
 const handleDelete = async (row: SysRole) => {
-  await ElMessageBox.confirm('确定删除该角色？', '提示', { type: 'warning' })
+  if (!(await ElMessageBox.confirm('确定删除该角色？', '提示', { type: 'warning' }).catch(() => false))) return
   try {
     await request.delete(`/system/role/${row.roleId}`)
     ElMessage.success('删除成功')
@@ -225,7 +225,11 @@ const handleCommand = async (command: string, row: SysRole) => {
 const saveMenuAssign = async () => {
   submitLoading.value = true
   try {
-    const checkedKeys = menuTreeRef.value?.getCheckedKeys() || []
+    // 包含半选的父节点，否则父菜单权限会丢失
+    const checkedKeys = [
+      ...(menuTreeRef.value?.getCheckedKeys() || []),
+      ...(menuTreeRef.value?.getHalfCheckedKeys() || [])
+    ]
     await request.put('/system/role/assignMenus', checkedKeys, {
       params: { roleId: currentRoleId.value }
     })

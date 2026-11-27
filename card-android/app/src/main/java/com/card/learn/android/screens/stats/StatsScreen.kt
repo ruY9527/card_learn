@@ -177,7 +177,8 @@ fun StatsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { /* TODO: Navigate to report */ }
+                                // TODO(待实现)：学习报告页（含趋势图与知识点分布）尚未创建，待新增 LearningReportScreen 后接入跳转。
+                                .clickable { /* 待实现：跳转到学习报告 */ }
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -231,6 +232,7 @@ fun StatsScreen(
                             onExpandedChange = { expanded = it }
                         ) {
                             Surface(
+                                modifier = Modifier.menuAnchor(),
                                 shape = RoundedCornerShape(8.dp),
                                 color = AppColor.Primary.copy(alpha = 0.1f)
                             ) {

@@ -17,4 +17,17 @@
         WHERE user_id = #{userId} AND count_date = #{countDate}
     </select>
 
+    <!-- 查询用户指定计数字段的历史累计值，字段由 type 白名单映射，防止注入 -->
+    <select id="sumByUserAndType" resultType="int">
+        SELECT
+        <choose>
+            <when test="type == 'learn'">COALESCE(SUM(learn_count), 0)</when>
+            <when test="type == 'master'">COALESCE(SUM(master_count), 0)</when>
+            <when test="type == 'review'">COALESCE(SUM(review_count), 0)</when>
+            <otherwise>0</otherwise>
+        </choose>
+        FROM biz_user_daily_count
+        WHERE user_id = #{userId}
+    </select>
+
 </mapper>

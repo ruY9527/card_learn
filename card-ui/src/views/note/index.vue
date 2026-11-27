@@ -25,7 +25,7 @@
         />
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" @click="fetchData">查询</el-button>
+        <el-button type="primary" @click="() => { queryParams.pageNum = 1; fetchData() }">查询</el-button>
         <el-button @click="handleExport">导出</el-button>
       </el-form-item>
     </el-form>
@@ -148,7 +148,7 @@ const handleExport = async () => {
   }
 
   try {
-    const res = await request.get<any, { data: string }>('/miniprogram/note/export', {
+    const res = await request.get<any, { data: string }>('/admin/comment/note/export', {
       params: { ...queryParams, pageSize: 1000 }
     })
     const content = res.data || ''

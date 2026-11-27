@@ -24,7 +24,7 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">查询</el-button>
+          <el-button type="primary" @click="() => { queryParams.pageNum = 1; fetchData() }">查询</el-button>
         </el-form-item>
       </el-form>
 
@@ -241,32 +241,9 @@ const getStatusLabel = (status: string | undefined) => {
   return map[status || '0'] || '未知'
 }
 
-// Markdown渲染函数
-const renderMarkdown = (text: string): string => {
-  if (!text) return ''
-  
-  let html = text
-  
-  // 加粗 **text**
-  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-  
-  // 斜体 *text* 或 _text_
-  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>')
-  html = html.replace(/_(.+?)_/g, '<em>$1</em>')
-  
-  // 代码 `code`
-  html = html.replace(/`(.+?)`/g, '<code>$1</code>')
-  
-  // 标题
-  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>')
-  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>')
-  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>')
-  
-  // 换行
-  html = html.replace(/\n/g, '<br/>')
-  
-  return html
-}
+// Markdown 渲染（统一安全渲染器：marked + KaTeX + DOMPurify，防存储型 XSS）
+import { renderSafeMarkdown } from '@/utils/safeMarkdown'
+const renderMarkdown = (text: string): string => renderSafeMarkdown(text)
 
 // 获取数据
 const fetchData = async () => {
@@ -309,12 +286,12 @@ const handleView = (row: CardAuditVO) => {
 
 // 快捷通过
 const handleApprove = async (row: CardAuditVO) => {
-  await ElMessageBox.confirm('确定通过该卡片？通过后将添加到知识库中', '审批确认', { 
+  if (!(await ElMessageBox.confirm('确定通过该卡片？通过后将添加到知识库中', '审批确认', {
     type: 'success',
     confirmButtonText: '通过',
     cancelButtonText: '取消'
-  })
-  
+  }).catch(() => false))) return
+
   try {
     const userId = userStore.userInfo?.userId || 1
     await auditCard({ 
@@ -469,7 +446,7 @@ onMounted(() => {
     
     h1, h2, h3 {
       margin: 8px 0;
-      color: #303133;
+      color: var(--text-color-primary, #303133);
     }
     
     br {

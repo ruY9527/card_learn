@@ -10,6 +10,8 @@ import com.card.learn.vo.CardAuditVO;
 import com.card.learn.vo.CardVO;
 import com.card.learn.vo.MyCardVO;
 
+import java.time.LocalDateTime;
+
 /**
  * 知识点卡片Service
  */
@@ -19,6 +21,11 @@ public interface IBizCardService extends IService<BizCard> {
      * 分页查询卡片列表
      */
     Page<BizCard> pageCards(CardQueryDTO queryDTO);
+
+    /** 小程序卡片分页：状态/日期过滤下推到 SQL */
+    Page<BizCard> selectMiniCards(Long subjectId, String frontContent, Long userId,
+                                  String status, LocalDateTime startDate, LocalDateTime endDate,
+                                  Integer pageNum, Integer pageSize);
 
     /**
      * 分页查询卡片列表（包含科目名称）

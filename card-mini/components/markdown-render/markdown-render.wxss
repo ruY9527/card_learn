@@ -1,14 +1,26 @@
 /* components/markdown-render/markdown-render.wxss */
 
-.markdown-container {
+.markdown-container,
+.markdown-rich {
   width: 100%;
-}
-
-.markdown-text {
   font-size: 28rpx;
   color: #303133;
   line-height: 1.8;
   word-wrap: break-word;
   word-break: break-all;
-  white-space: pre-wrap;
+}
+
+/* rich-text 内部节点样式主要依赖节点 attrs.style，此处兜底 */
+.md-latex {
+  color: #409eff;
+  font-style: italic;
+}
+
+.md-code,
+.md-code-block {
+  font-family: monospace;
+}
+
+.md-quote {
+  border-left: 6rpx solid #dcdfe6;
 }

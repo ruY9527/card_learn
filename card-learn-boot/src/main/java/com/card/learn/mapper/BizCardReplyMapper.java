@@ -6,6 +6,7 @@ import com.card.learn.entity.BizCardReply;
 import com.card.learn.vo.ReplyVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 
 /**
  * 评论回复Mapper接口
@@ -21,4 +22,10 @@ public interface BizCardReplyMapper extends BaseMapper<BizCardReply> {
             @Param("commentId") Long commentId,
             @Param("userId") Long userId
     );
+
+    @Update("UPDATE biz_card_reply SET like_count = like_count + #{delta} WHERE reply_id = #{replyId} AND like_count + #{delta} >= 0")
+    int incrLikeCount(@Param("replyId") Long replyId, @Param("delta") int delta);
+
+    @Update("UPDATE biz_card_reply SET dislike_count = dislike_count + #{delta} WHERE reply_id = #{replyId} AND dislike_count + #{delta} >= 0")
+    int incrDislikeCount(@Param("replyId") Long replyId, @Param("delta") int delta);
 }

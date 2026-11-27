@@ -37,7 +37,8 @@ struct CardDetailView: View {
         VStack(spacing: 0) {
             // 顶部导航栏
             HStack {
-                Button(action: goToPrev) {
+                // 左上角返回：直接退出当前页面，而不是切到上一张卡片
+                Button(action: { dismiss() }) {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 20))
                         .foregroundColor(AppColor.primary)
@@ -234,7 +235,8 @@ struct CardDetailView: View {
         }
         .sheet(isPresented: $showComments) {
             if let card = currentCard {
-                CommentSheetView(cardId: card.cardId, userId: appState.userInfo?.userId ?? 0)
+                // 游客不传 userId=0：未登录时传 nil，避免后端把 0 当作真实用户查询
+                CommentSheetView(cardId: card.cardId, userId: appState.userInfo?.userId)
             }
         }
         .onAppear {
@@ -276,11 +278,17 @@ struct CardDetailView: View {
         updateProgress()
     }
     
+    @MainActor
     private func handleStatus(_ status: Int) {
         guard let card = currentCard else { return }
 
+        // 先记录旧状态：卡片是 let 常量数组，提交后本地不会自动更新 status，
+        // 必须在刷新/切卡前捕获 prevStatus，否则掌握计数判断会失准
+        let prevStatus = card.status ?? 0
+
         Task {
             do {
+                // 游客不传 userId=0：未登录时按 nil 处理
                 let userId = appState.userInfo?.userId
 
                 // 使用服务端SM-2计算（一个接口完成所有逻辑）
@@ -290,48 +298,60 @@ struct CardDetailView: View {
                     status: status
                 )
 
-                // 更新本地统计
-                updateLocalStats(status)
+                // 所有 @Published / @State 状态更新统一在主线程执行
+                await MainActor.run {
+                    self.updateLocalStats(prevStatus: prevStatus, newStatus: status)
 
-                // 可选：显示下次复习间隔
-                print("下次复习: \(result.intervalDays)天后")
+                    // 可选：显示下次复习间隔
+                    print("下次复习: \(result.intervalDays)天后")
+                }
 
-                // 自动跳转到下一张
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                    goToNext()
+                // 自动跳转到下一张（主线程）
+                await MainActor.run {
+                    self.goToNext()
                 }
             } catch {
                 await MainActor.run {
-                    errorMessage = error.localizedDescription
-                    showError = true
+                    self.errorMessage = error.localizedDescription
+                    self.showError = true
                 }
             }
         }
     }
-    
-    private func updateLocalStats(_ status: Int) {
-        let prevStatus = currentCard?.status ?? 0
-        
-        if prevStatus == 0 && status >= 1 {
+
+    /// 仅在 @MainActor 上下文中调用：更新本地学习统计
+    @MainActor
+    private func updateLocalStats(prevStatus: Int, newStatus: Int) {
+        // 新学：从"未学(0)"进入任意学习态
+        if prevStatus == 0 && newStatus >= 1 {
             appState.stats.learned += 1
         }
-        if prevStatus == 1 && status == 2 {
+        // 掌握：从"未学(0)"或"模糊(1)"进入"掌握(2)"都要 +1
+        if (prevStatus == 0 || prevStatus == 1) && newStatus == 2 {
             appState.stats.mastered += 1
-            appState.stats.review -= 1
+            if prevStatus == 1 {
+                appState.stats.review -= 1
+            }
         }
-        if prevStatus == 0 && status == 1 {
+        // 从"未学(0)"进入"模糊(1)"计入待复习
+        if prevStatus == 0 && newStatus == 1 {
             appState.stats.review += 1
         }
-        if prevStatus == 2 && status == 1 {
+        // 从"掌握(2)"退回"模糊(1)"
+        if prevStatus == 2 && newStatus == 1 {
             appState.stats.mastered -= 1
             appState.stats.review += 1
         }
-        
+        // 从"掌握(2)"退回"未学(0)"
+        if prevStatus == 2 && newStatus == 0 {
+            appState.stats.mastered -= 1
+        }
+
         // 确保数值不为负
         appState.stats.learned = max(0, appState.stats.learned)
         appState.stats.mastered = max(0, appState.stats.mastered)
         appState.stats.review = max(0, appState.stats.review)
-        
+
         appState.saveStats()
     }
     
@@ -658,6 +678,9 @@ struct MarkdownText: View {
 
     private func parseMarkdown(_ text: String) -> AttributedString? {
         do {
+            // TODO(审计 4.2-可选): 当前仅解析行内 Markdown，代码块/表格/LaTeX 尚未支持。
+            // 代码块与表格需 interpretedSyntax 改为 .blockOnly 或全量解析并自定义样式；
+            // LaTeX 需引入渲染库（如 MathJax/KaTeX 的原生桥接），改动较大故暂缓。
             var result = try AttributedString(markdown: text, options: AttributedString.MarkdownParsingOptions(
                 interpretedSyntax: .inlineOnlyPreservingWhitespace
             ))

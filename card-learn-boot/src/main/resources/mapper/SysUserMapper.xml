@@ -45,4 +45,16 @@
         ORDER BY create_time DESC
     </select>
 
+    <!-- 恢复已注销账号：自定义 SQL 绕过 @TableLogic，避免 updateById 静默更新 0 行 -->
+    <update id="restoreDeletedUser">
+        UPDATE sys_user
+        SET password    = #{password},
+            nickname    = #{nickname},
+            status      = #{status},
+            del_flag    = '0',
+            update_time = NOW()
+        WHERE user_id = #{userId}
+          AND del_flag = '2'
+    </update>
+
 </mapper>

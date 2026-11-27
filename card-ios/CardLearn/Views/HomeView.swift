@@ -166,7 +166,8 @@ struct HomeView: View {
             .navigationTitle("考研知识点学习卡片")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
-                refreshData()
+                // 等待刷新真正完成后再结束下拉动画
+                await refreshData()
             }
             .navigationDestination(isPresented: $showStudy) {
                 if let subject = selectedSubject {
@@ -283,40 +284,50 @@ struct HomeView: View {
     }
 
     // 刷新数据（下拉刷新时调用）
-    private func refreshData() {
-        Task {
-            // 更新冲刺配置
-            do {
-                sprintConfig = try await apiService.getSprintConfig()
-                if let config = sprintConfig, config.enabled, !(config.isExpired ?? true) {
-                    countdownDays = config.daysRemaining ?? 0
-                    countdownText = getCountdownText(days: countdownDays)
-                } else {
-                    calculateDefaultCountdown()
-                }
-            } catch {
+    // 改为 async 并去掉内部 Task 包装：.refreshable 会真正等待全部请求结束再收起动画
+    @MainActor
+    private func refreshData() async {
+        // 更新冲刺配置
+        do {
+            sprintConfig = try await apiService.getSprintConfig()
+            if let config = sprintConfig, config.enabled, !(config.isExpired ?? true) {
+                countdownDays = config.daysRemaining ?? 0
+                countdownText = getCountdownText(days: countdownDays)
+            } else {
                 calculateDefaultCountdown()
             }
+        } catch {
+            calculateDefaultCountdown()
+        }
 
-            // 重新获取专业列表
-            do {
-                majorList = try await apiService.getMajorList()
-                
-                // 恢复之前选择的专业
-                if let savedMajorId = appState.selectedMajorId {
-                    let majorExists = majorList.contains { $0.majorId == savedMajorId }
-                    if majorExists {
-                        await fetchSubjects(majorId: savedMajorId)
-                        await fetchRecommendCards(majorId: savedMajorId)
-                    } else {
-                        loadFirstMajor()
-                    }
-                } else if majorList.first != nil {
-                    loadFirstMajor()
+        // 重新获取专业列表
+        do {
+            majorList = try await apiService.getMajorList()
+
+            // 恢复之前选择的专业
+            if let savedMajorId = appState.selectedMajorId {
+                let majorExists = majorList.contains { $0.majorId == savedMajorId }
+                if majorExists {
+                    await fetchSubjects(majorId: savedMajorId)
+                    await fetchRecommendCards(majorId: savedMajorId)
+                } else {
+                    await loadFirstMajorAsync()
                 }
-            } catch {
-                majorList = []
+            } else if majorList.first != nil {
+                await loadFirstMajorAsync()
             }
+        } catch {
+            majorList = []
+        }
+    }
+
+    /// refreshData 专用：加载第一个专业并等待其子请求完成（原 loadFirstMajor 内部另起 Task 无法被 await）
+    @MainActor
+    private func loadFirstMajorAsync() async {
+        if let firstMajor = majorList.first {
+            appState.saveSelectedMajor(majorId: firstMajor.majorId, majorName: firstMajor.majorName)
+            await fetchSubjects(majorId: firstMajor.majorId)
+            await fetchRecommendCards(majorId: firstMajor.majorId)
         }
     }
 

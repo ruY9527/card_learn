@@ -1,12 +1,14 @@
 package com.card.learn.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.card.learn.common.AppMessages;
 import com.card.learn.entity.BizCardComment;
 import com.card.learn.entity.BizCardReply;
 import com.card.learn.entity.SysUser;
+import com.card.learn.mapper.BizCardCommentMapper;
 import com.card.learn.mapper.BizCardReplyMapper;
 import com.card.learn.service.IBizCardCommentService;
 import com.card.learn.service.IBizCardReplyService;
@@ -28,6 +30,9 @@ public class BizCardReplyServiceImpl extends ServiceImpl<BizCardReplyMapper, Biz
 
     @Autowired
     private BizCardReplyMapper replyMapper;
+
+    @Autowired
+    private BizCardCommentMapper commentMapper;
 
     @Autowired
     private IBizCardCommentService commentService;
@@ -66,9 +71,8 @@ public class BizCardReplyServiceImpl extends ServiceImpl<BizCardReplyMapper, Biz
         reply.setUpdateBy(reply.getUserId());
         save(reply);
 
-        // 更新评论的回复数
-        comment.setReplyCount((comment.getReplyCount() == null ? 0 : comment.getReplyCount()) + 1);
-        commentService.updateById(comment);
+        // 原子自增评论回复数（避免并发丢失更新）
+        commentMapper.incrReplyCount(comment.getCommentId(), 1);
 
         return reply;
     }
@@ -77,18 +81,26 @@ public class BizCardReplyServiceImpl extends ServiceImpl<BizCardReplyMapper, Biz
     @Transactional(rollbackFor = Exception.class)
     public void deleteReply(Long replyId, Long userId) {
         BizCardReply reply = getById(replyId);
-        if (reply != null && reply.getUserId().equals(userId)) {
-            reply.setStatus("1");
-            reply.setUpdateBy(userId);
-            updateById(reply);
-
-            // 更新评论的回复数
-            BizCardComment comment = commentService.getById(reply.getCommentId());
-            if (comment != null && comment.getReplyCount() != null && comment.getReplyCount() > 0) {
-                comment.setReplyCount(comment.getReplyCount() - 1);
-                commentService.updateById(comment);
-            }
+        if (reply == null || !reply.getUserId().equals(userId)) {
+            return;
         }
+        // 幂等：已删除的回复不再重复扣减计数
+        if ("1".equals(reply.getStatus())) {
+            return;
+        }
+        // 条件更新，仅正常状态可置为删除，防止并发重复扣减
+        Long commentId = reply.getCommentId();
+        LambdaUpdateWrapper<BizCardReply> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(BizCardReply::getReplyId, replyId)
+                .eq(BizCardReply::getStatus, "0")
+                .set(BizCardReply::getStatus, "1")
+                .set(BizCardReply::getUpdateBy, userId);
+        if (!update(null, updateWrapper)) {
+            return;
+        }
+
+        // 原子自减评论回复数
+        commentMapper.incrReplyCount(commentId, -1);
     }
 
     @Override

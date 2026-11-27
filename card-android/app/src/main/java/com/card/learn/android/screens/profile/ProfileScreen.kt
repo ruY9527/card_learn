@@ -40,6 +40,7 @@ fun ProfileScreen(
     var showLoginDialog by remember { mutableStateOf(false) }
     var showDeleteAlert by remember { mutableStateOf(false) }
     var deletePassword by remember { mutableStateOf("") }
+    var deleteError by remember { mutableStateOf("") }
     var sprintConfig by remember { mutableStateOf<SprintConfig?>(null) }
 
     LaunchedEffect(Unit) {
@@ -221,7 +222,8 @@ fun ProfileScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .clickable { /* TODO: Navigate to incentive center */ },
+                        // TODO(待实现)：激励中心页面尚未创建，MainScreen 也无导航路由，待新增 IncentiveCenterScreen 后接入跳转。
+                        .clickable { /* 待实现：跳转到激励中心 */ },
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
@@ -339,7 +341,7 @@ fun ProfileScreen(
 
     if (showDeleteAlert) {
         AlertDialog(
-            onDismissRequest = { showDeleteAlert = false; deletePassword = "" },
+            onDismissRequest = { showDeleteAlert = false; deletePassword = ""; deleteError = "" },
             title = { Text("注销账号") },
             text = {
                 Column {
@@ -347,11 +349,15 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = deletePassword,
-                        onValueChange = { deletePassword = it },
+                        onValueChange = { deletePassword = it; deleteError = "" },
                         label = { Text("请输入密码") },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true
                     )
+                    if (deleteError.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(deleteError, color = AppColor.Error, fontSize = 13.sp)
+                    }
                 }
             },
             confirmButton = {
@@ -359,14 +365,21 @@ fun ProfileScreen(
                     onClick = {
                         scope.launch {
                             try {
-                                api.deleteAccount(
+                                val response = api.deleteAccount(
                                     body = mapOf("password" to deletePassword),
                                     token = appViewModel.authToken
                                 )
-                                appViewModel.logout()
-                            } catch (_: Exception) {}
-                            showDeleteAlert = false
-                            deletePassword = ""
+                                if (response.code == 200) {
+                                    appViewModel.logout()
+                                    showDeleteAlert = false
+                                    deletePassword = ""
+                                    deleteError = ""
+                                } else {
+                                    deleteError = response.message ?: "注销失败，请检查密码"
+                                }
+                            } catch (e: Exception) {
+                                deleteError = e.message ?: "注销失败，请稍后重试"
+                            }
                         }
                     }
                 ) {
@@ -374,7 +387,7 @@ fun ProfileScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteAlert = false; deletePassword = "" }) {
+                TextButton(onClick = { showDeleteAlert = false; deletePassword = ""; deleteError = "" }) {
                     Text("取消")
                 }
             }
@@ -411,7 +424,8 @@ fun SettingsCard(appViewModel: AppViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("学习提醒", fontSize = 14.sp, color = AppColor.TextPrimary)
-                Switch(checked = false, onCheckedChange = { /* TODO */ })
+                // TODO(待实现)：学习提醒开关尚无本地持久化与通知调度，待接入 DataStore + WorkManager 后启用。
+                Switch(checked = false, onCheckedChange = { /* 待实现：学习提醒 */ })
             }
 
             Row(
@@ -422,7 +436,8 @@ fun SettingsCard(appViewModel: AppViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("音效", fontSize = 14.sp, color = AppColor.TextPrimary)
-                Switch(checked = false, onCheckedChange = { /* TODO */ })
+                // TODO(待实现)：音效播放开关尚无音效资源与播放器，待接入 SoundPool 后启用。
+                Switch(checked = false, onCheckedChange = { /* 待实现：音效开关 */ })
             }
 
             Row(
@@ -468,10 +483,11 @@ fun ContributionSection(isLoggedIn: Boolean, onNeedLogin: () -> Unit) {
             }
 
             if (isLoggedIn) {
+                // TODO(待实现)：我的卡片列表页（可复用 ProgressCardsScreen 按 type 过滤）尚未挂载导航，待接入。
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { /* TODO */ }
+                        .clickable { /* 待实现：跳转到我的卡片 */ }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -482,10 +498,11 @@ fun ContributionSection(isLoggedIn: Boolean, onNeedLogin: () -> Unit) {
                     Text("→", fontSize = 14.sp, color = AppColor.Primary)
                 }
 
+                // TODO(待实现)：我的笔记列表页尚未创建，待新增 NotesScreen 后接入跳转。
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { /* TODO */ }
+                        .clickable { /* 待实现：跳转到我的笔记 */ }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -525,10 +542,11 @@ fun FeedbackSection(isLoggedIn: Boolean, onNeedLogin: () -> Unit) {
             }
 
             if (isLoggedIn) {
+                // TODO(待实现)：我的反馈记录列表页尚未创建，待新增 FeedbackHistoryScreen 后接入跳转。
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { /* TODO */ }
+                        .clickable { /* 待实现：跳转到我的反馈记录 */ }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

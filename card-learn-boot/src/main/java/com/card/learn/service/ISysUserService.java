@@ -57,4 +57,9 @@ public interface ISysUserService extends IService<SysUser> {
      */
     SysUser getByEmailIncludeDeleted(String email);
 
+    /**
+     * 恢复已注销账号（绕过 @TableLogic），返回恢复是否成功
+     */
+    boolean restoreDeletedUser(Long userId, String password, String nickname, String status);
+
 }

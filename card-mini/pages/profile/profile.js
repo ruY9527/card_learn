@@ -1,5 +1,5 @@
 // pages/profile/profile.js
-const { getCaptcha, login, getSprintConfig, deleteAccount } = require('../../utils/request')
+const { getCaptcha, login, getSprintConfig, deleteAccount, getProgressStats } = require('../../utils/request')
 
 Page({
   data: {
@@ -84,6 +84,10 @@ Page({
   },
 
   onShow() {
+    // 同步自定义 tabBar 选中态（数字类型）
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 1 })
+    }
     this.checkLoginStatus()
     this.fetchSprintConfig()
     if (this.data.isLoggedIn) {
@@ -129,8 +133,29 @@ Page({
     this.setData({ historyList: history.slice(0, 5) })
   },
 
-  // 获取学习统计
+  // 获取学习统计：登录用户拉云端（后端 UserStatsVO: learned/mastered/review），游客读本地
   fetchStats() {
+    if (this.data.isLoggedIn && this.data.userInfo && this.data.userInfo.userId) {
+      getProgressStats(this.data.userInfo.userId).then(res => {
+        const data = (res && res.data) || {}
+        this.setData({
+          stats: {
+            learned: data.learned || 0,
+            mastered: data.mastered || 0,
+            review: data.review || 0
+          }
+        })
+      }).catch(err => {
+        console.error('获取云端统计失败，回退本地:', err)
+        this.loadLocalStats()
+      })
+    } else {
+      this.loadLocalStats()
+    }
+  },
+
+  // 游客/失败兜底：读取本地统计
+  loadLocalStats() {
     const stats = wx.getStorageSync('stats') || { learned: 0, mastered: 0, review: 0 }
     this.setData({
       stats: {
@@ -419,9 +444,10 @@ Page({
       confirmColor: '#f56c6c',
       success: (res) => {
         if (res.confirm) {
+          // 同步清空避免异步竞态清掉登录态；先备份再写回 token/userInfo
           const userInfo = wx.getStorageSync('userInfo')
           const token = wx.getStorageSync('token')
-          wx.clearStorage()
+          wx.clearStorageSync()
           if (userInfo) wx.setStorageSync('userInfo', userInfo)
           if (token) wx.setStorageSync('token', token)
 
@@ -429,6 +455,8 @@ Page({
             stats: { learned: 0, mastered: 0, review: 0 },
             historyList: []
           })
+          // 清完缓存后重新拉取云端统计（登录态已保留）
+          this.fetchStats()
           wx.showToast({ title: '已清除', icon: 'success' })
         }
       }

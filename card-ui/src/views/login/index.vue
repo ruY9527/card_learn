@@ -57,7 +57,7 @@
         <transition name="fade" mode="out-in">
           <div v-if="activeTab === 'login'" key="login" class="form-body">
             <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" @submit.prevent="handleLogin">
-              <div class="input-group">
+              <el-form-item prop="username" class="input-group">
                 <label class="input-label">用户名 / 邮箱</label>
                 <el-input
                   v-model="loginForm.username"
@@ -65,8 +65,8 @@
                   size="large"
                   :prefix-icon="User"
                 />
-              </div>
-              <div class="input-group">
+              </el-form-item>
+              <el-form-item prop="password" class="input-group">
                 <label class="input-label">密码</label>
                 <el-input
                   v-model="loginForm.password"
@@ -76,8 +76,8 @@
                   show-password
                   :prefix-icon="Lock"
                 />
-              </div>
-              <div class="input-group">
+              </el-form-item>
+              <el-form-item prop="captcha" class="input-group">
                 <label class="input-label">验证码</label>
                 <div class="captcha-row">
                   <el-input
@@ -92,7 +92,7 @@
                     <span v-else class="captcha-loading">加载中</span>
                   </div>
                 </div>
-              </div>
+              </el-form-item>
               <div class="form-options">
                 <span></span>
                 <el-link type="primary" :underline="false" @click="goForgotPassword">忘记密码？</el-link>
@@ -112,7 +112,7 @@
           <!-- 注册表单 -->
           <div v-else key="register" class="form-body">
             <el-form ref="registerFormRef" :model="registerForm" :rules="registerRules" @submit.prevent="handleRegister">
-              <div class="input-group">
+              <el-form-item prop="email" class="input-group">
                 <label class="input-label">邮箱</label>
                 <el-input
                   v-model="registerForm.email"
@@ -120,8 +120,8 @@
                   size="large"
                   :prefix-icon="Message"
                 />
-              </div>
-              <div class="input-group">
+              </el-form-item>
+              <el-form-item prop="code" class="input-group">
                 <label class="input-label">邮箱验证码</label>
                 <div class="captcha-row">
                   <el-input
@@ -139,8 +139,8 @@
                     {{ emailCodeCountdown > 0 ? `${emailCodeCountdown}s` : '获取验证码' }}
                   </el-button>
                 </div>
-              </div>
-              <div class="input-group">
+              </el-form-item>
+              <el-form-item prop="password" class="input-group">
                 <label class="input-label">密码</label>
                 <el-input
                   v-model="registerForm.password"
@@ -150,8 +150,8 @@
                   show-password
                   :prefix-icon="Lock"
                 />
-              </div>
-              <div class="input-group">
+              </el-form-item>
+              <el-form-item prop="confirmPassword" class="input-group">
                 <label class="input-label">确认密码</label>
                 <el-input
                   v-model="registerForm.confirmPassword"
@@ -162,7 +162,7 @@
                   :prefix-icon="Lock"
                   @keyup.enter="handleRegister"
                 />
-              </div>
+              </el-form-item>
               <el-button
                 type="primary"
                 size="large"
@@ -192,7 +192,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { User, Lock, Key, Message } from '@element-plus/icons-vue'
@@ -270,6 +270,12 @@ const registerFormRef = ref<FormInstance>()
 const registerLoading = ref(false)
 const emailCodeCountdown = ref(0)
 let countdownTimer: ReturnType<typeof setInterval> | null = null
+onUnmounted(() => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
+})
 
 const registerForm = reactive({
   email: '',

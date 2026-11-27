@@ -177,7 +177,7 @@ const handleEdit = (row: Major) => {
 
 // 删除
 const handleDelete = async (row: Major) => {
-  await ElMessageBox.confirm('确定删除该专业？', '提示', { type: 'warning' })
+  if (!(await ElMessageBox.confirm('确定删除该专业？', '提示', { type: 'warning' }).catch(() => false))) return
   try {
     await deleteMajor(row.majorId!)
     ElMessage.success('删除成功')

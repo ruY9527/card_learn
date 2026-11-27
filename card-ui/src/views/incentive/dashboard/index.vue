@@ -218,7 +218,7 @@ onMounted(() => {
       .stat-value {
         font-size: 28px;
         font-weight: bold;
-        color: #303133;
+        color: var(--text-color-primary, #303133);
       }
       .stat-label {
         font-size: 14px;

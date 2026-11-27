@@ -9,6 +9,8 @@ import com.card.learn.vo.MyCardVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
+
 /**
  * 知识点卡片Mapper
  */
@@ -31,5 +33,14 @@ public interface BizCardMapper extends BaseMapper<BizCard> {
     Page<MyCardVO> selectMyCards(Page<MyCardVO> page, @Param("createBy") Long createBy);
 
     Page<BizCard> selectPageCardList(Page<BizCard> page, @Param("subjectId") Long subjectId, @Param("frontContent") String frontContent);
+
+    /** 小程序卡片分页：将学习状态/日期筛选下推到 SQL，保证分页 total 正确 */
+    Page<BizCard> selectMiniCards(Page<BizCard> page,
+                                  @Param("subjectId") Long subjectId,
+                                  @Param("frontContent") String frontContent,
+                                  @Param("userId") Long userId,
+                                  @Param("status") String status,
+                                  @Param("startDate") LocalDateTime startDate,
+                                  @Param("endDate") LocalDateTime endDate);
 
 }

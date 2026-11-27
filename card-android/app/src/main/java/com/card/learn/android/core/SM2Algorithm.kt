@@ -1,5 +1,6 @@
 package com.card.learn.android.core
 
+import kotlin.math.roundToInt
 import java.util.Calendar
 import java.util.Date
 
@@ -64,7 +65,8 @@ object SM2Algorithm {
             when (result.repetitions) {
                 0 -> newInterval = 1
                 1 -> newInterval = 6
-                else -> newInterval = (result.interval * newEF).toInt()
+                // 与后端 SM-2 一致：四舍五入而非截断取整。
+                else -> newInterval = (result.interval * newEF).roundToInt()
             }
             newReps = result.repetitions + 1
         } else {

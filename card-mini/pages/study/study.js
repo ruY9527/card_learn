@@ -72,7 +72,16 @@ Page({
       // setData回调中确保数据已设置
       this.fetchCards()
       this.fetchSubjectStats()
+      this._loaded = true
     })
+  },
+
+  // 页面再次显示时刷新统计与当前页数据（如从卡片学习页返回）
+  onShow() {
+    if (!this._loaded || !this.data.subjectId) return
+    this.setData({ cardList: [], pageNum: 1, hasMore: true })
+    this.fetchCards()
+    this.fetchSubjectStats()
   },
 
   // 获取卡片列表
@@ -101,11 +110,13 @@ Page({
 
       const cards = res.data && res.data.records ? res.data.records : []
       const total = res.data && res.data.total ? res.data.total : 0
+      // 用累计长度判断是否还有下一页，不能用当前页长度
+      const accumulated = this.data.pageNum === 1 ? cards.length : this.data.cardList.length + cards.length
 
       this.setData({
         cardList: this.data.pageNum === 1 ? cards : [...this.data.cardList, ...cards],
         totalCount: total,
-        hasMore: cards.length < total,
+        hasMore: accumulated < total,
         loading: false,
         error: false
       })
@@ -136,12 +147,20 @@ Page({
     getSubjectStats(subjectId, this.data.userId).then(res => {
       console.log('科目统计:', res)
       if (res.data) {
+        const total = res.data.total || 0
+        const learned = res.data.learned || 0
+        const mastered = res.data.mastered || 0
+        const review = res.data.review || 0
+        // 后端统计未返回 unlearned：用 total - learned 兜底，避免永远显示 0
+        const unlearned = res.data.unlearned != null
+          ? res.data.unlearned
+          : Math.max(0, total - learned)
         this.setData({
-          learnedCount: res.data.learned || 0,
-          masteredCount: res.data.mastered || 0,
-          reviewCount: res.data.review || 0,
-          unlearnedCount: res.data.unlearned || 0,
-          totalCount: res.data.total || 0
+          learnedCount: learned,
+          masteredCount: mastered,
+          reviewCount: review,
+          unlearnedCount: unlearned,
+          totalCount: total
         })
       }
     }).catch(error => {

@@ -98,8 +98,12 @@ public class SysUserController {
             user.setPassword(passwordEncoder.encode(user.getPassword()));
         } else {
             // 密码为空时不更新密码字段，保留原密码
-            SysUser existingUser = userService.getById(user.getUserId());
-            user.setPassword(existingUser.getPassword());
+            SysUser existingUser = user.getUserId() != null ? userService.getById(user.getUserId()) : null;
+            if (existingUser != null) {
+                user.setPassword(existingUser.getPassword());
+            } else {
+                user.setPassword(null);
+            }
         }
         userService.updateById(user);
         return Result.success();
@@ -130,6 +134,9 @@ public class SysUserController {
     @ApiOperation("修改用户状态")
     public Result<Void> changeStatus(@RequestParam Long userId, @RequestParam String status) {
         SysUser user = userService.getById(userId);
+        if (user == null) {
+            return Result.error(AppMessages.USER_NOT_FOUND);
+        }
         user.setStatus(status);
         userService.updateById(user);
         return Result.success();

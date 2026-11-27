@@ -426,7 +426,7 @@ fun SubjectItem(subject: Subject, onClick: () -> Unit) {
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = subject.subjectName.first().toString(),
+                text = subject.subjectName.firstOrNull()?.toString() ?: "",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White

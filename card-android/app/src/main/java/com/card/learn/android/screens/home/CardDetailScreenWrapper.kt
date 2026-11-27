@@ -207,8 +207,10 @@ fun CardDetailScreenWrapper(
                     isFlipped = isFlipped,
                     commentCount = commentCount,
                     onTap = { isFlipped = !isFlipped },
-                    onCommentTap = { /* TODO: Show comments sheet */ },
-                    onFeedbackTap = { /* TODO: Navigate to feedback */ }
+                    // TODO(待实现)：评论面板（CommentsSheet）尚未创建，待实现后展示该卡片的评论列表。
+                    onCommentTap = { /* 待实现：展示评论面板 */ },
+                    // TODO(待实现)：卡片反馈页尚未创建，MainScreen 也无导航路由，待接入跳转。
+                    onFeedbackTap = { /* 待实现：跳转到反馈页 */ }
                 )
             }
 

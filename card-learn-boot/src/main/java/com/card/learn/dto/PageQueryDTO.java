@@ -16,4 +16,16 @@ public class PageQueryDTO {
 
     @ApiModelProperty(value = "每页条数", example = "10")
     private Integer pageSize = 10;
+
+    public void setPageNum(Integer pageNum) {
+        this.pageNum = (pageNum == null || pageNum < 1) ? 1 : pageNum;
+    }
+
+    public void setPageSize(Integer pageSize) {
+        if (pageSize == null || pageSize < 1) {
+            this.pageSize = 10;
+        } else {
+            this.pageSize = Math.min(pageSize, 200);
+        }
+    }
 }

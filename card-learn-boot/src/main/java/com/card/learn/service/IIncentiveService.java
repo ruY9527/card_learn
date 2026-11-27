@@ -25,6 +25,13 @@ public interface IIncentiveService {
      */
     void awardExp(Long userId, int exp, String sourceType, String sourceId, String description);
 
+    /**
+     * 幂等发放经验值：同一用户、同一来源、同一来源ID当天只发放一次。
+     * 用于学习路径防刷，避免反复提交同一张卡片无限刷经验。
+     * @return true=本次实际发放；false=当天已发放过，跳过
+     */
+    boolean awardExpOnce(Long userId, int exp, String sourceType, String sourceId, String description);
+
     // ==================== 成就 ====================
 
     /**

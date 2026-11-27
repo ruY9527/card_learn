@@ -113,6 +113,8 @@ import {
 import { useUserStore } from '@/store/user'
 import { useTheme } from '@/composables/useTheme'
 import { getNavPath } from '@/router/dynamicRoutes'
+import request from '@/api/request'
+import { setMenuLoaded } from '@/router'
 
 const route = useRoute()
 const router = useRouter()
@@ -158,13 +160,20 @@ const visibleMenus = computed(() => {
   return (userStore.menus || []).filter(m => m.hidden !== '1')
 })
 
-const handleCommand = (command: string) => {
+const handleCommand = async (command: string) => {
   if (command === 'logout') {
+    try {
+      // 通知后端吊销 Token（失败也要继续本地登出）
+      await request.post('/auth/logout')
+    } catch {
+      // 忽略：Token 可能已过期
+    }
     // 清理动态路由
     for (const name of userStore.dynamicRouteNames) {
       router.removeRoute(name)
     }
     userStore.logout()
+    setMenuLoaded(false)
     router.push('/login')
   }
 }
@@ -203,6 +212,8 @@ const handleCommand = (command: string) => {
     .el-menu {
       border-right: none;
       height: calc(100% - 50px);
+      overflow-y: auto;
+      overflow-x: hidden;
 
       :deep(.el-menu-item),
       :deep(.el-sub-menu__title) {

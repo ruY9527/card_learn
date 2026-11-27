@@ -207,7 +207,7 @@ const handleEdit = (row: Subject) => {
 
 // 删除
 const handleDelete = async (row: Subject) => {
-  await ElMessageBox.confirm('确定删除该科目？', '提示', { type: 'warning' })
+  if (!(await ElMessageBox.confirm('确定删除该科目？', '提示', { type: 'warning' }).catch(() => false))) return
   try {
     await deleteSubject(row.subjectId!)
     ElMessage.success('删除成功')

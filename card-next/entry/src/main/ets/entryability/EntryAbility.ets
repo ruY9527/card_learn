@@ -6,7 +6,8 @@ import { appState } from '../common/AppState'
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     hilog.info(0x0000, 'EntryAbility', 'onCreate')
-    // 初始化应用状态
+    // 先注入 UIAbilityContext，再初始化应用状态，避免 HttpService/AppState 读取 context 时竞态
+    appState.initContext(this.context)
     appState.init()
   }
 

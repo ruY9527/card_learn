@@ -5,6 +5,7 @@ import com.card.learn.common.AppMessages;
 import com.card.learn.common.Result;
 import com.card.learn.entity.BizCardReply;
 import com.card.learn.service.IBizCardReplyService;
+import com.card.learn.util.SecurityUtils;
 import com.card.learn.vo.ReplyVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -16,6 +17,7 @@ import java.util.List;
 
 /**
  * 小程序回复Controller
+ * 用户身份从 SecurityContext 取，禁止信任前端传入的 userId（防 IDOR）。
  */
 @RestController
 @RequestMapping("/miniprogram/reply")
@@ -25,15 +27,20 @@ public class MiniReplyController {
     @Autowired
     private IBizCardReplyService replyService;
 
+    @Autowired
+    private SecurityUtils securityUtils;
+
     /**
      * 提交回复
      */
     @PostMapping("/{commentId}")
     @ApiOperation("提交回复")
     public Result<Long> submit(@PathVariable Long commentId, @RequestBody @Validated BizCardReply reply) {
-        if (reply.getUserId() == null) {
+        Long currentUserId = securityUtils.getCurrentUserId();
+        if (currentUserId == null) {
             return Result.error(AppMessages.PLEASE_LOGIN_REPLY);
         }
+        reply.setUserId(currentUserId);
         reply.setCommentId(commentId);
         BizCardReply saved = replyService.submitReply(reply);
         return Result.success(saved.getReplyId());
@@ -66,8 +73,13 @@ public class MiniReplyController {
      */
     @DeleteMapping("/{replyId}")
     @ApiOperation("删除回复")
-    public Result<Void> delete(@PathVariable Long replyId, @RequestParam Long userId) {
-        replyService.deleteReply(replyId, userId);
+    public Result<Void> delete(@PathVariable Long replyId,
+                               @RequestParam(required = false) Long userId) {
+        Long currentUserId = securityUtils.getCurrentUserId();
+        if (currentUserId == null) {
+            return Result.error(AppMessages.PLEASE_LOGIN_FIRST);
+        }
+        replyService.deleteReply(replyId, currentUserId);
         return Result.success();
     }
 }

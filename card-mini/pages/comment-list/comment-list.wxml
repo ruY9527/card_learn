@@ -45,7 +45,7 @@
           <text>加载中...</text>
         </view>
         <view class="reply-list" wx:else>
-          <view class="reply-item" wx:for="{{item.replies}}" wx:for-item="reply" wx:key="replyId">
+          <view class="reply-item" wx:for="{{item.replies}}" wx:for-item="reply" wx:for-index="replyIndex" wx:key="replyId">
             <view class="reply-header">
               <text class="reply-nickname">{{reply.userNickname || '匿名用户'}}</text>
               <text class="reply-time">{{reply.createTime}}</text>

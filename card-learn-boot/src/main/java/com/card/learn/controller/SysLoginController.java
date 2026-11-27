@@ -28,10 +28,12 @@ import com.card.learn.vo.EmailCodeKeyVO;
 import com.card.learn.vo.LoginUserInfoVO;
 import com.card.learn.vo.LoginVO;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -43,6 +45,9 @@ import java.util.stream.Collectors;
 public class SysLoginController {
 
     private static final String CAPTCHA_PREFIX = "captcha:";
+    private static final String CAPTCHA_FAIL_PREFIX = "captcha:fail:";
+    private static final int CAPTCHA_MAX_FAIL = 5;
+    private static final long CAPTCHA_FAIL_TTL_MINUTES = 10;
     private static final String EMAIL_REGEX = "^[\\w.-]+@[\\w.-]+\\.\\w+$";
 
     @Autowired
@@ -78,9 +83,19 @@ public class SysLoginController {
             return Result.error(AppMessages.CAPTCHA_EXPIRED);
         }
         if (!cachedCaptcha.equalsIgnoreCase(loginDTO.getCaptcha())) {
+            // 图形验证码校验失败计次，达到阈值作废验证码
+            String failKey = CAPTCHA_FAIL_PREFIX + loginDTO.getCaptchaKey();
+            Object counter = redisTemplate.opsForValue().get(failKey);
+            long fails = counter == null ? 1L : Long.parseLong(counter.toString()) + 1;
+            redisTemplate.opsForValue().set(failKey, String.valueOf(fails), CAPTCHA_FAIL_TTL_MINUTES, TimeUnit.MINUTES);
+            if (fails >= CAPTCHA_MAX_FAIL) {
+                redisTemplate.delete(CAPTCHA_PREFIX + loginDTO.getCaptchaKey());
+                redisTemplate.delete(failKey);
+            }
             return Result.error(AppMessages.CAPTCHA_WRONG);
         }
-        // 删除验证码，防止重复使用
+        // 校验成功：清除失败计数并删除验证码，防止重复使用
+        redisTemplate.delete(CAPTCHA_FAIL_PREFIX + loginDTO.getCaptchaKey());
         redisTemplate.delete(CAPTCHA_PREFIX + loginDTO.getCaptchaKey());
 
         // 用户验证 - 支持用户名或邮箱登录
@@ -161,7 +176,9 @@ public class SysLoginController {
         }
         userService.removeById(user.getUserId());
         // 主动设置Redis缓存，使JWT Filter立即拦截已注销用户的后续请求
-        redisTemplate.opsForValue().set("user:deleted:" + username, "1", 5, java.util.concurrent.TimeUnit.MINUTES);
+        redisTemplate.opsForValue().set("user:deleted:" + username, "1", 5, TimeUnit.MINUTES);
+        // 提升 token 版本，吊销该用户所有历史 token
+        jwtUtil.invalidateUserTokens(username);
         return Result.success(AppMessages.ACCOUNT_DELETE_SUCCESS, null);
     }
 
@@ -185,7 +202,19 @@ public class SysLoginController {
 
     @PostMapping("/logout")
     @ApiOperation("用户登出")
-    public Result<Void> logout() {
+    public Result<Void> logout(HttpServletRequest request) {
+        String bearer = request.getHeader("Authorization");
+        if (bearer != null && bearer.startsWith("Bearer ")) {
+            String token = bearer.substring(7);
+            try {
+                if (jwtUtil.validateToken(token)) {
+                    jwtUtil.blacklistToken(token, jwtUtil.getJtiFromToken(token));
+                }
+            } catch (Exception ignored) {
+                // token 无效时登出视为幂等成功
+            }
+        }
+        SecurityContextHolder.clearContext();
         return Result.success();
     }
 

@@ -1,13 +1,13 @@
 import { router } from '@kit.ArkUI'
-import { appState } from '../common/AppState'
+import { appState, STORAGE_KEY_MAJORS, STORAGE_KEY_SELECTED_MAJOR } from '../common/AppState'
 import { Major, Subject, Card } from '../models/Models'
 import { CardApiService } from '../services/ApiService'
 
 @Entry
 @Component
 struct HomePage {
-  @State majorList: Major[] = []
-  @State selectedMajorId: number = 0
+  @StorageLink(STORAGE_KEY_MAJORS) majorList: Major[] = []
+  @StorageLink(STORAGE_KEY_SELECTED_MAJOR) selectedMajorId: number = 0
   @State subjectList: Subject[] = []
   @State recommendCards: Card[] = []
   @State sprintDays: number = 0
@@ -20,7 +20,7 @@ struct HomePage {
   async loadData(): Promise<void> {
     this.isLoading = true
     this.majorList = appState.majors
-    this.selectedMajorId = appState.selectedMajorId || (this.majorList.length > 0 ? this.majorList[0].id : 0)
+    this.selectedMajorId = appState.selectedMajorId || (this.majorList.length > 0 ? this.majorList[0].majorId : 0)
     await appState.loadSprintConfig()
     this.sprintDays = appState.getDaysUntilExam()
     if (this.selectedMajorId) {
@@ -52,11 +52,11 @@ struct HomePage {
           Row() {
             Text('选择专业').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#303133')
             Blank()
-            Select(this.majorList.map((m: Major) => ({ value: m.name, icon: '' })))
-              .selected(this.majorList.findIndex((m: Major) => m.id === this.selectedMajorId))
-              .value(this.majorList.find((m: Major) => m.id === this.selectedMajorId)?.name || '请选择')
+            Select(this.majorList.map((m: Major) => ({ value: m.majorName, icon: '' })))
+              .selected(this.majorList.findIndex((m: Major) => m.majorId === this.selectedMajorId))
+              .value(this.majorList.find((m: Major) => m.majorId === this.selectedMajorId)?.majorName || '请选择')
               .onSelect((index: number) => {
-                if (this.majorList[index]) this.onMajorChange(this.majorList[index].id)
+                if (this.majorList[index]) this.onMajorChange(this.majorList[index].majorId)
               })
           }
           .width('100%').padding({ left: 16, right: 16, top: 16 })
@@ -68,7 +68,7 @@ struct HomePage {
             ForEach(this.subjectList, (subject: Subject) => {
               GridItem() {
                 Column() {
-                  Text(subject.name).fontSize(14).fontWeight(FontWeight.Medium).fontColor('#303133')
+                  Text(subject.subjectName).fontSize(14).fontWeight(FontWeight.Medium).fontColor('#303133')
                     .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                   Text(`${subject.learnedCount}/${subject.cardCount}`).fontSize(12).fontColor('#909399').margin({ top: 4 })
                   Progress({ value: subject.masteryRate * 100, total: 100, type: ProgressType.Ring })
@@ -77,7 +77,7 @@ struct HomePage {
                 .width('100%').padding(12).backgroundColor(Color.White).borderRadius(12).alignItems(HorizontalAlign.Center)
               }
               .onClick(() => {
-                router.pushUrl({ url: 'pages/StudyPage', params: { subjectId: subject.id, subjectName: subject.name } })
+                router.pushUrl({ url: 'pages/StudyPage', params: { subjectId: subject.subjectId, subjectName: subject.subjectName } })
               })
             })
           }
@@ -90,13 +90,13 @@ struct HomePage {
           ForEach(this.recommendCards, (card: Card) => {
             Row() {
               Column() {
-                Text(card.question).fontSize(14).fontColor('#303133').maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(card.frontContent).fontSize(14).fontColor('#303133').maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
                 Text(card.subjectName).fontSize(12).fontColor('#909399').margin({ top: 4 })
               }.layoutWeight(1).alignItems(HorizontalAlign.Start)
               Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')
             }
             .width('100%').padding(16).backgroundColor(Color.White).borderRadius(12).margin({ left: 16, right: 16, top: 8 })
-            .onClick(() => { router.pushUrl({ url: 'pages/CardDetailPage', params: { cardId: card.id } }) })
+            .onClick(() => { router.pushUrl({ url: 'pages/CardDetailPage', params: { cardId: card.cardId } }) })
           })
         }
         .width('100%').padding({ bottom: 20 })

@@ -15,4 +15,7 @@ public class StudiedCardQueryDTO extends PageQueryDTO {
 
     @ApiModelProperty("用户ID")
     private String userId;
+
+    @ApiModelProperty("卡片内容关键词")
+    private String keyword;
 }

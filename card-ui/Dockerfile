@@ -27,8 +27,8 @@ LABEL maintainer="card-learn"
 LABEL version="1.0.0"
 LABEL description="考研知识点学习卡片管理系统前端"
 
-# 安装 tzdata 设置时区
-RUN apk add --no-cache tzdata \
+# 安装 tzdata 设置时区 + curl（供 docker-compose healthcheck 使用）
+RUN apk add --no-cache tzdata curl \
     && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && echo "Asia/Shanghai" > /etc/timezone \
     && apk del tzdata

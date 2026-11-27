@@ -28,11 +28,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { marked } from 'marked'
+import { ref, computed } from 'vue'
 import hljs from 'highlight.js'
+import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 
-// 配置 marked
+// 配置 marked 代码高亮（统一渲染器内部使用 marked，此处同步高亮配置）
+import { marked } from 'marked'
 marked.setOptions({
   highlight(code: string, lang: string) {
     if (lang && hljs.getLanguage(lang)) {
@@ -64,7 +65,7 @@ const previewRef = ref<HTMLDivElement>()
 
 const renderedContent = computed(() => {
   if (!props.modelValue) return '<p class="empty-hint">在左侧输入 Markdown 内容...</p>'
-  return marked.parse(props.modelValue)
+  return renderSafeMarkdown(props.modelValue)
 })
 
 function handleInput(e: Event) {

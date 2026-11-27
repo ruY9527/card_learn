@@ -7,6 +7,7 @@ import com.card.learn.vo.CommentVO;
 import com.card.learn.vo.NoteVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 
 /**
  * 闪卡评论Mapper接口
@@ -43,4 +44,16 @@ public interface BizCardCommentMapper extends BaseMapper<BizCardComment> {
             @Param("cardId") Long cardId,
             @Param("keyword") String keyword
     );
+
+    /** 原子增减回复数（并发安全） */
+    @Update("UPDATE biz_card_comment SET reply_count = reply_count + #{delta} WHERE comment_id = #{commentId} AND reply_count + #{delta} >= 0")
+    int incrReplyCount(@Param("commentId") Long commentId, @Param("delta") int delta);
+
+    /** 原子增减喜欢数 */
+    @Update("UPDATE biz_card_comment SET like_count = like_count + #{delta} WHERE comment_id = #{commentId} AND like_count + #{delta} >= 0")
+    int incrLikeCount(@Param("commentId") Long commentId, @Param("delta") int delta);
+
+    /** 原子增减不喜欢数 */
+    @Update("UPDATE biz_card_comment SET dislike_count = dislike_count + #{delta} WHERE comment_id = #{commentId} AND dislike_count + #{delta} >= 0")
+    int incrDislikeCount(@Param("commentId") Long commentId, @Param("delta") int delta);
 }

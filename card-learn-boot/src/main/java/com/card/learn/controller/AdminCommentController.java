@@ -70,4 +70,21 @@ public class AdminCommentController {
     public Result<Page<NoteVO>> allNotes(NoteQueryDTO queryDTO) {
         return Result.success(commentService.pageMyNotes(queryDTO));
     }
+
+    /**
+     * 管理员导出笔记（按筛选条件导出全部笔记，不强制绑定当前用户）
+     */
+    @GetMapping("/note/export")
+    @ApiOperation("管理员导出笔记")
+    public Result<String> exportNotes(NoteQueryDTO queryDTO) {
+        queryDTO.setPageSize(1000);
+        Page<NoteVO> page = commentService.pageMyNotes(queryDTO);
+        StringBuilder sb = new StringBuilder();
+        for (NoteVO note : page.getRecords()) {
+            sb.append("## ").append(note.getCardFrontContent()).append("\n\n");
+            sb.append(note.getContent()).append("\n\n");
+            sb.append("---\n\n");
+        }
+        return Result.success(sb.toString());
+    }
 }

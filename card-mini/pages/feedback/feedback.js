@@ -258,6 +258,14 @@ Page({
   async submitFeedback() {
     if (!this.data.canSubmit || this.data.submitting) return
 
+    // 后端未提供图片上传接口，本地临时路径无法转成可访问 URL。
+    // 若携带临时图片提交，只会存下wxfile://临时路径且很快失效——这里明确拦截并提示。
+    const hasLocalImage = this.data.images.some(url => !/^https?:\/\//.test(url))
+    if (hasLocalImage) {
+      wx.showToast({ title: '暂不支持图片上传，请移除图片后提交', icon: 'none', duration: 2500 })
+      return
+    }
+
     this.setData({ submitting: true })
 
     try {
@@ -270,6 +278,7 @@ Page({
         rating: this.data.rating,
         content: this.data.content.trim(),
         contact: this.data.contact.trim(),
+        // 只提交真正的 http(s) 图片 URL（后端无上传接口，本地临时图已在上方拦截）
         images: this.data.images.length > 0 ? JSON.stringify(this.data.images) : null
       }
 

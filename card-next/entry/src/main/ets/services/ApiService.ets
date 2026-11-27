@@ -2,26 +2,24 @@ import { HttpService } from './HttpService'
 import {
   Major, Subject, Card, UserInfo, StudyStats, SprintConfig,
   LoginResponse, CaptchaResponse, EmailCodeResponse,
-  Comment, Reply, Note, MyCard, SM2Progress, ReviewPlanResponse,
+  Comment, Reply, Note, MyCard, SM2Progress, SM2ReviewRequest, ReviewPlanResponse,
   SimpleReviewRequest, ReviewResultVO,
   Achievement, UserLevel, ExpLog, LearningGoal, GoalProgress,
-  RankItem, RankPosition,
-  ReportDetail, ReportOverview, MasteryTrend, SubjectAnalysis, LearningHabits, WeakPoint, Suggestion,
-  Feedback, SearchResult, PageResponse
+  RankItem, RankPosition, FeedbackType, Feedback, SearchResult, PageResponse
 } from '../models/Models'
 
 // ======== 认证服务 ========
 export class AuthApiService {
-  // 获取验证码
+  // 后端 CaptchaController GET /captcha/generate -> Result<CaptchaVO{key,image}>
   static async generateCaptcha(): Promise<CaptchaResponse | null> {
     const res = await HttpService.get<CaptchaResponse>('/captcha/generate')
     return res.data
   }
 
-  // 登录
-  static async login(username: string, password: string, captchaId: string, captchaCode: string): Promise<LoginResponse | null> {
+  // 后端 SysLoginController POST /auth/login -> LoginDTO{username,password,captcha,captchaKey}
+  static async login(username: string, password: string, captchaKey: string, captcha: string): Promise<LoginResponse | null> {
     const res = await HttpService.post<LoginResponse>('/auth/login', {
-      username, password, captchaId, captchaCode
+      username, password, captcha, captchaKey
     })
     if (res.data) {
       await HttpService.setToken(res.data.token)
@@ -29,16 +27,16 @@ export class AuthApiService {
     return res.data
   }
 
-  // 发送邮箱验证码
-  static async sendEmailCode(email: string): Promise<EmailCodeResponse | null> {
-    const res = await HttpService.post<EmailCodeResponse>('/auth/email-code/send', { email })
+  // 后端 SendEmailCodeDTO{email,type}
+  static async sendEmailCode(email: string, type: string = 'register'): Promise<EmailCodeResponse | null> {
+    const res = await HttpService.post<EmailCodeResponse>('/auth/email-code/send', { email, type })
     return res.data
   }
 
-  // 邮箱注册
-  static async emailRegister(email: string, code: string, password: string, nickname: string): Promise<LoginResponse | null> {
+  // 后端 EmailRegisterDTO{email,code,codeKey,password}（无 nickname）
+  static async emailRegister(email: string, code: string, codeKey: string, password: string): Promise<LoginResponse | null> {
     const res = await HttpService.post<LoginResponse>('/auth/email/register', {
-      email, code, password, nickname
+      email, code, codeKey, password
     })
     if (res.data) {
       await HttpService.setToken(res.data.token)
@@ -46,29 +44,29 @@ export class AuthApiService {
     return res.data
   }
 
-  // 激活账户
+  // 后端 GET /auth/activate?code=&key=
   static async activate(code: string, key: string): Promise<boolean> {
     const res = await HttpService.get<boolean>('/auth/activate', { code, key })
     return res.code === 200
   }
 
-  // 发送重置密码验证码
+  // 后端 POST /auth/password/reset-code/send 收 SendEmailCodeDTO{email,type:'reset'}
   static async sendResetCode(email: string): Promise<EmailCodeResponse | null> {
-    const res = await HttpService.post<EmailCodeResponse>('/auth/password/reset-code/send', { email })
+    const res = await HttpService.post<EmailCodeResponse>('/auth/password/reset-code/send', { email, type: 'reset' })
     return res.data
   }
 
-  // 重置密码
-  static async resetPassword(email: string, code: string, newPassword: string): Promise<boolean> {
+  // 后端 ResetPasswordDTO{email,code,codeKey,newPassword}
+  static async resetPassword(email: string, code: string, codeKey: string, newPassword: string): Promise<boolean> {
     const res = await HttpService.post<boolean>('/auth/password/reset', {
-      email, code, newPassword
+      email, code, codeKey, newPassword
     })
     return res.code === 200
   }
 
-  // 注销账户
-  static async deleteAccount(): Promise<boolean> {
-    const res = await HttpService.post<boolean>('/auth/account/delete')
+  // 后端 DeleteAccountDTO{password}
+  static async deleteAccount(password: string): Promise<boolean> {
+    const res = await HttpService.post<boolean>('/auth/account/delete', { password })
     if (res.code === 200) {
       await HttpService.clearToken()
     }
@@ -83,13 +81,13 @@ export class AuthApiService {
 
 // ======== 卡片内容服务 ========
 export class CardApiService {
-  // 获取专业列表
+  // 后端 GET /miniprogram/majors -> List<MiniMajorDTO{majorId,majorName,description}>
   static async getMajors(): Promise<Major[]> {
     const res = await HttpService.get<Major[]>('/miniprogram/majors')
     return res.data || []
   }
 
-  // 获取科目列表
+  // 后端 GET /miniprogram/subjects?majorId= -> List<SubjectVO>
   static async getSubjects(majorId?: number): Promise<Subject[]> {
     const params: Record<string, number> = {}
     if (majorId) {
@@ -99,7 +97,8 @@ export class CardApiService {
     return res.data || []
   }
 
-  // 获取卡片列表（分页）
+  // 后端 GET /miniprogram/cards 收 MiniCardQueryDTO{subjectId,frontContent,userId,status,pageNum,pageSize,startDate,endDate}
+  // 响应 PageResultVO<MiniCardDTO>{records,total,current,size}
   static async getCards(
     subjectId?: number,
     frontContent?: string,
@@ -117,45 +116,49 @@ export class CardApiService {
     return res.data || new PageResponse<Card>()
   }
 
-  // 获取单个卡片详情
+  // 后端 GET /miniprogram/cards/{id}
   static async getCardDetail(cardId: number): Promise<Card | null> {
     const res = await HttpService.get<Card>(`/miniprogram/cards/${cardId}`)
     return res.data
   }
 
-  // 更新学习进度
-  static async updateProgress(cardId: number, status: number): Promise<boolean> {
-    const res = await HttpService.post<boolean>('/miniprogram/progress', { cardId, status })
+  // 后端 POST /miniprogram/progress 收 MiniProgressDTO{cardId,userId,status,source}
+  static async updateProgress(cardId: number, status: number, userId?: number, source: string = 'mini'): Promise<boolean> {
+    const body: Record<string, string | number> = { cardId, status, source }
+    if (userId !== undefined) body.userId = userId
+    const res = await HttpService.post<boolean>('/miniprogram/progress', body)
     return res.code === 200
   }
 
-  // 获取科目统计
+  // 后端 GET /miniprogram/subjects/{subjectId}/stats
   static async getSubjectStats(subjectId: number): Promise<Record<string, number> | null> {
     const res = await HttpService.get<Record<string, number>>(`/miniprogram/subjects/${subjectId}/stats`)
     return res.data
   }
 
-  // 获取整体学习统计
-  static async getStudyStats(): Promise<StudyStats | null> {
-    const res = await HttpService.get<StudyStats>('/miniprogram/stats')
+  // 后端 GET /miniprogram/stats?userId= -> UserStatsVO{learned,mastered,review}
+  static async getStudyStats(userId?: number): Promise<StudyStats | null> {
+    const params: Record<string, number> = {}
+    if (userId !== undefined) params.userId = userId
+    const res = await HttpService.get<StudyStats>('/miniprogram/stats', params)
     return res.data
   }
 
-  // 获取冲刺配置
+  // 后端 GET /miniprogram/sprint-config -> SprintConfigDTO
   static async getSprintConfig(): Promise<SprintConfig | null> {
     const res = await HttpService.get<SprintConfig>('/miniprogram/sprint-config')
     return res.data
   }
 
-  // 获取推荐卡片
-  static async getRecommendCards(majorId?: number): Promise<Card[]> {
-    const params: Record<string, number> = {}
-    if (majorId) params.majorId = majorId
-    const res = await HttpService.get<Card[]>('/miniprogram/recommend', params)
-    return res.data || []
+  // 后端暂无 /miniprogram/recommend 端点：复用 /miniprogram/cards 分页取前若干张
+  static async getRecommendCards(subjectId?: number, size: number = 6): Promise<Card[]> {
+    const params: Record<string, string | number> = { pageNum: 1, pageSize: size }
+    if (subjectId) params.subjectId = subjectId
+    const res = await HttpService.get<PageResponse<Card>>('/miniprogram/cards', params)
+    return res.data ? res.data.records : []
   }
 
-  // 获取学习趋势
+  // 后端 GET /dashboard/learn-trend?days=
   static async getLearnTrend(days?: number): Promise<Record<string, number>[]> {
     const params: Record<string, number> = {}
     if (days) params.days = days
@@ -166,161 +169,171 @@ export class CardApiService {
 
 // ======== 学习与SM-2服务 ========
 export class LearningApiService {
-  // 获取SM-2进度
-  static async getSM2Progress(cardId: number): Promise<SM2Progress | null> {
-    const res = await HttpService.get<SM2Progress>('/learning/sm2/progress', { cardId })
+  // 后端 GET /learning/sm2/progress?userId=&cardId= -> SM2ProgressVO
+  static async getSM2Progress(cardId: number, userId: number): Promise<SM2Progress | null> {
+    const res = await HttpService.get<SM2Progress>('/learning/sm2/progress', { userId, cardId })
     return res.data
   }
 
-  // 提交完整复习
-  static async submitReview(cardId: number, quality: number): Promise<ReviewResultVO | null> {
-    const res = await HttpService.post<ReviewResultVO>('/learning/review', { cardId, quality })
+  // 后端 POST /learning/review 收 SM2ReviewDTO（cardId,userId,quality,easeFactor,repetitions,interval,nextReviewTime 全必填）
+  static async submitReview(payload: SM2ReviewRequest): Promise<ReviewResultVO | null> {
+    const res = await HttpService.post<ReviewResultVO>('/learning/review', payload)
     return res.data
   }
 
-  // 提交简化复习
-  static async submitSimpleReview(request: SimpleReviewRequest): Promise<boolean> {
-    const res = await HttpService.post<boolean>('/learning/review/simple', request)
-    return res.code === 200
-  }
-
-  // 获取复习计划
-  static async getReviewPlan(): Promise<ReviewPlanResponse | null> {
-    const res = await HttpService.get<ReviewPlanResponse>('/learning/plan')
+  // 后端 POST /learning/review/simple 收 SimpleReviewDTO{cardId,userId,status,source}
+  static async submitSimpleReview(payload: SimpleReviewRequest): Promise<ReviewResultVO | null> {
+    const res = await HttpService.post<ReviewResultVO>('/learning/review/simple', payload)
     return res.data
   }
 
-  // 获取科目进度
-  static async getSubjectProgress(): Promise<Record<string, number>[]> {
-    const res = await HttpService.get<Record<string, number>[]>('/learning/subject-progress')
+  // 后端 GET /learning/plan?userId= -> List<ReviewPlanVO>
+  static async getReviewPlan(userId: number): Promise<ReviewPlanResponse | null> {
+    const res = await HttpService.get<ReviewPlanResponse>('/learning/plan', { userId })
+    return res.data
+  }
+
+  // 后端 GET /learning/subject-progress?userId=
+  static async getSubjectProgress(userId: number): Promise<Record<string, number>[]> {
+    const res = await HttpService.get<Record<string, number>[]>('/learning/subject-progress', { userId })
     return res.data || []
   }
 
-  // 获取学习统计
-  static async getLearningStats(): Promise<StudyStats | null> {
-    const res = await HttpService.get<StudyStats>('/learning/stats')
+  // 后端 GET /learning/stats?userId= -> UserStreakVO
+  static async getLearningStats(userId: number): Promise<StudyStats | null> {
+    const res = await HttpService.get<StudyStats>('/learning/stats', { userId })
     return res.data
   }
 
-  // 获取卡片学习历史
-  static async getStudyHistory(cardId: number): Promise<Record<string, string | number>[]> {
-    const res = await HttpService.get<Record<string, string | number>[]>(`/miniprogram/study-history/card/${cardId}`)
+  // 后端 GET /miniprogram/study-history/card/{cardId}?userId=
+  static async getStudyHistory(cardId: number, userId?: number): Promise<Record<string, string | number>[]> {
+    const params: Record<string, number> = {}
+    if (userId !== undefined) params.userId = userId
+    const res = await HttpService.get<Record<string, string | number>[]>(`/miniprogram/study-history/card/${cardId}`, params)
     return res.data || []
   }
 
-  // 注册设备推送
-  static async registerDevice(deviceToken: string): Promise<boolean> {
-    const res = await HttpService.post<boolean>('/learning/device/register', { deviceToken })
+  // 后端 POST /learning/device/register 收 DeviceRegisterDTO{userId,deviceToken,deviceType}
+  static async registerDevice(userId: number, deviceToken: string, deviceType: string = 'harmony'): Promise<boolean> {
+    const res = await HttpService.post<boolean>('/learning/device/register', { userId, deviceToken, deviceType })
     return res.code === 200
   }
 }
 
 // ======== 报告服务 ========
 export class ReportApiService {
-  // 获取当前报告
-  static async getCurrentReport(type: string = 'weekly'): Promise<ReportDetail | null> {
-    const res = await HttpService.get<ReportDetail>('/learning/report/current', { type })
+  // 后端 GET /learning/report/current?type=&userId=
+  static async getCurrentReport(userId: number, type: string = 'weekly'): Promise<ReportDetail | null> {
+    const res = await HttpService.get<ReportDetail>('/learning/report/current', { type, userId })
     return res.data
   }
 
-  // 获取历史报告
-  static async getHistoryReports(pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<ReportDetail>> {
-    const res = await HttpService.get<PageResponse<ReportDetail>>('/learning/report/history', { pageNum, pageSize })
+  // 后端 GET /learning/report/history?type=&page=&size=&userId= -> PageResultVO
+  static async getHistoryReports(userId: number, page: number = 1, size: number = 4): Promise<PageResponse<ReportDetail>> {
+    const res = await HttpService.get<PageResponse<ReportDetail>>('/learning/report/history', { page, size, userId })
     return res.data || new PageResponse<ReportDetail>()
   }
 
-  // 获取报告详情
-  static async getReportDetail(reportId: number): Promise<ReportDetail | null> {
-    const res = await HttpService.get<ReportDetail>(`/learning/report/${reportId}`)
+  // 后端 GET /learning/report/{id}?userId=
+  static async getReportDetail(reportId: number, userId: number): Promise<ReportDetail | null> {
+    const res = await HttpService.get<ReportDetail>(`/learning/report/${reportId}`, { userId })
     return res.data
   }
 
-  // 获取薄弱点
-  static async getWeakPoints(pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<WeakPoint>> {
-    const res = await HttpService.get<PageResponse<WeakPoint>>('/learning/weak-points', { pageNum, pageSize })
+  // 后端 GET /learning/weak-points?page=&size=&userId= -> PageResultVO
+  static async getWeakPoints(userId: number, page: number = 1, size: number = 20): Promise<PageResponse<WeakPoint>> {
+    const res = await HttpService.get<PageResponse<WeakPoint>>('/learning/weak-points', { page, size, userId })
     return res.data || new PageResponse<WeakPoint>()
   }
 
-  // 标记薄弱点已复习
-  static async reviewWeakPoint(cardId: number): Promise<boolean> {
-    const res = await HttpService.post<boolean>(`/learning/weak-points/${cardId}/review`)
+  // 后端 POST /learning/weak-points/{cardId}/review?userId=
+  static async reviewWeakPoint(cardId: number, userId: number): Promise<boolean> {
+    const res = await HttpService.post<boolean>(`/learning/weak-points/${cardId}/review`, {}, { userId })
     return res.code === 200
   }
 }
 
 // ======== 评论服务 ========
 export class CommentApiService {
-  // 提交评论
-  static async submitComment(cardId: number, userId: number, content: string): Promise<boolean> {
-    const res = await HttpService.post<boolean>('/miniprogram/comment/submit', { cardId, userId, content })
+  // 后端 POST /miniprogram/comment/submit 收 CommentSubmitDTO{cardId,content,rating,commentType,isNote}
+  // userId 由服务端安全上下文决定，不作为 body 传入
+  static async submitComment(cardId: number, content: string, rating?: number, isNote?: number): Promise<boolean> {
+    const body: Record<string, string | number> = { cardId, content }
+    if (rating !== undefined) body.rating = rating
+    if (isNote !== undefined) body.isNote = isNote
+    const res = await HttpService.post<boolean>('/miniprogram/comment/submit', body)
     return res.code === 200
   }
 
-  // 获取评论列表
-  static async getComments(cardId: number, pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<Comment>> {
-    const res = await HttpService.get<PageResponse<Comment>>(`/miniprogram/comment/list/${cardId}`, { pageNum, pageSize })
+  // 后端 GET /miniprogram/comment/list/{cardId}?pageNum=&pageSize=&userId= -> Page<CommentVO>
+  static async getComments(cardId: number, userId?: number, pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<Comment>> {
+    const params: Record<string, string | number> = { pageNum, pageSize }
+    if (userId !== undefined) params.userId = userId
+    const res = await HttpService.get<PageResponse<Comment>>(`/miniprogram/comment/list/${cardId}`, params)
     return res.data || new PageResponse<Comment>()
   }
 
-  // 获取评论统计
+  // 后端 GET /miniprogram/comment/stats/{cardId}
   static async getCommentStats(cardId: number): Promise<Record<string, number> | null> {
     const res = await HttpService.get<Record<string, number>>(`/miniprogram/comment/stats/${cardId}`)
     return res.data
   }
 
-  // 点赞评论
-  static async likeComment(commentId: number, userId: number): Promise<boolean> {
-    const res = await HttpService.post<boolean>(`/miniprogram/like/comment/${commentId}`, { userId, likeType: 'comment' })
+  // 后端 POST /miniprogram/like/comment/{commentId}?userId=&likeType= （likeType 1=喜欢 2=不喜欢，Query 参数）
+  static async likeComment(commentId: number, likeType: number, userId?: number): Promise<boolean> {
+    const params: Record<string, number> = { likeType }
+    if (userId !== undefined) params.userId = userId
+    const res = await HttpService.post<boolean>(`/miniprogram/like/comment/${commentId}`, undefined, params)
     return res.code === 200
   }
 
-  // 获取回复列表
+  // 后端暂无 /miniprogram/reply/list 与 /miniprogram/reply/{commentId} 端点（回复作为 commentVO.children 返回）
   static async getReplies(commentId: number, pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<Reply>> {
-    const res = await HttpService.get<PageResponse<Reply>>(`/miniprogram/reply/list/${commentId}`, { pageNum, pageSize })
-    return res.data || new PageResponse<Reply>()
+    return new PageResponse<Reply>()
   }
 
-  // 提交回复
-  static async submitReply(commentId: number, userId: number, content: string, replyToNickname?: string): Promise<boolean> {
-    const body: Record<string, string | number> = { userId, content }
-    if (replyToNickname) body.replyToNickname = replyToNickname
-    const res = await HttpService.post<boolean>(`/miniprogram/reply/${commentId}`, body)
-    return res.code === 200
+  // 后端暂无独立提交回复端点，保留占位以兼容旧调用
+  static async submitReply(commentId: number, content: string): Promise<boolean> {
+    return false
   }
 
-  // 点赞回复
-  static async likeReply(replyId: number, userId: number): Promise<boolean> {
-    const res = await HttpService.post<boolean>(`/miniprogram/like/reply/${replyId}`, { userId, likeType: 'reply' })
+  // 后端 POST /miniprogram/like/reply/{replyId}?userId=&likeType=
+  static async likeReply(replyId: number, likeType: number, userId?: number): Promise<boolean> {
+    const params: Record<string, number> = { likeType }
+    if (userId !== undefined) params.userId = userId
+    const res = await HttpService.post<boolean>(`/miniprogram/like/reply/${replyId}`, undefined, params)
     return res.code === 200
   }
 }
 
 // ======== 笔记服务 ========
 export class NoteApiService {
-  // 获取我的笔记
-  static async getMyNotes(subjectId?: number, keyword?: string, pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<Note>> {
-    const params: Record<string, string | number> = { pageNum, pageSize }
+  // 后端 GET /miniprogram/note/my 收 NoteQueryDTO{userId,subjectId,keyword,pageNum,pageSize}
+  static async getMyNotes(userId: number, subjectId?: number, keyword?: string, pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<Note>> {
+    const params: Record<string, string | number> = { pageNum, pageSize, userId }
     if (subjectId) params.subjectId = subjectId
     if (keyword) params.keyword = keyword
     const res = await HttpService.get<PageResponse<Note>>('/miniprogram/note/my', params)
     return res.data || new PageResponse<Note>()
   }
 
-  // 编辑笔记
-  static async updateNote(noteId: number, userId: number, content: string): Promise<boolean> {
-    const res = await HttpService.put<boolean>(`/miniprogram/note/${noteId}`, { userId, content })
+  // 后端 PUT /miniprogram/note/{noteId}?userId= 收 {content,rating}
+  static async updateNote(noteId: number, content: string, userId: number, rating?: number): Promise<boolean> {
+    const body: Record<string, string | number> = { content }
+    if (rating !== undefined) body.rating = rating
+    const res = await HttpService.put<boolean>(`/miniprogram/note/${noteId}`, body, { userId })
     return res.code === 200
   }
 
-  // 删除笔记
+  // 后端 DELETE /miniprogram/note/{noteId}?userId=
   static async deleteNote(noteId: number, userId: number): Promise<boolean> {
-    const res = await HttpService.delete<boolean>(`/miniprogram/note/${noteId}?userId=${userId}`)
+    const res = await HttpService.delete<boolean>(`/miniprogram/note/${noteId}`, { userId })
     return res.code === 200
   }
 
-  // 导出笔记
-  static async exportNotes(subjectId?: number): Promise<string | null> {
-    const params: Record<string, number> = {}
+  // 后端 GET /miniprogram/note/export?userId=
+  static async exportNotes(userId: number, subjectId?: number): Promise<string | null> {
+    const params: Record<string, number> = { userId }
     if (subjectId) params.subjectId = subjectId
     const res = await HttpService.get<string>('/miniprogram/note/export', params)
     return res.data
@@ -329,36 +342,46 @@ export class NoteApiService {
 
 // ======== 反馈服务 ========
 export class FeedbackApiService {
-  // 提交反馈
-  static async submitFeedback(type: string, title: string, content: string): Promise<boolean> {
-    const res = await HttpService.post<boolean>('/miniprogram/feedback', { type, title, content })
+  // 后端 POST /miniprogram/feedback 收 BizFeedback{type,content,...}
+  // type 与后端 BizFeedback.type 对齐：SUGGESTION/ERROR/FUNCTION/OTHER
+  static async submitFeedback(type: FeedbackType, content: string, rating?: number, cardId?: number): Promise<boolean> {
+    const body: Record<string, string | number> = { type, content }
+    if (rating !== undefined) body.rating = rating
+    if (cardId !== undefined) body.cardId = cardId
+    const res = await HttpService.post<boolean>('/miniprogram/feedback', body)
     return res.code === 200
   }
 
-  // 获取反馈列表
-  static async getFeedbackList(pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<Feedback>> {
-    const res = await HttpService.get<PageResponse<Feedback>>('/miniprogram/feedback/list', { pageNum, pageSize })
+  // 后端 GET /miniprogram/feedback/list 收 UserFeedbackQueryDTO{userId,pageNum,pageSize} -> Page<BizFeedback>
+  static async getFeedbackList(userId: number, pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<Feedback>> {
+    const res = await HttpService.get<PageResponse<Feedback>>('/miniprogram/feedback/list', { userId, pageNum, pageSize })
     return res.data || new PageResponse<Feedback>()
+  }
+
+  // 后端 GET /miniprogram/feedback/{id}
+  static async getFeedbackDetail(id: number): Promise<Feedback | null> {
+    const res = await HttpService.get<Feedback>(`/miniprogram/feedback/${id}`)
+    return res.data
   }
 }
 
 // ======== 激励系统 - 成就 ========
 export class AchievementApiService {
-  // 获取所有成就
-  static async getAchievements(category?: string): Promise<Achievement[]> {
-    const params: Record<string, string> = {}
+  // 后端 GET /incentive/achievement/list?userId=&category=
+  static async getAchievements(userId: number, category?: string): Promise<Achievement[]> {
+    const params: Record<string, string | number> = { userId }
     if (category) params.category = category
     const res = await HttpService.get<Achievement[]>('/incentive/achievement/list', params)
     return res.data || []
   }
 
-  // 获取用户成就
-  static async getUserAchievements(): Promise<Achievement[]> {
-    const res = await HttpService.get<Achievement[]>('/incentive/achievement/user')
-    return res.data || []
+  // 后端 GET /incentive/achievement/user?userId= -> AchievementListVO
+  static async getUserAchievements(userId: number): Promise<{ unlockedCount: number, totalCount: number, achievements: Achievement[] } | null> {
+    const res = await HttpService.get<{ unlockedCount: number, totalCount: number, achievements: Achievement[] }>('/incentive/achievement/user', { userId })
+    return res.data
   }
 
-  // 检查成就解锁
+  // 后端 GET /incentive/achievement/check?userId=&actionType=&sourceId=
   static async checkAchievement(userId: number, actionType: string, sourceId?: number): Promise<boolean> {
     const params: Record<string, string | number> = { userId, actionType }
     if (sourceId) params.sourceId = sourceId
@@ -369,15 +392,15 @@ export class AchievementApiService {
 
 // ======== 激励系统 - 等级 ========
 export class LevelApiService {
-  // 获取用户等级
-  static async getUserLevel(): Promise<UserLevel | null> {
-    const res = await HttpService.get<UserLevel>('/incentive/level/info')
+  // 后端 GET /incentive/level/info?userId=
+  static async getUserLevel(userId: number): Promise<UserLevel | null> {
+    const res = await HttpService.get<UserLevel>('/incentive/level/info', { userId })
     return res.data
   }
 
-  // 获取经验日志
-  static async getExpLog(sourceType?: string, pageNum: number = 1, pageSize: number = 10): Promise<PageResponse<ExpLog>> {
-    const params: Record<string, string | number> = { pageNum, pageSize }
+  // 后端 GET /incentive/level/exp-log?userId=&sourceType=&pageNum=&pageSize=
+  static async getExpLog(userId: number, sourceType?: string, pageNum: number = 1, pageSize: number = 20): Promise<PageResponse<ExpLog>> {
+    const params: Record<string, string | number> = { userId, pageNum, pageSize }
     if (sourceType) params.sourceType = sourceType
     const res = await HttpService.get<PageResponse<ExpLog>>('/incentive/level/exp-log', params)
     return res.data || new PageResponse<ExpLog>()
@@ -386,54 +409,57 @@ export class LevelApiService {
 
 // ======== 激励系统 - 目标 ========
 export class GoalApiService {
-  // 获取当前目标
-  static async getCurrentGoal(): Promise<LearningGoal | null> {
-    const res = await HttpService.get<LearningGoal>('/incentive/goal/current')
+  // 后端 GET /incentive/goal/current?userId= -> LearningGoalVO
+  static async getCurrentGoal(userId: number): Promise<LearningGoal | null> {
+    const res = await HttpService.get<LearningGoal>('/incentive/goal/current', { userId })
     return res.data
   }
 
-  // 设置目标
-  static async setGoal(title: string, targetCards: number, deadline: string): Promise<boolean> {
-    const res = await HttpService.post<boolean>('/incentive/goal/set', { title, targetCards, deadline })
-    return res.code === 200
-  }
-
-  // 获取目标进度
-  static async getGoalProgress(): Promise<GoalProgress | null> {
-    const res = await HttpService.get<GoalProgress>('/incentive/goal/progress')
+  // 后端 POST /incentive/goal/set?userId= 收 GoalSetDTO
+  static async setGoal(userId: number, goal: LearningGoal): Promise<LearningGoal | null> {
+    const res = await HttpService.post<LearningGoal>('/incentive/goal/set', goal, { userId })
     return res.data
   }
 
-  // 获取本周目标
-  static async getWeekGoal(): Promise<Record<string, boolean> | null> {
-    const res = await HttpService.get<Record<string, boolean>>('/incentive/goal/week')
+  // 后端 GET /incentive/goal/progress?userId= -> GoalProgressVO
+  static async getGoalProgress(userId: number): Promise<GoalProgress | null> {
+    const res = await HttpService.get<GoalProgress>('/incentive/goal/progress', { userId })
     return res.data
+  }
+
+  // 后端 GET /incentive/goal/week?userId= -> List<GoalProgressVO>
+  static async getWeekGoal(userId: number): Promise<GoalProgress[]> {
+    const res = await HttpService.get<GoalProgress[]>('/incentive/goal/week', { userId })
+    return res.data || []
   }
 }
 
 // ======== 激励系统 - 排行榜 ========
 export class RankApiService {
-  // 总排行榜
+  // 后端 GET /incentive/rank/total?pageNum=&pageSize=
   static async getTotalRank(pageNum: number = 1, pageSize: number = 20): Promise<PageResponse<RankItem>> {
     const res = await HttpService.get<PageResponse<RankItem>>('/incentive/rank/total', { pageNum, pageSize })
     return res.data || new PageResponse<RankItem>()
   }
 
-  // 周排行榜
+  // 后端 GET /incentive/rank/week?pageNum=&pageSize=
   static async getWeekRank(pageNum: number = 1, pageSize: number = 20): Promise<PageResponse<RankItem>> {
     const res = await HttpService.get<PageResponse<RankItem>>('/incentive/rank/week', { pageNum, pageSize })
     return res.data || new PageResponse<RankItem>()
   }
 
-  // 连续学习排行榜
+  // 后端 GET /incentive/rank/streak?pageNum=&pageSize=
   static async getStreakRank(pageNum: number = 1, pageSize: number = 20): Promise<PageResponse<RankItem>> {
     const res = await HttpService.get<PageResponse<RankItem>>('/incentive/rank/streak', { pageNum, pageSize })
     return res.data || new PageResponse<RankItem>()
   }
 
-  // 用户排名
-  static async getUserRank(userId: number): Promise<RankPosition | null> {
-    const res = await HttpService.get<RankPosition>(`/incentive/rank/user/${userId}`)
+  // 后端 GET /incentive/rank/user/{userId}
+  static async getUserRank(userId: number): Promise<RankItem | null> {
+    const res = await HttpService.get<RankItem>(`/incentive/rank/user/${userId}`)
     return res.data
   }
 }
+
+// 保留 SearchResult 引用，避免未使用导入告警（搜索结果由本地卡片列表过滤得到）
+export type { SearchResult }

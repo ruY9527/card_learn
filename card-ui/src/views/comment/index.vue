@@ -17,7 +17,7 @@
         </el-select>
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" @click="fetchData">查询</el-button>
+        <el-button type="primary" @click="() => { queryParams.pageNum = 1; fetchData() }">查询</el-button>
       </el-form-item>
     </el-form>
 
@@ -198,7 +198,9 @@ const submitReply = async () => {
     return
   }
   try {
-    await request.post(`/admin/comment/reply/${currentComment.value?.commentId}`, replyContent.value)
+    await request.post(`/admin/comment/reply/${currentComment.value?.commentId}`, replyContent.value, {
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' }
+    })
     ElMessage.success('回复成功')
     replyDialogVisible.value = false
     fetchData()
@@ -223,11 +225,13 @@ const submitFeedback = async () => {
     await request.post(`/admin/comment/handle/${currentFeedbackComment.value?.commentId}`, null, {
       params: { status: feedbackStatus.value }
     })
-    // 同时更新反馈
+    // 同时更新反馈（使用 api/content.ts 定义的 PUT /feedback/{id}/process 契约）
     if (currentFeedbackComment.value?.feedbackId) {
-      await request.post(`/admin/feedback/process/${currentFeedbackComment.value.feedbackId}`, {
-        status: feedbackStatus.value,
-        adminReply: feedbackReply.value
+      await request.put(`/feedback/${currentFeedbackComment.value.feedbackId}/process`, null, {
+        params: {
+          status: feedbackStatus.value,
+          adminReply: feedbackReply.value
+        }
       })
     }
     ElMessage.success('处理成功')
@@ -251,6 +255,8 @@ const handleDelete = (row: Comment) => {
     } catch (error) {
       ElMessage.error('删除失败')
     }
+  }).catch(() => {
+    // 用户取消，无需处理
   })
 }
 

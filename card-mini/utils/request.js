@@ -20,6 +20,21 @@ const filterParams = (params) => {
 }
 
 /**
+ * 把有效参数拼接成 URL Query String（后端要求 userId/likeType 走 query，不进 body）。
+ * null / undefined / 空字符串一律跳过，避免发出 userId=undefined 之类的脏参数。
+ */
+const buildQuery = (params) => {
+  const parts = []
+  for (const key in params) {
+    const value = params[key]
+    if (value !== null && value !== undefined && value !== '') {
+      parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    }
+  }
+  return parts.length > 0 ? '?' + parts.join('&') : ''
+}
+
+/**
  * 通用请求方法
  * @param {Object} options - 请求配置
  * @param {string} options.url - 请求路径（不含BASE_URL）
@@ -35,7 +50,11 @@ const request = (options) => {
     const header = {
       'Content-Type': 'application/json'
     }
-    // 如果需要认证，添加 token
+    // 允许单次请求覆盖 header（如 editNote 的 text/plain body）
+    if (options.header) {
+      Object.assign(header, options.header)
+    }
+    // 如果需要认证，添加 token（token 优先，不允许被覆盖）
     if (options.needAuth) {
       const token = wx.getStorageSync('token')
       if (!token) {
@@ -57,7 +76,8 @@ const request = (options) => {
     wx.request({
       url: BASE_URL + options.url,
       method: options.method || 'GET',
-      data: filterParams(options.data),  // 过滤无效参数
+      // rawData=true 时原样发送 body（如 editNote 的 @RequestBody String content）
+      data: options.rawData ? options.data : filterParams(options.data),  // 过滤无效参数
       header,
       success: (res) => {
         console.log('响应:', options.url, res.statusCode, res.data)
@@ -152,7 +172,8 @@ const login = (data) => {
       captcha: data.captcha.trim(),
       captchaKey: data.captchaKey
     }
-    console.log('登录请求:', BASE_URL + '/auth/login', loginData)
+    // 禁止打印明文密码：只记录非敏感字段
+    console.log('登录请求:', BASE_URL + '/auth/login', { username: loginData.username, captchaKey: loginData.captchaKey })
 
     wx.request({
       url: BASE_URL + '/auth/login',
@@ -377,9 +398,10 @@ const submitComment = (data) =>
  * @param {number} cardId - 卡片ID
  * @param {number} pageNum - 页码
  * @param {number} pageSize - 每页数量
+ * @param {number} userId - 当前用户ID（可选，用于标记点赞状态，后端从 token 取身份）
  */
-const getCardComments = (cardId, pageNum = 1, pageSize = 10) =>
-  request({ url: `/miniprogram/comment/list/${cardId}`, data: { pageNum, pageSize } })
+const getCardComments = (cardId, pageNum = 1, pageSize = 10, userId) =>
+  request({ url: `/miniprogram/comment/list/${cardId}`, data: { userId, pageNum, pageSize } })
 
 /**
  * 获取卡片评论统计
@@ -417,30 +439,44 @@ const getChildrenReplies = (parentReplyId, userId) =>
   request({ url: `/miniprogram/reply/children/${parentReplyId}`, data: { userId } })
 
 /**
- * 删除回复
+ * 删除回复（userId 后端从 token 取；拼到 query 仅保持兼容，冗余无害）
  * @param {number} replyId - 回复ID
  * @param {number} userId - 用户ID
  */
 const deleteReply = (replyId, userId) =>
-  request({ url: `/miniprogram/reply/${replyId}`, method: 'DELETE', data: { userId }, needAuth: true })
+  request({ url: `/miniprogram/reply/${replyId}${buildQuery({ userId })}`, method: 'DELETE', needAuth: true })
 
 // ==================== 点赞相关API ====================
+// 后端签名：likeComment(@PathVariable Long commentId, @RequestParam(required=false) Long userId,
+//                       @RequestParam Integer likeType)
+// userId 从 token 取（此处传值冗余无害），likeType 必填且只能是 1(喜欢)/2(不喜欢)。
+// 返回 0=取消 / 1=喜欢 / 2=不喜欢，前端据此维护三态 0/1/2。
 
 /**
- * 点赞/取消点赞评论
+ * 切换评论点赞/踩三态
  * @param {number} commentId - 评论ID
- * @param {number} userId - 用户ID
+ * @param {number} userId - 用户ID（冗余）
+ * @param {number} likeType - 1=喜欢, 2=不喜欢
  */
-const toggleCommentLike = (commentId, userId) =>
-  request({ url: `/miniprogram/like/comment/${commentId}`, method: 'POST', data: { userId }, needAuth: true })
+const toggleCommentLike = (commentId, userId, likeType = 1) =>
+  request({
+    url: `/miniprogram/like/comment/${commentId}${buildQuery({ userId, likeType })}`,
+    method: 'POST',
+    needAuth: true
+  })
 
 /**
- * 点赞/取消点赞回复
+ * 切换回复点赞/踩三态
  * @param {number} replyId - 回复ID
- * @param {number} userId - 用户ID
+ * @param {number} userId - 用户ID（冗余）
+ * @param {number} likeType - 1=喜欢, 2=不喜欢
  */
-const toggleReplyLike = (replyId, userId) =>
-  request({ url: `/miniprogram/like/reply/${replyId}`, method: 'POST', data: { userId }, needAuth: true })
+const toggleReplyLike = (replyId, userId, likeType = 1) =>
+  request({
+    url: `/miniprogram/like/reply/${replyId}${buildQuery({ userId, likeType })}`,
+    method: 'POST',
+    needAuth: true
+  })
 
 // ==================== 笔记相关API ====================
 
@@ -453,20 +489,30 @@ const getMyNotes = (params) =>
 
 /**
  * 编辑笔记
+ * 后端：editNote(@PathVariable Long noteId, @RequestParam(required=false) Long userId,
+ *                @RequestBody String content) —— content 必须是裸字符串 body（text/plain），
+ * 若用 JSON 对象会被 Jackson 当成 Map 解析而 400。userId 拼 query 冗余保留。
  * @param {number} noteId - 笔记ID
  * @param {number} userId - 用户ID
  * @param {string} content - 笔记内容
  */
 const editNote = (noteId, userId, content) =>
-  request({ url: `/miniprogram/note/${noteId}`, method: 'PUT', data: { userId, content }, needAuth: true })
+  request({
+    url: `/miniprogram/note/${noteId}${buildQuery({ userId })}`,
+    method: 'PUT',
+    data: content == null ? '' : String(content),
+    rawData: true,
+    header: { 'Content-Type': 'text/plain;charset=UTF-8' },
+    needAuth: true
+  })
 
 /**
- * 删除笔记
+ * 删除笔记（userId 后端从 token 取；拼到 query 仅保持兼容）
  * @param {number} noteId - 笔记ID
  * @param {number} userId - 用户ID
  */
 const deleteNote = (noteId, userId) =>
-  request({ url: `/miniprogram/note/${noteId}`, method: 'DELETE', data: { userId }, needAuth: true })
+  request({ url: `/miniprogram/note/${noteId}${buildQuery({ userId })}`, method: 'DELETE', needAuth: true })
 
 /**
  * 导出笔记

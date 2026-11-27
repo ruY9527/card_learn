@@ -33,7 +33,7 @@
           />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">查询</el-button>
+          <el-button type="primary" @click="() => { queryParams.pageNum = 1; fetchData() }">查询</el-button>
         </el-form-item>
       </el-form>
       <el-table :data="tableData" border stripe>
@@ -348,7 +348,7 @@ const handleSaveTags = async () => {
 }
 
 const handleDelete = async (row: Card) => {
-  await ElMessageBox.confirm('确定删除该卡片？', '提示', { type: 'warning' })
+  if (!(await ElMessageBox.confirm('确定删除该卡片？', '提示', { type: 'warning' }).catch(() => false))) return
   try {
     await deleteCard(row.cardId!)
     ElMessage.success('删除成功')

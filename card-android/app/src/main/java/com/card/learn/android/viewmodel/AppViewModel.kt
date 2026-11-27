@@ -120,20 +120,28 @@ class AppViewModel : ViewModel() {
     }
 
     fun updateLocalStats(prevStatus: Int, newStatus: Int) {
-        if (prevStatus == 0 && newStatus >= 1) stats.learned += 1
-        if (prevStatus == 1 && newStatus == 2) {
-            stats.mastered += 1
-            stats.review -= 1
+        var learned = stats.learned
+        var mastered = stats.mastered
+        var review = stats.review
+
+        if (prevStatus == 0 && newStatus >= 1) learned += 1
+        // 0 → 2（直接掌握）同样要计入 mastered；1 → 2 才从 review 中扣减。
+        if (newStatus == 2 && prevStatus != 2) {
+            mastered += 1
+            if (prevStatus == 1) review -= 1
         }
-        if (prevStatus == 0 && newStatus == 1) stats.review += 1
+        if (prevStatus == 0 && newStatus == 1) review += 1
         if (prevStatus == 2 && newStatus == 1) {
-            stats.mastered -= 1
-            stats.review += 1
+            mastered -= 1
+            review += 1
         }
 
-        stats.learned = maxOf(0, stats.learned)
-        stats.mastered = maxOf(0, stats.mastered)
-        stats.review = maxOf(0, stats.review)
+        // 用 copy 生成新对象，触发 Compose 重组（直接改 var 不会通知 State）。
+        stats = stats.copy(
+            learned = maxOf(0, learned),
+            mastered = maxOf(0, mastered),
+            review = maxOf(0, review)
+        )
 
         saveStats()
     }

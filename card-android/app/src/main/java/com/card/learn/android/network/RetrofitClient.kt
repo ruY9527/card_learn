@@ -1,5 +1,6 @@
 package com.card.learn.android.network
 
+import com.card.learn.android.BuildConfig
 import com.card.learn.android.config.EnvConfig
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -9,7 +10,8 @@ import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        // 生产环境禁止 BODY 日志，避免明文密码与 Token 泄露。
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
     }
 
     private val okHttpClient = OkHttpClient.Builder()

@@ -36,7 +36,7 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">查询</el-button>
+          <el-button type="primary" @click="() => { queryParams.pageNum = 1; fetchData() }">查询</el-button>
         </el-form-item>
       </el-form>
       <el-table :data="tableData" border stripe v-loading="loading">
@@ -317,7 +317,7 @@ const handleProcess = async () => {
 
 // 删除反馈
 const handleDelete = async (row: FeedbackVO) => {
-  await ElMessageBox.confirm('确定删除该反馈？', '提示', { type: 'warning' })
+  if (!(await ElMessageBox.confirm('确定删除该反馈？', '提示', { type: 'warning' }).catch(() => false))) return
   try {
     await deleteFeedback(row.id!)
     ElMessage.success('删除成功')

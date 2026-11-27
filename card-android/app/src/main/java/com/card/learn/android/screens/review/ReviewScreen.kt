@@ -3,6 +3,8 @@ package com.card.learn.android.screens.review
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,7 +60,11 @@ fun ReviewScreen(
         ReviewCardDetailScreen(
             card = selectedCard!!,
             userId = appViewModel.userInfo?.userId,
-            onDismiss = { selectedCard = null }
+            onDismiss = {
+                selectedCard = null
+                // 返回列表时重新拉取复习计划，反映刚提交的复习结果。
+                scope.launch { loadReviewPlan() }
+            }
         )
         return
     }
@@ -284,7 +290,6 @@ fun ReviewPlanCard(plan: ReviewPlanResponse, onTap: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReviewCardDetailScreen(
     card: ReviewPlanResponse,
@@ -323,26 +328,36 @@ fun ReviewCardDetailScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("复习卡片") },
-                navigationIcon = {
-                    TextButton(onClick = onDismiss) {
-                        Text("关闭", color = AppColor.Primary)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+    // 不再嵌套 Scaffold，避免双重 padding；用可滚动容器防止长内容遮挡操作按钮。
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text("关闭", color = AppColor.Primary)
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Text("复习卡片", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = AppColor.TextPrimary)
+                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(48.dp))
+            }
+
+            if (userId == null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "游客模式：复习记录不会被保存，登录后可同步进度。",
+                    fontSize = 13.sp,
+                    color = AppColor.Warning
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             // Front content
@@ -443,7 +458,6 @@ fun ReviewCardDetailScreen(
                     color = AppColor.TextPrimary
                 )
             }
-        }
     }
 
     if (showError) {

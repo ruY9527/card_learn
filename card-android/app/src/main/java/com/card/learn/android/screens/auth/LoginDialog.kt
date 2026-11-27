@@ -90,7 +90,7 @@ fun LoginDialog(
                     )
                 )
                 val data = response.data
-                if (data != null) {
+                if (response.code == 200 && data != null) {
                     onLoginSuccess(data.user, data.token)
                 } else {
                     loginError = response.message ?: "登录失败"
@@ -112,7 +112,15 @@ fun LoginDialog(
         scope.launch {
             try {
                 val response = api.sendEmailCode(mapOf("email" to email, "type" to "register"))
+                if (response.code != 200) {
+                    regError = response.message ?: "发送失败"
+                    return@launch
+                }
                 regCodeKey = response.data?.codeKey ?: ""
+                if (regCodeKey.isEmpty()) {
+                    regError = "未获取到验证码标识，请重试"
+                    return@launch
+                }
                 regSuccess = "验证码已发送，请查收邮件"
                 emailCodeCountdown = 60
                 while (emailCodeCountdown > 0) {
@@ -147,7 +155,9 @@ fun LoginDialog(
                 )
                 val data = response.data
                 regIsLoading = false
-                if (data != null && data.isAutoLogin) {
+                if (response.code != 200) {
+                    regError = response.message ?: "注册失败"
+                } else if (data != null && data.isAutoLogin) {
                     onLoginSuccess(data.user!!, data.token!!)
                 } else {
                     regSuccess = "注册成功，请查收激活邮件并在24小时内完成激活"

@@ -186,11 +186,23 @@ struct RankListView: View {
 
             let (total, week, streak, rank) = try await (totalTask, weekTask, streakTask, userTask)
 
+            // 后端 RankVO 未声明 weekRank/streakRank 字段，selectUserRank 的这两个子查询列
+            // 会被 MyBatis 丢弃，导致 userRank 接口返回的周榜/连击榜排名常年为 nil（显示第 0 名）。
+            // 榜单列表每一项都带后端 ROW_NUMBER() 计算的 rank，按 userId 反推真实名次回填。
+            var resolvedRank = rank
+            if resolvedRank.weekRank == nil {
+                resolvedRank.weekRank = week.records.first(where: { $0.userId == userId })?.rank
+            }
+            if resolvedRank.streakRank == nil {
+                resolvedRank.streakRank = streak.records.first(where: { $0.userId == userId })?.rank
+            }
+            // 注意：若用户不在前 pageSize(50) 名，反推不到，仍显示 0；后端补字段后可移除此回填。
+
             await MainActor.run {
                 self.totalRankItems = total.records
                 self.weekRankItems = week.records
                 self.streakRankItems = streak.records
-                self.userRank = rank
+                self.userRank = resolvedRank
                 self.isLoading = false
             }
         } catch {

@@ -17,4 +17,9 @@ public interface BizUserDailyCountMapper extends BaseMapper<BizUserDailyCount> {
      * 查询用户某日学习计数
      */
     BizUserDailyCount selectByUserAndDate(@Param("userId") Long userId, @Param("countDate") LocalDate countDate);
+
+    /**
+     * 查询用户指定计数字段的历史累计值（COUNT_TYPE_LEARN/MASTER/REVIEW）
+     */
+    int sumByUserAndType(@Param("userId") Long userId, @Param("type") String type);
 }

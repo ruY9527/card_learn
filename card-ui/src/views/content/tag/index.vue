@@ -36,7 +36,7 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">查询</el-button>
+          <el-button type="primary" @click="() => { queryParams.pageNum = 1; fetchData() }">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
@@ -179,7 +179,7 @@ const handleEdit = (row: Tag) => {
 }
 
 const handleDelete = async (row: Tag) => {
-  await ElMessageBox.confirm('确定删除该标签？删除后关联该标签的卡片将失去此标签关联。', '提示', { type: 'warning' })
+  if (!(await ElMessageBox.confirm('确定删除该标签？删除后关联该标签的卡片将失去此标签关联。', '提示', { type: 'warning' }).catch(() => false))) return
   try {
     await deleteTag(row.tagId!)
     ElMessage.success('删除成功')

@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -100,7 +101,9 @@ public class LearningServiceImpl implements ILearningService {
                 nextReviewTime = LocalDateTime.parse(timeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
             } catch (Exception e2) {
                 log.debug("日期格式不匹配 yyyy-MM-dd'T'HH:mm:ss, 尝试ISO_ZONED_DATE_TIME: {}", timeStr);
-                nextReviewTime = ZonedDateTime.parse(timeStr, DateTimeFormatter.ISO_ZONED_DATE_TIME).toLocalDateTime();
+                // 保留时区语义：先换算到系统默认时区再取本地时间，直接 toLocalDateTime 会丢失时区偏移
+                nextReviewTime = ZonedDateTime.parse(timeStr, DateTimeFormatter.ISO_ZONED_DATE_TIME)
+                        .withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
             }
         }
 
@@ -123,15 +126,8 @@ public class LearningServiceImpl implements ILearningService {
             progressMapper.updateById(progress);
         }
 
-        // 2. 创建/更新复习计划
-        BizReviewPlan plan = reviewPlanMapper.selectPendingByUserAndCard(dto.getUserId(), dto.getCardId());
-
-        if (plan != null) {
-            plan.setStatus(AppConstants.REVIEW_PLAN_COMPLETED);
-            plan.setActualReviewDate(LocalDateTime.now());
-            plan.setSm2Quality(dto.getQuality());
-            reviewPlanMapper.updateById(plan);
-        }
+        // 2. 批量完成所有待复习计划（原来只 LIMIT 1 更新一条，并发下重复 pending 会滞留）
+        reviewPlanMapper.completePendingByUserAndCard(dto.getUserId(), dto.getCardId(), LocalDateTime.now(), dto.getQuality());
 
         // 创建新的复习计划
         BizReviewPlan newPlan = new BizReviewPlan();
@@ -151,25 +147,32 @@ public class LearningServiceImpl implements ILearningService {
 
         // 4. 更新学习连续记录
         updateLearningStreak(dto.getUserId());
+
+        // 5. 记录薄弱点（与 submitSimpleReview 一致）
+        weakPointService.recordWeakPoint(dto.getUserId(), dto.getCardId(), status);
+
+        // 6. 激励系统：幂等发放经验（防重复提交刷经验）+ 检查成就
+        applyIncentives(dto.getUserId(), dto.getCardId(), status);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ReviewResultVO submitSimpleReview(SimpleReviewDTO dto) {
-        // 1. 映射 status -> SM-2 quality: 0->0, 1->3, 2->5
+        // 1. 映射 status -> SM-2 quality: 0未学->0, 1模糊->2(失败，重置间隔), 2掌握->5
+        // 原来模糊映射为 quality=3 会被 SM-2 视为成功并拉长间隔，与"模糊"语义矛盾
         int quality;
         switch (dto.getStatus()) {
             case 0:
                 quality = 0;
                 break;
             case 1:
-                quality = 3;
+                quality = 2;
                 break;
             case 2:
                 quality = 5;
                 break;
             default:
-                quality = 3;
+                quality = 2;
         }
 
         // 2. 加载当前 SM-2 状态
@@ -216,14 +219,8 @@ public class LearningServiceImpl implements ILearningService {
             progressMapper.updateById(progress);
         }
 
-        // 5. 创建/更新复习计划
-        BizReviewPlan plan = reviewPlanMapper.selectPendingByUserAndCard(dto.getUserId(), dto.getCardId());
-        if (plan != null) {
-            plan.setStatus(AppConstants.REVIEW_PLAN_COMPLETED);
-            plan.setActualReviewDate(LocalDateTime.now());
-            plan.setSm2Quality(quality);
-            reviewPlanMapper.updateById(plan);
-        }
+        // 5. 批量完成所有待复习计划，避免并发重复 pending 滞留
+        reviewPlanMapper.completePendingByUserAndCard(dto.getUserId(), dto.getCardId(), LocalDateTime.now(), quality);
 
         BizReviewPlan newPlan = new BizReviewPlan();
         newPlan.setUserId(dto.getUserId());
@@ -247,28 +244,10 @@ public class LearningServiceImpl implements ILearningService {
         // 8. 记录薄弱点
         weakPointService.recordWeakPoint(dto.getUserId(), dto.getCardId(), dto.getStatus());
 
-        // 9. 激励系统：发放经验值 + 检查成就
-        String cardIdStr = String.valueOf(dto.getCardId());
-        incentiveService.awardExp(dto.getUserId(), AppConstants.EXP_REWARD_STUDY, AppConstants.EXP_SOURCE_STUDY, cardIdStr, AppMessages.STUDY_CARD);
-        if (dto.getStatus() == 2) {
-            incentiveService.awardExp(dto.getUserId(), AppConstants.EXP_REWARD_MASTER, AppConstants.EXP_SOURCE_MASTER, cardIdStr, AppMessages.MASTER_CARD);
-        }
+        // 9. 激励系统：幂等发放经验（防重复提交刷经验）+ 检查成就，统一走公共方法
+        applyIncentives(dto.getUserId(), dto.getCardId(), dto.getStatus());
 
-        AchievementCheckDTO checkDTO = new AchievementCheckDTO();
-        checkDTO.setUserId(dto.getUserId());
-        checkDTO.setActionType(AppConstants.ACTION_TYPE_LEARN);
-        checkDTO.setSourceId(cardIdStr);
-        incentiveService.checkAndUnlockAchievement(checkDTO);
-
-        if (dto.getStatus() == 2) {
-            AchievementCheckDTO masterCheckDTO = new AchievementCheckDTO();
-            masterCheckDTO.setUserId(dto.getUserId());
-            masterCheckDTO.setActionType(AppConstants.ACTION_TYPE_MASTER);
-            masterCheckDTO.setSourceId(cardIdStr);
-            incentiveService.checkAndUnlockAchievement(masterCheckDTO);
-        }
-
-        // 9. 构建返回结果
+        // 10. 构建返回结果
         ReviewResultVO result = new ReviewResultVO();
         result.setCardId(dto.getCardId());
         result.setStatus(dto.getStatus());
@@ -353,9 +332,15 @@ public class LearningServiceImpl implements ILearningService {
         BizLearningStreak streak = streakMapper.selectByUserId(userId);
 
         if (streak != null) {
-            vo.setCurrentStreak(streak.getCurrentStreak());
-            vo.setLongestStreak(streak.getLongestStreak());
-            vo.setTotalStudyDays(streak.getTotalDays());
+            // 断签校验：最后学习日期不是今天或昨天，则当前连击应归零（展示层不能沿用过期连击）
+            int currentStreak = streak.getCurrentStreak() != null ? streak.getCurrentStreak() : 0;
+            LocalDate lastStudyDate = streak.getLastStudyDate();
+            if (lastStudyDate != null && lastStudyDate.isBefore(LocalDate.now().minusDays(1))) {
+                currentStreak = 0;
+            }
+            vo.setCurrentStreak(currentStreak);
+            vo.setLongestStreak(streak.getLongestStreak() != null ? streak.getLongestStreak() : 0);
+            vo.setTotalStudyDays(streak.getTotalDays() != null ? streak.getTotalDays() : 0);
         } else {
             vo.setCurrentStreak(0);
             vo.setLongestStreak(0);
@@ -425,8 +410,37 @@ public class LearningServiceImpl implements ILearningService {
         }
 
         result.setRecords(deduped);
-        result.setTotal(deduped.size());
+        // 不要用页内去重后的 deduped.size() 覆盖分页 total：total 是全量记录数，覆盖会导致分页总数错乱
         return result;
+    }
+
+    /**
+     * 统一激励副作用：幂等发放学习/掌握经验并检查成就。
+     * 供三条学习路径（submitReview/submitSimpleReview/小程序进度）复用，避免重复提交刷经验。
+     */
+    private void applyIncentives(Long userId, Long cardId, Integer status) {
+        if (userId == null || cardId == null) {
+            return;
+        }
+        String cardIdStr = String.valueOf(cardId);
+        incentiveService.awardExpOnce(userId, AppConstants.EXP_REWARD_STUDY,
+                AppConstants.EXP_SOURCE_STUDY, cardIdStr, AppMessages.STUDY_CARD);
+        if (status != null && status == 2) {
+            incentiveService.awardExpOnce(userId, AppConstants.EXP_REWARD_MASTER,
+                    AppConstants.EXP_SOURCE_MASTER, cardIdStr, AppMessages.MASTER_CARD);
+        }
+        AchievementCheckDTO checkDTO = new AchievementCheckDTO();
+        checkDTO.setUserId(userId);
+        checkDTO.setActionType(AppConstants.ACTION_TYPE_LEARN);
+        checkDTO.setSourceId(cardIdStr);
+        incentiveService.checkAndUnlockAchievement(checkDTO);
+        if (status != null && status == 2) {
+            AchievementCheckDTO masterCheckDTO = new AchievementCheckDTO();
+            masterCheckDTO.setUserId(userId);
+            masterCheckDTO.setActionType(AppConstants.ACTION_TYPE_MASTER);
+            masterCheckDTO.setSourceId(cardIdStr);
+            incentiveService.checkAndUnlockAchievement(masterCheckDTO);
+        }
     }
 
     private void updateLearningStreak(Long userId) {

@@ -28,9 +28,9 @@ struct StudyPage {
     const result = await CardApiService.getCards(this.subjectId, undefined, undefined, status, this.pageNum, 10)
     if (result) {
       if (this.pageNum === 1) {
-        this.cardList = result.list
+        this.cardList = result.records
       } else {
-        this.cardList = [...this.cardList, ...result.list]
+        this.cardList = [...this.cardList, ...result.records]
       }
       this.hasMore = this.cardList.length < result.total
     }
@@ -70,7 +70,7 @@ struct StudyPage {
           ListItem() {
             Row() {
               Column() {
-                Text(card.question).fontSize(14).fontColor('#303133').maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(card.frontContent).fontSize(14).fontColor('#303133').maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
                 Row() {
                   Text(card.subjectName).fontSize(12).fontColor('#909399')
                   if (card.status === 1) {
@@ -84,7 +84,7 @@ struct StudyPage {
             }
             .width('100%').padding(16).backgroundColor(Color.White).borderRadius(12)
           }
-          .onClick(() => { router.pushUrl({ url: 'pages/CardDetailPage', params: { cardId: card.id } }) })
+          .onClick(() => { router.pushUrl({ url: 'pages/CardDetailPage', params: { cardId: card.cardId } }) })
         })
 
         if (this.hasMore) {

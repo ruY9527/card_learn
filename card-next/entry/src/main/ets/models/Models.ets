@@ -1,79 +1,75 @@
-// 统一API响应
+// 统一API响应（后端 Result<T>{code,message,data}）
 export class APIResponse<T> {
   code: number = 0
   message: string = ''
   data: T | null = null
 }
 
-// 分页响应
+// 分页响应（后端 PageResultVO<T>{records,total,current,size}）
 export class PageResponse<T> {
-  list: T[] = []
+  records: T[] = []
   total: number = 0
-  pageNum: number = 1
-  pageSize: number = 10
-  pages: number = 0
+  current: number = 1
+  size: number = 10
 }
 
-// 专业
+// 专业（后端 MiniMajorDTO{majorId,majorName,description}）
 export class Major {
-  id: number = 0
-  name: string = ''
-  description: string = ''
-  subjectCount: number = 0
-}
-
-// 科目
-export class Subject {
-  id: number = 0
-  name: string = ''
   majorId: number = 0
   majorName: string = ''
+  description: string = ''
+}
+
+// 科目（后端 SubjectVO{min...} / MiniSubjectDTO{subjectId,majorId,subjectName,icon,orderNum}）
+export class Subject {
+  subjectId: number = 0
+  majorId: number = 0
+  majorName: string = ''
+  subjectName: string = ''
+  icon: string = ''
+  orderNum: number = 0
+  // 本地展示兼容字段（后端该 VO 不返回，默认 0）
   cardCount: number = 0
   learnedCount: number = 0
   masteryRate: number = 0
 }
 
-// 卡片
+// 卡片（后端 MiniCardDTO / CardVO）
 export class Card {
-  id: number = 0
-  question: string = ''
-  answer: string = ''
+  cardId: number = 0
   subjectId: number = 0
   subjectName: string = ''
-  majorId: number = 0
-  difficulty: number = 1
-  tags: string = ''
+  frontContent: string = ''
+  backContent: string = ''
+  difficultyLevel: number = 1
+  tags: string[] = []
   status: number = 0
+  updateTime: string = ''
+  lastStudyTime: string = ''
+  // 本地展示兼容字段
+  majorId: number = 0
   viewCount: number = 0
   createTime: string = ''
-  updateTime: string = ''
 }
 
-// 用户信息
+// 用户信息（后端 LoginUserInfoVO{userId,username,nickname,email,avatar,roles,menus}）
 export class UserInfo {
-  id: number = 0
+  userId: number = 0
   username: string = ''
   nickname: string = ''
-  avatar: string = ''
   email: string = ''
-  phone: string = ''
-  gender: number = 0
-  majorId: number = 0
-  majorName: string = ''
+  avatar: string = ''
+  roles: string[] = []
+  // 本地展示兼容字段（登录 VO 不返回）
   examDate: string = ''
-  studyGoal: string = ''
-  totalStudyDays: number = 0
-  totalCards: number = 0
-  totalLearned: number = 0
-  currentStreak: number = 0
-  longestStreak: number = 0
-  level: number = 1
-  exp: number = 0
-  createTime: string = ''
 }
 
-// 学习统计
+// 学习统计（后端 UserStatsVO{learned,mastered,review}）
 export class StudyStats {
+  learned: number = 0
+  mastered: number = 0
+  review: number = 0
+  // 本地展示兼容字段
   todayLearned: number = 0
   todayNew: number = 0
   todayReview: number = 0
@@ -85,110 +81,169 @@ export class StudyStats {
   weeklyLearned: number[] = []
 }
 
-// 冲刺配置
+// 冲刺配置（后端 SprintConfigDTO{examName,examDate,daysRemaining,isExpired,enabled}）
 export class SprintConfig {
+  examName: string = ''
+  examDate: string = ''
+  daysRemaining: number = 0
+  isExpired: boolean = false
   enabled: boolean = false
+  // 本地展示兼容字段
   targetDate: string = ''
   targetScore: number = 0
   dailyGoal: number = 20
-  daysRemaining: number = 0
 }
 
-// 登录响应
+// 登录响应（后端 LoginVO{token,user}）
 export class LoginResponse {
   token: string = ''
-  userInfo: UserInfo = new UserInfo()
+  user: UserInfo = new UserInfo()
 }
 
-// 验证码响应
+// 验证码响应（后端 CaptchaVO{key,image}，image 已含 data:image/png;base64, 前缀）
 export class CaptchaResponse {
-  captchaId: string = ''
-  captchaImage: string = ''
+  key: string = ''
+  image: string = ''
 }
 
-// 邮箱验证码响应
+// 邮箱验证码响应（后端 EmailCodeKeyVO{codeKey}）
 export class EmailCodeResponse {
+  codeKey: string = ''
   success: boolean = false
   message: string = ''
 }
 
-// 评论
+// 评论（后端 CommentVO）
 export class Comment {
-  id: number = 0
-  cardId: number = 0
-  userId: number = 0
-  username: string = ''
-  nickname: string = ''
-  avatar: string = ''
-  content: string = ''
-  likeCount: number = 0
-  replyCount: number = 0
-  isLiked: boolean = false
-  createTime: string = ''
-  replies: Reply[] = []
-}
-
-// 回复
-export class Reply {
-  id: number = 0
   commentId: number = 0
+  cardId: number = 0
+  cardFrontContent: string = ''
+  subjectName: string = ''
   userId: number = 0
-  username: string = ''
-  nickname: string = ''
+  userNickname: string = ''
   avatar: string = ''
   content: string = ''
-  replyToNickname: string = ''
+  rating: number = 0
+  commentType: string = ''
+  commentTypeText: string = ''
+  status: string = ''
+  statusText: string = ''
+  adminReply: string = ''
+  feedbackId: number = 0
+  isNote: boolean = false
   likeCount: number = 0
-  isLiked: boolean = false
-  createTime: string = ''
-}
-
-// 笔记
-export class Note {
-  id: number = 0
-  cardId: number = 0
-  userId: number = 0
-  content: string = ''
-  isPublic: boolean = false
-  likeCount: number = 0
-  isLiked: boolean = false
+  dislikeCount: number = 0
+  replyCount: number = 0
+  likeStatus: number = 0
   createTime: string = ''
   updateTime: string = ''
+  replies: Reply[] = []
+  // 本地展示兼容字段
+  nickname: string = ''
+  isLiked: boolean = false
+}
+
+// 回复（后端 ReplyVO）
+export class Reply {
+  replyId: number = 0
+  commentId: number = 0
+  userId: number = 0
+  userNickname: string = ''
+  avatar: string = ''
+  content: string = ''
+  likeCount: number = 0
+  dislikeCount: number = 0
+  likeStatus: number = 0
+  parentReplyId: number = 0
+  children: Reply[] = []
+  hasMoreChildren: boolean = false
+  createTime: string = ''
+  // 本地展示兼容字段
+  nickname: string = ''
+  replyToNickname: string = ''
+  isLiked: boolean = false
+}
+
+// 笔记（后端 NoteVO{commentId,cardId,cardFrontContent,subjectName,userId,userNickname,...}）
+export class Note {
+  commentId: number = 0
+  cardId: number = 0
+  cardFrontContent: string = ''
+  subjectName: string = ''
+  userId: number = 0
+  userNickname: string = ''
+  content: string = ''
+  rating: number = 0
+  likeCount: number = 0
+  replyCount: number = 0
+  createTime: string = ''
+  updateTime: string = ''
+  // 本地展示兼容字段
   cardQuestion: string = ''
   username: string = ''
   nickname: string = ''
   avatar: string = ''
+  isPublic: boolean = false
+  isLiked: boolean = false
 }
 
-// 我的卡片
+// 我的卡片（后端 MiniCardDTO）
 export class MyCard {
-  id: number = 0
   cardId: number = 0
-  question: string = ''
-  answer: string = ''
+  frontContent: string = ''
+  backContent: string = ''
   subjectId: number = 0
   subjectName: string = ''
+  difficultyLevel: number = 1
   status: number = 0
   statusText: string = ''
-  lastReviewTime: string = ''
+  lastStudyTime: string = ''
   nextReviewTime: string = ''
+  updateTime: string = ''
+  // 本地展示兼容字段
+  question: string = ''
+  answer: string = ''
   reviewCount: number = 0
   easeFactor: number = 2.5
 }
 
-// SM-2 进度
+// SM-2 进度（后端 SM2ProgressVO{cardId,easeFactor,repetitions,interval,nextReviewTime}）
 export class SM2Progress {
   cardId: number = 0
-  userId: number = 0
-  repetitions: number = 0
   easeFactor: number = 2.5
+  repetitions: number = 0
   interval: number = 0
+  nextReviewTime: string = ''
+  // 本地展示兼容字段
+  userId: number = 0
   nextReviewDate: string = ''
   lastReviewDate: string = ''
   status: number = 0
 }
 
-// 复习计划响应
+// 完整 SM-2 复习请求（后端 SM2ReviewDTO，所有字段 @NotNull）
+export class SM2ReviewRequest {
+  cardId: number = 0
+  userId: number = 0
+  quality: number = 3
+  easeFactor: number = 2.5
+  repetitions: number = 0
+  interval: number = 0
+  nextReviewTime: string = ''
+}
+
+// 复习计划条目（后端 ReviewPlanVO）
+export class ReviewPlanItem {
+  cardId: number = 0
+  scheduledDate: string = ''
+  frontContent: string = ''
+  backContent: string = ''
+  subjectName: string = ''
+  difficultyLevel: number = 1
+  studyCount: number = 0
+}
+
+// 复习计划响应（前端聚合）
 export class ReviewPlanResponse {
   todayCount: number = 0
   overdueCount: number = 0
@@ -196,52 +251,65 @@ export class ReviewPlanResponse {
   plans: ReviewPlanItem[] = []
 }
 
-export class ReviewPlanItem {
-  date: string = ''
-  count: number = 0
-  cards: MyCard[] = []
-}
-
-// 简化复习请求
+// 简化复习请求（后端 SimpleReviewDTO{cardId,userId,status,source}）
 export class SimpleReviewRequest {
   cardId: number = 0
-  quality: number = 3
+  userId: number = 0
+  status: number = 0
+  source: string = 'mini'
 }
 
-// 复习结果
+// 复习结果（后端 ReviewResultVO{cardId,status,easeFactor,repetitions,intervalDays,nextReviewTime}）
 export class ReviewResultVO {
   cardId: number = 0
-  nextReviewDate: string = ''
-  interval: number = 0
+  status: number = 0
   easeFactor: number = 2.5
   repetitions: number = 0
-  status: number = 0
+  intervalDays: number = 0
+  nextReviewTime: string = ''
+  // 本地展示兼容字段
+  interval: number = 0
+  nextReviewDate: string = ''
 }
 
-// 成就
+// 成就（后端 AchievementVO{achievementId,code,name,description,icon,tier,category,conditionValue,expReward,unlocked,achievedAt}）
 export class Achievement {
-  id: number = 0
+  achievementId: number = 0
+  code: string = ''
   name: string = ''
   description: string = ''
   icon: string = ''
+  tier: number = 0
+  category: string = ''
+  conditionValue: number = 0
+  expReward: number = 0
+  unlocked: boolean = false
+  achievedAt: string = ''
+  // 本地展示兼容字段
+  id: number = 0
   type: string = ''
   requirement: number = 0
   currentProgress: number = 0
   isUnlocked: boolean = false
   unlockedTime: string = ''
-  expReward: number = 0
 }
 
-// 用户等级
+// 用户等级（后端 UserLevelVO）
 export class UserLevel {
   level: number = 1
-  name: string = ''
+  levelName: string = ''
   currentExp: number = 0
+  totalExp: number = 0
+  nextLevelExp: number = 0
+  progressPercent: number = 0
+  expToNextLevel: number = 0
+  // 本地展示兼容字段
+  name: string = ''
   requiredExp: number = 100
   progress: number = 0
 }
 
-// 经验日志
+// 经验日志（后端 ExpLogVO）
 export class ExpLog {
   id: number = 0
   amount: number = 0
@@ -250,34 +318,40 @@ export class ExpLog {
   createTime: string = ''
 }
 
-// 学习目标
+// 学习目标（后端 LearningGoalVO）
 export class LearningGoal {
-  id: number = 0
-  title: string = ''
-  targetCards: number = 0
-  completedCards: number = 0
-  deadline: string = ''
-  status: number = 0
-  progress: number = 0
+  dailyLearnTarget: number = 0
+  dailyMasterTarget: number = 0
+  enabled: boolean = false
+  reminderHour: number = 0
+  reminderMinute: number = 0
 }
 
-// 目标进度
+// 目标进度（后端 GoalProgressVO）
 export class GoalProgress {
-  goalId: number = 0
-  title: string = ''
-  targetCards: number = 0
-  completedCards: number = 0
-  progress: number = 0
-  daysRemaining: number = 0
-  dailyNeeded: number = 0
+  date: string = ''
+  learnProgress: number = 0
+  learnTarget: number = 0
+  learnCompleted: boolean = false
+  learnPercent: number = 0
+  masterProgress: number = 0
+  masterTarget: number = 0
+  masterCompleted: boolean = false
+  masterPercent: number = 0
 }
 
-// 排行榜
+// 排行榜（后端 RankVO）
 export class RankItem {
   rank: number = 0
   userId: number = 0
   nickname: string = ''
   avatar: string = ''
+  level: number = 0
+  levelName: string = ''
+  totalExp: number = 0
+  weekLearnCount: number = 0
+  currentStreak: number = 0
+  // 本地展示兼容字段
   score: number = 0
   studyDays: number = 0
   isCurrentUser: boolean = false
@@ -358,18 +432,33 @@ export class Suggestion {
   priority: number = 0
 }
 
-// 反馈
+// 反馈（后端 BizFeedback{type: SUGGESTION|ERROR|FUNCTION|OTHER}）
+export enum FeedbackType {
+  SUGGESTION = 'SUGGESTION',
+  ERROR = 'ERROR',
+  FUNCTION = 'FUNCTION',
+  OTHER = 'OTHER'
+}
+
 export class Feedback {
   id: number = 0
   userId: number = 0
+  cardId: number = 0
+  majorId: number = 0
+  subjectId: number = 0
   type: string = ''
-  title: string = ''
+  rating: number = 0
   content: string = ''
-  status: number = 0
-  statusText: string = ''
-  reply: string = ''
+  contact: string = ''
+  images: string = ''
+  status: string = ''
+  adminReply: string = ''
   createTime: string = ''
   updateTime: string = ''
+  // 本地展示兼容字段
+  title: string = ''
+  statusText: string = ''
+  reply: string = ''
 }
 
 // 搜索结果

@@ -1,4 +1,3 @@
 <!--components/markdown-render/markdown-render.wxml-->
-<view class="markdown-container">
-  <text class="markdown-text">{{displayContent || content}}</text>
-</view>
+<!--rich-text 只接受 nodes 属性；每个块级节点用 view 包裹，行内用 text/a-->
+<rich-text class="markdown-rich" nodes="{{nodes}}"></rich-text>

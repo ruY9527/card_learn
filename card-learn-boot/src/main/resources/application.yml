@@ -68,8 +68,18 @@ email:
   send-interval-seconds: 60
   activate-base-url: ${ACTIVATE_BASE_URL:http://localhost:5173/auth/activate}
 
+# Actuator 健康检查（仅暴露 health，供容器 healthcheck 使用）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
 # Knife4j配置 - 生产环境应设置为false
 knife4j:
-  enable: ${KNIFE4J_ENABLE:true}
+  enable: ${KNIFE4J_ENABLE:false}
   setting:
     language: zh-CN

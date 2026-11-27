@@ -96,4 +96,13 @@
         LIMIT 1
     </select>
 
+    <!-- 批量完成用户某卡片的所有待复习计划，避免只 LIMIT 1 导致并发重复 pending 滞留 -->
+    <update id="completePendingByUserAndCard">
+        UPDATE biz_review_plan
+        SET status = '1',
+            actual_review_date = #{now},
+            sm2_quality = #{quality}
+        WHERE user_id = #{userId} AND card_id = #{cardId} AND status = '0'
+    </update>
+
 </mapper>

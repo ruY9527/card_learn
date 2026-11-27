@@ -6,7 +6,7 @@
           <div class="stat-card">
             <el-icon :size="40" color="#409eff"><Folder /></el-icon>
             <div class="stat-info">
-              <span class="stat-value">{{ stats.majorCount || '--' }}</span>
+              <span class="stat-value">{{ stats.majorCount ?? '--' }}</span>
               <span class="stat-label">专业总数</span>
             </div>
           </div>
@@ -17,7 +17,7 @@
           <div class="stat-card">
             <el-icon :size="40" color="#67c23a"><Document /></el-icon>
             <div class="stat-info">
-              <span class="stat-value">{{ stats.subjectCount || '--' }}</span>
+              <span class="stat-value">{{ stats.subjectCount ?? '--' }}</span>
               <span class="stat-label">科目总数</span>
             </div>
           </div>
@@ -28,7 +28,7 @@
           <div class="stat-card">
             <el-icon :size="40" color="#e6a23c"><Tickets /></el-icon>
             <div class="stat-info">
-              <span class="stat-value">{{ stats.cardCount || '--' }}</span>
+              <span class="stat-value">{{ stats.cardCount ?? '--' }}</span>
               <span class="stat-label">卡片总数</span>
             </div>
           </div>
@@ -39,7 +39,7 @@
           <div class="stat-card">
             <el-icon :size="40" color="#f56c6c"><PriceTag /></el-icon>
             <div class="stat-info">
-              <span class="stat-value">{{ stats.tagCount || '--' }}</span>
+              <span class="stat-value">{{ stats.tagCount ?? '--' }}</span>
               <span class="stat-label">标签总数</span>
             </div>
           </div>

@@ -151,6 +151,7 @@ const fetchData = async () => {
   try {
     const res = await getStudiedCards({
       userId: selectedUserId.value,
+      keyword: searchKeyword.value || undefined,
       pageNum: pageNum.value,
       pageSize: pageSize.value
     })

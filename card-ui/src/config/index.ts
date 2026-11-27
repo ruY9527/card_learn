@@ -8,12 +8,14 @@ type Config = {
   production: EnvConfig
 }
 
+// 所有后端接口统一走 /api 前缀，与前端 SPA 路由（/admin/*、/auth/activate）彻底隔离。
+// Vite/Nginx 代理时剥离该前缀再转发到后端，后端 Controller 路径保持不变。
 const config: Config = {
   development: {
-    baseURL: ''
+    baseURL: '/api'
   },
   production: {
-    baseURL: ''
+    baseURL: '/api'
   }
 }
 

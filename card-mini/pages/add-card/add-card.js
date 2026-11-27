@@ -158,7 +158,8 @@ Page({
         confirmText: '去登录',
         success: (res) => {
           if (res.confirm) {
-            wx.navigateTo({
+            // profile 是 tabBar 页面，必须用 switchTab；navigateTo 会静默失败
+            wx.switchTab({
               url: '/pages/profile/profile'
             })
           }

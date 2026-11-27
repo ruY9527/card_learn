@@ -68,9 +68,10 @@ Page({
       const newCards = result.data.records || []
       const total = result.data.total || 0
 
-      // 格式化时间显示
+      // 格式化时间显示 + 预处理正面内容预览（WXML 不支持 .substring() 调用）
       const formattedCards = newCards.map(card => ({
         ...card,
+        frontContentPreview: this.formatContent(card.frontContent, 100),
         formattedTime: this.formatTime(card.updateTime),
         fullTime: this.formatFullTime(card.updateTime)
       }))
@@ -131,18 +132,18 @@ Page({
     }
   },
 
-  // 格式化卡片内容（截取前50字）
-  formatContent(content) {
+  // 预处理卡片正面内容预览（默认截取前 100 字，WXML 里不能调用 substring）
+  formatContent(content, maxLength = 100) {
     if (!content) return ''
-    return content.length > 50 ? content.substring(0, 50) + '...' : content
+    return content.length > maxLength ? content.substring(0, maxLength) + '...' : content
   },
 
   // 格式化时间显示
   formatTime(timeStr) {
     if (!timeStr) return ''
-    
-    // 解析时间字符串
-    const date = new Date(timeStr)
+
+    // iOS 微信不支持 "yyyy-MM-dd HH:mm:ss" 中的 '-'，替换为 '/' 才能正确解析
+    const date = new Date(String(timeStr).replace(/-/g, '/'))
     if (isNaN(date.getTime())) return ''
     
     const now = new Date()
@@ -172,8 +173,9 @@ Page({
   // 格式化完整时间
   formatFullTime(timeStr) {
     if (!timeStr) return ''
-    
-    const date = new Date(timeStr)
+
+    // iOS 微信兼容：把 "-" 替换成 "/"
+    const date = new Date(String(timeStr).replace(/-/g, '/'))
     if (isNaN(date.getTime())) return ''
     
     const year = date.getFullYear()

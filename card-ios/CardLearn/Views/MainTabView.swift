@@ -53,21 +53,45 @@ struct MainTabView: View {
     }
 }
 
-/// 通知点击后的卡片导航中间层
+/// 通知点击后的卡片导航中间层：真实拉取卡片并进入详情
 struct NotificationCardNavigationView: View {
     let cardId: Int
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
+
+    @State private var card: Card?
     @State private var isLoading = true
+    @State private var errorMessage: String?
+
+    private let apiService = CardApiService.shared
 
     var body: some View {
         NavigationStack {
             Group {
                 if isLoading {
                     ProgressView("加载卡片...")
+                } else if let card = card {
+                    CardDetailView(
+                        cardList: [card],
+                        currentIndex: 0,
+                        subjectId: card.subjectId,
+                        subjectName: card.subjectName ?? "复习卡片"
+                    )
                 } else {
-                    Text("卡片ID: \(cardId)")
-                        .foregroundColor(AppColor.textSecondary)
+                    VStack(spacing: 16) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.system(size: 40))
+                            .foregroundColor(.secondary)
+                        Text(errorMessage ?? "卡片加载失败")
+                            .font(.system(size: 14))
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal)
+                        Button("重试") {
+                            Task { await loadCard() }
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
                 }
             }
             .navigationTitle("复习卡片")
@@ -79,9 +103,26 @@ struct NotificationCardNavigationView: View {
             }
         }
         .task {
-            // 模拟加载，实际需要根据cardId获取卡片数据
-            try? await Task.sleep(nanoseconds: 500_000_000)
-            isLoading = false
+            await loadCard()
+        }
+    }
+
+    private func loadCard() async {
+        isLoading = true
+        errorMessage = nil
+        // 游客不传 userId=0：未登录时按 nil 处理，避免被当作真实用户查询
+        let appUserId = appState.userInfo?.userId
+        do {
+            let fetched = try await apiService.getCardById(cardId: cardId, appUserId: appUserId)
+            await MainActor.run {
+                self.card = fetched
+                self.isLoading = false
+            }
+        } catch {
+            await MainActor.run {
+                self.errorMessage = error.localizedDescription
+                self.isLoading = false
+            }
         }
     }
 }

@@ -23,7 +23,7 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="fetchData">查询</el-button>
+          <el-button type="primary" @click="() => { queryParams.pageNum = 1; fetchData() }">查询</el-button>
         </el-form-item>
       </el-form>
       <el-table :data="tableData" border stripe v-loading="loading">
@@ -271,7 +271,7 @@ const handleEdit = (row: SysUser) => {
 }
 
 const handleDelete = async (row: SysUser) => {
-  await ElMessageBox.confirm('确定删除该用户？', '提示', { type: 'warning' })
+  if (!(await ElMessageBox.confirm('确定删除该用户？', '提示', { type: 'warning' }).catch(() => false))) return
   try {
     await request.delete(`/system/user/${row.userId}`)
     ElMessage.success('删除成功')
@@ -303,6 +303,13 @@ const handleCommand = async (command: string, row: SysUser) => {
     selectedRoles.value = []
     roleDialogVisible.value = true
     fetchRoleList()
+    // 回显该用户已分配的角色
+    try {
+      const detail = await request.get<any, { data: { roles?: { roleId: number }[] } }>(`/system/user/detail/${row.userId}`)
+      selectedRoles.value = (detail.data?.roles || []).map(r => r.roleId)
+    } catch (error) {
+      console.error('加载用户角色失败:', error)
+    }
   } else if (command === 'viewReminder') {
     reminderLoading.value = true
     reminderDialogVisible.value = true

@@ -39,16 +39,16 @@
     <!-- 连击排行榜：按当前连续天数排名 -->
     <select id="selectStreakRank" resultType="com.card.learn.vo.RankVO">
         SELECT
-            ROW_NUMBER() OVER (ORDER BY ls.current_streak DESC) AS `rank`,
+            ROW_NUMBER() OVER (ORDER BY COALESCE(ls.current_streak, 0) DESC) AS `rank`,
             ul.user_id          AS userId,
             su.nickname         AS nickname,
             su.avatar           AS avatar,
             ul.level            AS level,
-            ls.current_streak   AS currentStreak
+            COALESCE(ls.current_streak, 0) AS currentStreak
         FROM biz_user_level ul
         LEFT JOIN sys_user su ON ul.user_id = su.user_id
         LEFT JOIN biz_learning_streak ls ON ul.user_id = ls.user_id
-        ORDER BY ls.current_streak DESC
+        ORDER BY currentStreak DESC
         LIMIT #{offset}, #{limit}
     </select>
 
@@ -57,13 +57,16 @@
         SELECT COUNT(*) FROM biz_user_level
     </select>
 
-    <!-- 周排行榜总数 -->
+    <!-- 周排行榜总数（范围与 selectWeekRank 一致） -->
     <select id="countWeekRank" resultType="int">
-        SELECT COUNT(DISTINCT user_id) FROM biz_user_daily_count
-        WHERE count_date <![CDATA[ >= ]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+        SELECT COUNT(DISTINCT ul.user_id)
+        FROM biz_user_level ul
+        LEFT JOIN biz_user_daily_count uc
+            ON ul.user_id = uc.user_id
+            AND uc.count_date <![CDATA[ >= ]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
     </select>
 
-    <!-- 连击排行榜总数 -->
+    <!-- 连击排行榜总数（范围与 selectStreakRank 一致） -->
     <select id="countStreakRank" resultType="int">
         SELECT COUNT(*) FROM biz_learning_streak
         WHERE current_streak > 0
@@ -93,11 +96,12 @@
                                      WHERE user_id = #{userId}
                                      AND count_date <![CDATA[ >= ]]> DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY))
             ) tmp) AS weekRank,
-            -- 连续天数
-            (SELECT current_streak FROM biz_learning_streak WHERE user_id = #{userId}) AS currentStreak,
-            -- 连击排名
+            -- 连续天数（无记录按0，避免NULL导致新用户排第1）
+            COALESCE((SELECT current_streak FROM biz_learning_streak WHERE user_id = #{userId}), 0) AS currentStreak,
+            -- 连击排名（范围与 countStreakRank 一致：current_streak > 0，NULL按0处理）
             (SELECT COUNT(*) + 1 FROM biz_learning_streak
-             WHERE current_streak > (SELECT COALESCE(current_streak, 0) FROM biz_learning_streak WHERE user_id = #{userId})) AS streakRank
+             WHERE current_streak > 0
+             AND current_streak > COALESCE((SELECT current_streak FROM biz_learning_streak WHERE user_id = #{userId}), 0)) AS streakRank
         FROM biz_user_level ul
         LEFT JOIN sys_user su ON ul.user_id = su.user_id
         WHERE ul.user_id = #{userId}

@@ -1,13 +1,14 @@
 import { router } from '@kit.ArkUI'
-import { MyCard } from '../models/Models'
+import { ReviewPlanItem } from '../models/Models'
 import { LearningApiService } from '../services/ApiService'
+import { appState } from '../common/AppState'
 
 @Entry
 @Component
 struct ReviewPage {
   @State todayCount: number = 0
   @State overdueCount: number = 0
-  @State reviewCards: MyCard[] = []
+  @State reviewCards: ReviewPlanItem[] = []
   @State isLoading: boolean = false
 
   aboutToAppear(): void {
@@ -16,11 +17,12 @@ struct ReviewPage {
 
   async loadReviewPlan(): Promise<void> {
     this.isLoading = true
-    const plan = await LearningApiService.getReviewPlan()
+    const userId = appState.userInfo ? appState.userInfo.userId : 0
+    const plan = await LearningApiService.getReviewPlan(userId)
     if (plan) {
       this.todayCount = plan.todayCount
       this.overdueCount = plan.overdueCount
-      if (plan.plans.length > 0) this.reviewCards = plan.plans[0].cards || []
+      this.reviewCards = plan.plans || []
     }
     this.isLoading = false
   }
@@ -47,21 +49,21 @@ struct ReviewPage {
       .width('100%').padding(16).backgroundColor(Color.White).borderRadius(12).margin({ left: 16, right: 16, top: 16 })
 
       List({ space: 8 }) {
-        ForEach(this.reviewCards, (card: MyCard) => {
+        ForEach(this.reviewCards, (item: ReviewPlanItem) => {
           ListItem() {
             Row() {
               Column() {
-                Text(card.question).fontSize(14).fontColor('#303133').maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+                Text(item.frontContent).fontSize(14).fontColor('#303133').maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
                 Row() {
-                  Text(card.subjectName).fontSize(12).fontColor('#909399')
-                  Text(`复习${card.reviewCount}次`).fontSize(12).fontColor('#909399').margin({ left: 12 })
+                  Text(item.subjectName).fontSize(12).fontColor('#909399')
+                  Text(`复习${item.studyCount}次`).fontSize(12).fontColor('#909399').margin({ left: 12 })
                 }.margin({ top: 4 })
               }.layoutWeight(1)
               Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')
             }
             .width('100%').padding(16).backgroundColor(Color.White).borderRadius(12)
           }
-          .onClick(() => { router.pushUrl({ url: 'pages/CardDetailPage', params: { cardId: card.cardId, isReview: true } }) })
+          .onClick(() => { router.pushUrl({ url: 'pages/CardDetailPage', params: { cardId: item.cardId, isReview: true } }) })
         })
       }
       .width('100%').layoutWeight(1).padding({ left: 16, right: 16, top: 16 }).scrollBar(BarState.Off)

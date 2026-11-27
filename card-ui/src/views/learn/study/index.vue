@@ -61,14 +61,14 @@
                 {{ currentCard.status === 2 ? '✓ 掌握' : currentCard.status === 1 ? '~ 模糊' : '✗ 未学' }}
               </div>
             </div>
-            <div class="card-content" v-html="currentCard.frontContent"></div>
+            <div class="card-content" v-html="renderSafeMarkdown(currentCard.frontContent)"></div>
             <div class="flip-hint">
               <span>点击卡片或按空格键查看答案</span>
             </div>
           </div>
           <div class="card-back">
             <div class="card-subject">答案</div>
-            <div class="card-content" v-html="currentCard.backContent"></div>
+            <div class="card-content" v-html="renderSafeMarkdown(currentCard.backContent)"></div>
             <div class="flip-hint">
               <span>选择你的掌握程度</span>
             </div>
@@ -128,6 +128,7 @@ import { useRoute } from 'vue-router'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { getSubjectList, getCardList, submitSimpleReview } from '@/api/learn'
 import { useUserStore } from '@/store/user'
+import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 
 const route = useRoute()
 const userStore = useUserStore()

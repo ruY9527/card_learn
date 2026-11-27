@@ -10,7 +10,8 @@ Component({
 
   methods: {
     switchTab(e) {
-      const index = e.currentTarget.dataset.index
+      // dataset 在部分基础库返回字符串，统一转数字后再比较/索引
+      const index = Number(e.currentTarget.dataset.index)
       const url = this.data.list[index].pagePath
 
       wx.switchTab({ url })

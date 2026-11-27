@@ -102,7 +102,8 @@ final class SM2Algorithm {
             } else if result.repetitions == 1 {
                 newInterval = 6
             } else {
-                newInterval = Int(Double(result.interval) * newEF)
+                // 与后端 SM-2 标准四舍五入保持一致（Math.round / .rounded 均为 nearest-away-from-zero）
+                newInterval = Int((Double(result.interval) * newEF).rounded())
             }
             newReps = result.repetitions + 1
         } else {

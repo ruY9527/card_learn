@@ -24,6 +24,7 @@ import com.card.learn.service.IBizUserProgressService;
 import com.card.learn.service.IBizStudyHistoryService;
 import com.card.learn.service.ISysUserService;
 import com.card.learn.service.ISysConfigService;
+import com.card.learn.service.ILearningService;
 import com.card.learn.util.JwtUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -82,6 +83,9 @@ public class MiniProgramController {
 
     @Autowired
     private ISysConfigService configService;
+
+    @Autowired
+    private ILearningService learningService;
 
     private static final String CAPTCHA_PREFIX = "captcha:";
 
@@ -281,12 +285,22 @@ public class MiniProgramController {
 
         final Long parsedUserId = parseUserId(queryDTO.getUserId());
 
-        CardQueryDTO cardQuery = new CardQueryDTO();
-        cardQuery.setSubjectId(queryDTO.getSubjectId());
-        cardQuery.setFrontContent(queryDTO.getFrontContent());
-        cardQuery.setPageNum(queryDTO.getPageNum());
-        cardQuery.setPageSize(queryDTO.getPageSize());
-        Page<BizCard> page = cardService.pageCards(cardQuery);
+        // 状态/日期筛选下推到 SQL，保证分页 total 与筛选结果一致
+        LocalDateTime startDateTime = null;
+        LocalDateTime endDateTime = null;
+        String startDateParam = queryDTO.getStartDate();
+        String endDateParam = queryDTO.getEndDate();
+        if (startDateParam != null && !startDateParam.isEmpty()) {
+            DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+            startDateTime = LocalDate.parse(startDateParam, dtf).atStartOfDay();
+            endDateTime = (endDateParam != null && !endDateParam.isEmpty())
+                    ? LocalDate.parse(endDateParam, dtf).plusDays(1).atStartOfDay()
+                    : startDateTime.plusDays(1);
+        }
+        Page<BizCard> page = cardService.selectMiniCards(
+                queryDTO.getSubjectId(), queryDTO.getFrontContent(), parsedUserId,
+                queryDTO.getStatus(), startDateTime, endDateTime,
+                queryDTO.getPageNum(), queryDTO.getPageSize());
 
         // 获取卡片标签关联
         List<Long> cardIds = page.getRecords().stream()
@@ -368,50 +382,7 @@ public class MiniProgramController {
             });
         }
 
-        // 根据状态筛选
-        String status = queryDTO.getStatus();
-        if (status != null && !status.isEmpty() && !status.equals(AppConstants.STATUS_ALL)) {
-            cardDTOs = cardDTOs.stream().filter(dto -> {
-                Integer cardStatus = dto.getStatus();
-                switch (status) {
-                    case AppConstants.STATUS_LEARNED:
-                        // 已学习：状态 >= 1（包括模糊和掌握）
-                        return cardStatus != null && cardStatus >= 1;
-                    case AppConstants.STATUS_MASTERED:
-                        // 已掌握：状态 == 2
-                        return cardStatus != null && cardStatus == 2;
-                    case AppConstants.STATUS_REVIEW:
-                        // 待复习：状态 == 1（模糊状态）
-                        return cardStatus != null && cardStatus == 1;
-                    case AppConstants.STATUS_UNLEARNED:
-                        // 未学习：状态 == 0 或 null
-                        return cardStatus == null || cardStatus == 0;
-                    default:
-                        return true;
-                }
-            }).collect(Collectors.toList());
-        }
-
-        // 按日期筛选（今日学习/今日掌握），使用半开区间 [start, end)
-        String startDate = queryDTO.getStartDate();
-        String endDate = queryDTO.getEndDate();
-        if (startDate != null && !startDate.isEmpty()) {
-            DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-            LocalDateTime startDateTime = LocalDate.parse(startDate, dtf).atStartOfDay();
-            LocalDateTime endDateTime;
-            if (endDate != null && !endDate.isEmpty()) {
-                endDateTime = LocalDate.parse(endDate, dtf).plusDays(1).atStartOfDay();
-            } else {
-                endDateTime = startDateTime.plusDays(1);
-            }
-            final LocalDateTime finalStart = startDateTime;
-            final LocalDateTime finalEnd = endDateTime;
-            cardDTOs = cardDTOs.stream().filter(dto -> {
-                LocalDateTime updateTime = dto.getUpdateTime();
-                return updateTime != null && !updateTime.isBefore(finalStart) && updateTime.isBefore(finalEnd);
-            }).collect(Collectors.toList());
-        }
-
+        // 状态/日期筛选已下推 SQL，此处只做 DTO 组装；total 使用 SQL 分页总数
         PageResultVO<MiniCardDTO> result = new PageResultVO<>(cardDTOs, page.getTotal(), page.getCurrent(), page.getSize());
         return Result.success(result);
     }
@@ -474,6 +445,19 @@ public class MiniProgramController {
     @PostMapping("/progress")
     @ApiOperation("更新学习进度")
     public Result<Void> updateProgress(@RequestBody MiniProgressDTO dto) {
+        // 已登录用户统一走 SM-2 核心路径：间隔计算、复习计划、连击、薄弱点、经验/成就全链路
+        // 与 submitSimpleReview 保持一致，不再硬编码 +3/+7 天绕过 SM-2 和激励系统
+        if (dto.getUserId() != null) {
+            SimpleReviewDTO reviewDTO = new SimpleReviewDTO();
+            reviewDTO.setUserId(dto.getUserId());
+            reviewDTO.setCardId(dto.getCardId());
+            reviewDTO.setStatus(dto.getStatus());
+            reviewDTO.setSource(dto.getSource());
+            learningService.submitSimpleReview(reviewDTO);
+            return Result.success();
+        }
+
+        // 游客（未登录）保留原有简化逻辑
         BizUserProgress progress = new BizUserProgress();
         progress.setCardId(dto.getCardId());
         progress.setUserId(dto.getUserId());
@@ -658,9 +642,27 @@ public class MiniProgramController {
 
         final Long parsedUserId = parseUserId(queryDTO.getUserId());
 
+        // 按卡片内容关键词过滤：先查出匹配的卡片 ID，下推到学习记录查询，避免内存分页 total 错乱
+        List<Long> keywordCardIds = null;
+        if (queryDTO.getKeyword() != null && !queryDTO.getKeyword().trim().isEmpty()) {
+            keywordCardIds = cardService.lambdaQuery()
+                    .like(BizCard::getFrontContent, queryDTO.getKeyword().trim())
+                    .select(BizCard::getCardId)
+                    .list().stream()
+                    .map(BizCard::getCardId)
+                    .collect(Collectors.toList());
+            if (keywordCardIds.isEmpty()) {
+                Page<StudiedCardVO> empty = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
+                empty.setRecords(Collections.emptyList());
+                empty.setTotal(0);
+                return Result.success(empty);
+            }
+        }
+
         // 按（用户+卡片）分组，区分不同用户的学习记录
         Page<BizStudyHistory> page = studyHistoryService.lambdaQuery()
                 .eq(parsedUserId != null, BizStudyHistory::getUserId, parsedUserId)
+                .in(keywordCardIds != null, BizStudyHistory::getCardId, keywordCardIds)
                 .select(BizStudyHistory::getUserId, BizStudyHistory::getCardId)
                 .groupBy(BizStudyHistory::getUserId, BizStudyHistory::getCardId)
                 .orderByDesc(BizStudyHistory::getCardId)

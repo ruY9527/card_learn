@@ -37,11 +37,12 @@ Page({
     const pageNum = refresh ? 1 : this.data.pageNum
     this.setData({ loading: true })
 
-    getCardComments(this.data.cardId, pageNum, this.data.pageSize).then(res => {
+    getCardComments(this.data.cardId, pageNum, this.data.pageSize, this.data.userId).then(res => {
       const pageData = res.data || {}
+      // likeStatus 三态：0=未点赞, 1=喜欢, 2=不喜欢（后端 CommentVO 定义）
       const newComments = (pageData.records || []).map(c => ({
         ...c,
-        likeStatus: c.likeStatus || false
+        likeStatus: c.likeStatus || 0
       }))
 
       this.setData({
@@ -70,7 +71,7 @@ Page({
     wx.stopPullDownRefresh()
   },
 
-  // 点赞/取消点赞评论
+  // 点赞/取消点赞评论（三态 0/1/2）
   toggleLike(e) {
     if (!this.data.userId) {
       wx.showToast({ title: '请先登录', icon: 'none' })
@@ -79,15 +80,21 @@ Page({
 
     const commentId = e.currentTarget.dataset.id
     const index = e.currentTarget.dataset.index
+    const current = this.data.comments[index]
+    const prevStatus = current.likeStatus || 0
 
-    toggleCommentLike(commentId, this.data.userId).then(res => {
-      const liked = res.data
-      const key = `comments[${index}].likeStatus`
-      const countKey = `comments[${index}].likeCount`
-      const current = this.data.comments[index]
+    // 红心按钮表达"喜欢"：任意非"喜欢"态点击都切到 1，已是 1 则后端自动取消返回 0
+    const likeType = 1
+
+    toggleCommentLike(commentId, this.data.userId, likeType).then(res => {
+      const newStatus = res.data == null ? 0 : res.data
+      // likeCount 只在"喜欢"态之间变化， dislikeCount 只在"不喜欢"态之间变化
+      const likeDelta = (newStatus === 1 ? 1 : 0) - (prevStatus === 1 ? 1 : 0)
+      const dislikeDelta = (newStatus === 2 ? 1 : 0) - (prevStatus === 2 ? 1 : 0)
       this.setData({
-        [key]: liked,
-        [countKey]: liked ? (current.likeCount || 0) + 1 : Math.max(0, (current.likeCount || 0) - 1)
+        [`comments[${index}].likeStatus`]: newStatus,
+        [`comments[${index}].likeCount`]: Math.max(0, (current.likeCount || 0) + likeDelta),
+        [`comments[${index}].dislikeCount`]: Math.max(0, (current.dislikeCount || 0) + dislikeDelta)
       })
     }).catch(err => {
       wx.showToast({ title: '操作失败', icon: 'none' })
@@ -144,7 +151,7 @@ Page({
     })
   },
 
-  // 点赞/取消点赞回复
+  // 点赞/取消点赞回复（三态 0/1/2）
   toggleReplyLike(e) {
     if (!this.data.userId) {
       wx.showToast({ title: '请先登录', icon: 'none' })
@@ -154,13 +161,18 @@ Page({
     const replyId = e.currentTarget.dataset.replyId
     const commentIndex = e.currentTarget.dataset.commentIndex
     const replyIndex = e.currentTarget.dataset.replyIndex
+    const reply = this.data.comments[commentIndex].replies[replyIndex]
+    const prevStatus = reply.likeStatus || 0
+    const likeType = 1
 
-    toggleReplyLike(replyId, this.data.userId).then(res => {
-      const liked = res.data
-      const reply = this.data.comments[commentIndex].replies[replyIndex]
+    toggleReplyLike(replyId, this.data.userId, likeType).then(res => {
+      const newStatus = res.data == null ? 0 : res.data
+      const likeDelta = (newStatus === 1 ? 1 : 0) - (prevStatus === 1 ? 1 : 0)
+      const dislikeDelta = (newStatus === 2 ? 1 : 0) - (prevStatus === 2 ? 1 : 0)
       this.setData({
-        [`comments[${commentIndex}].replies[${replyIndex}].likeStatus`]: liked,
-        [`comments[${commentIndex}].replies[${replyIndex}].likeCount`]: liked ? (reply.likeCount || 0) + 1 : Math.max(0, (reply.likeCount || 0) - 1)
+        [`comments[${commentIndex}].replies[${replyIndex}].likeStatus`]: newStatus,
+        [`comments[${commentIndex}].replies[${replyIndex}].likeCount`]: Math.max(0, (reply.likeCount || 0) + likeDelta),
+        [`comments[${commentIndex}].replies[${replyIndex}].dislikeCount`]: Math.max(0, (reply.dislikeCount || 0) + dislikeDelta)
       })
     }).catch(err => {
       wx.showToast({ title: '操作失败', icon: 'none' })

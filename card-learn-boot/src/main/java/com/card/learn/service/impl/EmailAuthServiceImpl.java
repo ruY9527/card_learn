@@ -20,8 +20,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -37,6 +37,11 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
     private static final String EMAIL_ACTIVATE_PREFIX = "email:activate:";
     private static final String EMAIL_SEND_LAST_PREFIX = "email:send:last:";
     private static final String EMAIL_SEND_COUNT_PREFIX = "email:send:count:";
+    private static final String EMAIL_FAIL_PREFIX = "email:fail:";
+    private static final String USER_DELETED_PREFIX = "user:deleted:";
+    private static final int EMAIL_CODE_MAX_FAIL = 5;
+    private static final long EMAIL_FAIL_TTL_MINUTES = 10;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @Autowired
     private ISysUserService userService;
@@ -141,10 +146,12 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
         }
         String[] parts = cached.split(":");
         if (!parts[0].equals(dto.getEmail()) || !parts[1].equals(dto.getCode())) {
+            recordCodeFailure(redisKey, dto.getCodeKey());
             throw new RuntimeException(AppMessages.CAPTCHA_WRONG);
         }
-        // 验证成功后删除验证码
+        // 验证成功后删除验证码及失败计数
         redisTemplate.delete(redisKey);
+        redisTemplate.delete(EMAIL_FAIL_PREFIX + dto.getCodeKey());
 
         // 读取配置：是否需要邮箱激活
         String activationRequired = configService.getConfigValue("email_activation_required");
@@ -154,13 +161,22 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
         SysUser deletedUser = userService.getByEmailIncludeDeleted(dto.getEmail());
         SysUser user;
         if (deletedUser != null) {
-            // 重新激活已注销账号
+            // 重新激活已注销账号：@TableLogic 下 updateById 会静默更新 0 行，
+            // 必须走自定义 SQL 绕过逻辑删除条件才能真正恢复 del_flag='2' 的记录
             user = deletedUser;
-            user.setPassword(passwordEncoder.encode(dto.getPassword()));
-            user.setNickname(user.getUsername());
-            user.setStatus(needActivation ? "1" : "0");
+            String encodedPassword = passwordEncoder.encode(dto.getPassword());
+            String nickname = user.getUsername();
+            String status = needActivation ? "1" : "0";
+            boolean restored = userService.restoreDeletedUser(user.getUserId(), encodedPassword, nickname, status);
+            if (!restored) {
+                throw new RuntimeException(AppMessages.SYSTEM_ERROR);
+            }
+            user.setPassword(encodedPassword);
+            user.setNickname(nickname);
+            user.setStatus(status);
             user.setDelFlag("0");
-            userService.updateById(user);
+            // 清理注销标记，避免 JwtAuthenticationFilter 仍按已注销拒绝登录
+            redisTemplate.delete(USER_DELETED_PREFIX + user.getUsername());
             log.info("重新激活已注销账号: userId={}, email={}", user.getUserId(), dto.getEmail());
         } else {
             // 生成用户名
@@ -294,24 +310,41 @@ public class EmailAuthServiceImpl implements IEmailAuthService {
         }
         String[] parts = cached.split(":");
         if (!parts[0].equals(dto.getEmail()) || !parts[1].equals(dto.getCode())) {
+            recordCodeFailure(redisKey, dto.getCodeKey());
             throw new RuntimeException(AppMessages.CAPTCHA_WRONG);
         }
-        // 验证成功后删除验证码
+        // 验证成功后删除验证码及失败计数
         redisTemplate.delete(redisKey);
+        redisTemplate.delete(EMAIL_FAIL_PREFIX + dto.getCodeKey());
 
         // 更新密码
         user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
         userService.updateById(user);
+        // 改密后吊销该用户所有历史 token
+        jwtUtil.invalidateUserTokens(user.getUsername());
 
         log.info("密码重置成功: email={}", dto.getEmail());
     }
 
     /**
-     * 生成6位随机验证码
+     * 记录邮箱验证码校验失败次数，达到阈值后作废验证码
+     */
+    private void recordCodeFailure(String verifyRedisKey, String codeKey) {
+        String failKey = EMAIL_FAIL_PREFIX + codeKey;
+        Object counter = redisTemplate.opsForValue().get(failKey);
+        long fails = counter == null ? 1L : Long.parseLong(counter.toString()) + 1;
+        redisTemplate.opsForValue().set(failKey, String.valueOf(fails), EMAIL_FAIL_TTL_MINUTES, TimeUnit.MINUTES);
+        if (fails >= EMAIL_CODE_MAX_FAIL) {
+            redisTemplate.delete(verifyRedisKey);
+            redisTemplate.delete(failKey);
+        }
+    }
+
+    /**
+     * 生成6位随机验证码（SecureRandom，防止被预测）
      */
     private String generateVerifyCode() {
-        Random random = new Random();
-        int code = 100000 + random.nextInt(900000);
+        int code = 100000 + SECURE_RANDOM.nextInt(900000);
         return String.valueOf(code);
     }
 

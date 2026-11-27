@@ -30,9 +30,13 @@ Page({
   },
 
   onShow() {
+    // 同步自定义 tabBar 选中态（数字类型）
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 0 })
+    }
     // 只更新冲刺配置，不重新加载专业数据
     this.fetchSprintConfig()
-    
+
     // 如果已初始化，恢复用户之前选择的专业
     if (this.data.initialized) {
       this.restoreSelectedMajor()

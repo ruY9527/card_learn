@@ -2,7 +2,7 @@ import SwiftUI
 
 struct CommentSheetView: View {
     let cardId: Int
-    let userId: Int
+    let userId: Int?
 
     @State private var comments: [Comment] = []
     @State private var stats: CommentStats?
@@ -376,6 +376,12 @@ struct CommentSheetView: View {
     private func submit() {
         let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        // 写操作需要登录态：游客不传 userId=0，直接提示
+        guard let userId = userId else {
+            errorMessage = "请先登录后再发表评论"
+            showError = true
+            return
+        }
 
         isSubmitting = true
 
@@ -415,6 +421,12 @@ struct CommentSheetView: View {
     private func submitReply(to comment: Comment) {
         let trimmed = replyContent.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        // 写操作需要登录态：游客不传 userId=0
+        guard let userId = userId else {
+            errorMessage = "请先登录后再回复"
+            showError = true
+            return
+        }
 
         isSubmittingReply = true
 
@@ -450,7 +462,7 @@ struct CommentSheetView: View {
 
 struct CommentRowView: View {
     let comment: Comment
-    let userId: Int
+    let userId: Int?
     let onReply: () -> Void
     let onLikeUpdated: (Int, Int, Int) -> Void  // (likeCount, dislikeCount, likeStatus)
 
@@ -649,6 +661,8 @@ struct CommentRowView: View {
 
     private func toggleLike(type: Int) {
         guard !isToggling else { return }
+        // 点赞需要登录态：游客不传 userId=0
+        guard let userId = userId else { return }
         isToggling = true
 
         Task {
@@ -712,7 +726,7 @@ struct CommentRowView: View {
 
 struct ReplyRowView: View {
     let reply: Reply
-    let userId: Int
+    let userId: Int?
     let onLikeUpdated: (Int, Int, Int) -> Void  // (likeCount, dislikeCount, likeStatus)
 
     @State private var likeStatus: Int = 0  // 0=none, 1=like, 2=dislike
@@ -798,6 +812,8 @@ struct ReplyRowView: View {
 
     private func toggleLike(type: Int) {
         guard !isToggling else { return }
+        // 点赞需要登录态：游客不传 userId=0
+        guard let userId = userId else { return }
         isToggling = true
 
         Task {

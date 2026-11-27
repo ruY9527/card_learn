@@ -21,7 +21,7 @@
         </div>
 
         <el-form ref="formRef" :model="form" :rules="rules" @submit.prevent="handleReset">
-          <div class="input-group">
+          <el-form-item prop="email" class="input-group">
             <label class="input-label">邮箱</label>
             <el-input
               v-model="form.email"
@@ -29,8 +29,8 @@
               size="large"
               :prefix-icon="Message"
             />
-          </div>
-          <div class="input-group">
+          </el-form-item>
+          <el-form-item prop="code" class="input-group">
             <label class="input-label">邮箱验证码</label>
             <div class="captcha-row">
               <el-input
@@ -48,8 +48,8 @@
                 {{ countdown > 0 ? `${countdown}s` : '获取验证码' }}
               </el-button>
             </div>
-          </div>
-          <div class="input-group">
+          </el-form-item>
+          <el-form-item prop="newPassword" class="input-group">
             <label class="input-label">新密码</label>
             <el-input
               v-model="form.newPassword"
@@ -59,8 +59,8 @@
               show-password
               :prefix-icon="Lock"
             />
-          </div>
-          <div class="input-group">
+          </el-form-item>
+          <el-form-item prop="confirmPassword" class="input-group">
             <label class="input-label">确认新密码</label>
             <el-input
               v-model="form.confirmPassword"
@@ -71,7 +71,7 @@
               :prefix-icon="Lock"
               @keyup.enter="handleReset"
             />
-          </div>
+          </el-form-item>
           <el-button
             type="primary"
             size="large"
@@ -94,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Lock, Key, Message } from '@element-plus/icons-vue'
@@ -107,6 +107,12 @@ const formRef = ref<FormInstance>()
 const loading = ref(false)
 const countdown = ref(0)
 let countdownTimer: ReturnType<typeof setInterval> | null = null
+onUnmounted(() => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
+})
 
 const form = reactive({
   email: '',

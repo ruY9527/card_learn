@@ -95,4 +95,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return userMapper.selectByEmailIncludeDeleted(email);
     }
 
+    @Override
+    public boolean restoreDeletedUser(Long userId, String password, String nickname, String status) {
+        return userMapper.restoreDeletedUser(userId, password, nickname, status) > 0;
+    }
+
 }

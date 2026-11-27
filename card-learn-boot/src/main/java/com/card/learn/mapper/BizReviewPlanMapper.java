@@ -12,6 +12,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -47,4 +48,10 @@ public interface BizReviewPlanMapper extends BaseMapper<BizReviewPlan> {
     BizReviewPlan selectPendingByUserAndCard(@Param("userId") Long userId, @Param("cardId") Long cardId);
 
     BizReviewPlan selectLatestPendingByUserAndCard(@Param("userId") Long userId, @Param("cardId") Long cardId);
+
+    /**
+     * 批量完成用户某卡片的所有待复习计划（解决并发重复 pending 滞留）
+     */
+    int completePendingByUserAndCard(@Param("userId") Long userId, @Param("cardId") Long cardId,
+                                     @Param("now") LocalDateTime now, @Param("quality") Integer quality);
 }

@@ -580,13 +580,15 @@ struct RankItem: Codable, Identifiable {
 }
 
 // 用户排名
+// 说明：后端 RankVO 未声明 weekRank/streakRank 字段，selectUserRank 的对应子查询列会被
+// MyBatis 丢弃，解码后为 nil。这两个字段用 var，便于客户端从周榜/连击榜列表按 userId 反推回填。
 struct RankPosition: Codable {
     let userId: Int
     let rank: Int?
     let totalExp: Int?
-    let weekRank: Int?
+    var weekRank: Int?
     let weekLearnCount: Int?
-    let streakRank: Int?
+    var streakRank: Int?
     let currentStreak: Int?
 }
 

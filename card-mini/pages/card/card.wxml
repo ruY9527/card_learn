@@ -224,10 +224,14 @@
           <textarea class="comment-input" placeholder="请输入您的评价或建议..." value="{{commentContent}}" bindinput="onCommentInput" maxlength="200"></textarea>
         </view>
 
-        <!-- 保存为笔记 -->
+        <!-- 保存为笔记：checkbox 必须包裹在 checkbox-group 内 -->
         <view class="note-section">
-          <checkbox class="note-checkbox" checked="{{saveAsNote}}" bindchange="toggleSaveAsNote" color="#409EFF" />
-          <text class="note-label" bindtap="toggleSaveAsNote">同时保存为笔记</text>
+          <checkbox-group bindchange="toggleSaveAsNote">
+            <label class="note-label">
+              <checkbox class="note-checkbox" checked="{{saveAsNote}}" color="#409EFF" />
+              <text>同时保存为笔记</text>
+            </label>
+          </checkbox-group>
         </view>
       </view>
 

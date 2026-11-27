@@ -1,0 +1,31 @@
+package com.card.learn.config;
+
+import com.card.learn.common.AppMessages;
+import com.card.learn.common.Result;
+import com.alibaba.fastjson2.JSON;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.stereotype.Component;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * 自定义认证入口：未登录或 Token 失效时返回 HTTP 401（而非默认的 403）
+ */
+@Component
+public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
+
+    @Override
+    public void commence(HttpServletRequest request, HttpServletResponse response,
+                         AuthenticationException authException) throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        Result<Void> body = Result.error(HttpServletResponse.SC_UNAUTHORIZED, AppMessages.PLEASE_LOGIN_FIRST);
+        response.getWriter().write(JSON.toJSONString(body));
+    }
+}

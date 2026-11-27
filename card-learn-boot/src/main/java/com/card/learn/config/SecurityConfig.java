@@ -3,7 +3,9 @@ package com.card.learn.config;
 import com.card.learn.filter.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -20,10 +22,14 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  */
 @Configuration
 @EnableWebSecurity
+@EnableGlobalMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
 
     @Autowired
     private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @Autowired
+    private JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -33,15 +39,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        // 允许所有来源
         config.addAllowedOriginPattern("*");
-        // 允许所有请求头
         config.addAllowedHeader("*");
-        // 允许所有请求方法
         config.addAllowedMethod("*");
-        // 允许携带Cookie
         config.setAllowCredentials(true);
-        // 预检请求缓存时间
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -52,15 +53,22 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            // 启用CORS
             .cors().configurationSource(corsConfigurationSource())
             .and()
-            // 关闭CSRF
             .csrf().disable()
-            // 关闭Session
             .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             .and()
             .authorizeRequests()
+            // 后台管理接口：强制管理员角色
+            .antMatchers(
+                "/system/**",
+                "/admin/**",
+                "/card/audit/**",
+                "/feedback/**",
+                "/learning/admin/**",
+                "/dashboard/stats",
+                "/dashboard/user-ranking"
+            ).hasAnyAuthority("ROLE_admin", "ROLE_system_admin")
             // 放行接口 - 认证相关
             .antMatchers(
                 "/auth/login",
@@ -80,7 +88,11 @@ public class SecurityConfig {
                 "/v2/api-docs/**",
                 "/v3/api-docs/**"
             ).permitAll()
-            // 放行接口 - 小程序公开API（无需登录验证）
+            // 放行接口 - 容器健康检查
+            .antMatchers("/actuator/health").permitAll()
+            // 放行接口 - 小程序公开查询API（游客可读）
+            // 注意：私有写接口（/miniprogram/note/**、/miniprogram/like/**、/miniprogram/feedback/**）
+            //       已移出白名单，统一走 anyRequest().authenticated()
             .antMatchers(
                 "/miniprogram/login",
                 "/miniprogram/majors",
@@ -93,26 +105,22 @@ public class SecurityConfig {
                 "/miniprogram/review",
                 "/miniprogram/recommend",
                 "/miniprogram/sprint-config",
-                "/miniprogram/study-history/**",
-                "/miniprogram/feedback/list",
-                "/miniprogram/feedback/*",
+                "/miniprogram/study-history/**"
+            ).permitAll()
+            // 小程序评论/回复只读接口（游客可读）；提交/删除/点赞等写接口需登录
+            .antMatchers(HttpMethod.GET,
                 "/miniprogram/comment/**",
-                "/miniprogram/reply/**",
-                "/miniprogram/like/**",
-                "/miniprogram/note/**"
+                "/miniprogram/reply/**"
             ).permitAll()
-            // 放行接口 - 学习服务API
-            .antMatchers(
-                "/learning/**",
-                "/incentive/**",
-                "/dashboard/**"
-            ).permitAll()
-            // 其他请求需要认证
+            // 小程序简易复习：小程序端未带token，临时保留公开（Phase4 客户端补 needAuth）
+            .antMatchers("/learning/review/simple").permitAll()
+            // 其他请求需要认证（含用户私有读写、学习/激励/看板接口）
             .anyRequest().authenticated()
             .and()
-            // 添加JWT认证过滤器
+            // 未认证/Token过期统一返回 401
+            .exceptionHandling().authenticationEntryPoint(jwtAuthenticationEntryPoint)
+            .and()
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-            // 禁用表单登录和HTTP Basic
             .formLogin().disable()
             .httpBasic().disable();
 

@@ -1,6 +1,7 @@
 package com.card.learn.service.impl;
 
 import com.alibaba.fastjson2.JSON;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.card.learn.common.AppMessages;
@@ -12,11 +13,13 @@ import com.card.learn.entity.BizCard;
 import com.card.learn.entity.BizCardDraft;
 import com.card.learn.entity.BizCardTag;
 import com.card.learn.entity.BizCardAuditLog;
+import com.card.learn.entity.BizTag;
 import com.card.learn.mapper.BizCardDraftMapper;
 import com.card.learn.mapper.BizCardMapper;
 import com.card.learn.service.IBizCardDraftService;
 import com.card.learn.service.IBizCardService;
 import com.card.learn.service.IBizCardTagService;
+import com.card.learn.service.IBizTagService;
 import com.card.learn.service.IBizCardAuditLogService;
 import com.card.learn.vo.CardAuditVO;
 import com.card.learn.vo.MyCardVO;
@@ -45,6 +48,9 @@ public class BizCardDraftServiceImpl extends ServiceImpl<BizCardDraftMapper, Biz
 
     @Autowired
     private IBizCardTagService cardTagService;
+
+    @Autowired
+    private IBizTagService tagService;
 
     @Autowired
     private IBizCardAuditLogService auditLogService;
@@ -86,14 +92,12 @@ public class BizCardDraftServiceImpl extends ServiceImpl<BizCardDraftMapper, Biz
                 if (draft != null && draft.getTagIds() != null) {
                     List<Long> tagIds = JSON.parseArray(draft.getTagIds(), Long.class);
                     if (!CollectionUtils.isEmpty(tagIds)) {
-                        List<String> tagNames = cardTagService.lambdaQuery()
-                                .in(BizCardTag::getTagId, tagIds)
+                        // 修复：应查询标签主表 biz_tag 获取真实标签名（原查 biz_card_tag 关联表只有 tagId）
+                        List<String> tagNames = tagService.lambdaQuery()
+                                .in(BizTag::getTagId, tagIds)
                                 .list()
                                 .stream()
-                                .map(ct -> {
-                                    // 需要获取标签名称，这里简化处理
-                                    return "标签" + ct.getTagId();
-                                })
+                                .map(BizTag::getTagName)
                                 .collect(Collectors.toList());
                         vo.setTags(tagNames);
                     }
@@ -141,25 +145,35 @@ public class BizCardDraftServiceImpl extends ServiceImpl<BizCardDraftMapper, Biz
                 }
             }
             
-            // 更新临时卡片状态
-            draft.setAuditStatus("1");
-            draft.setAuditUserId(dto.getAuditUserId());
-            draft.setAuditTime(LocalDateTime.now());
-            draft.setAuditRemark(dto.getAuditRemark());
-            draft.setUpdateTime(LocalDateTime.now());
-            updateById(draft);
+            // 条件更新：仅当仍为待审批时置为通过，防止并发重复审批重复建正式卡
+            LambdaUpdateWrapper<BizCardDraft> updateWrapper = new LambdaUpdateWrapper<>();
+            updateWrapper.eq(BizCardDraft::getDraftId, draft.getDraftId())
+                    .eq(BizCardDraft::getAuditStatus, "0")
+                    .set(BizCardDraft::getAuditStatus, "1")
+                    .set(BizCardDraft::getAuditUserId, dto.getAuditUserId())
+                    .set(BizCardDraft::getAuditTime, LocalDateTime.now())
+                    .set(BizCardDraft::getAuditRemark, dto.getAuditRemark())
+                    .set(BizCardDraft::getUpdateTime, LocalDateTime.now());
+            if (draftMapper.update(null, updateWrapper) == 0) {
+                throw new RuntimeException(AppMessages.CARD_ALREADY_AUDITED);
+            }
             
             // 记录审批日志
             auditLogService.saveAuditLog(draft.getDraftId(), cardId, "1", dto.getAuditUserId(), dto.getAuditRemark());
             
         } else if ("2".equals(dto.getAuditStatus())) {
-            // 审批拒绝 - 更新临时卡片状态（不迁移到正式表）
-            draft.setAuditStatus("2");
-            draft.setAuditUserId(dto.getAuditUserId());
-            draft.setAuditTime(LocalDateTime.now());
-            draft.setAuditRemark(dto.getAuditRemark());
-            draft.setUpdateTime(LocalDateTime.now());
-            updateById(draft);
+            // 审批拒绝 - 条件更新，仅待审批可改
+            LambdaUpdateWrapper<BizCardDraft> updateWrapper = new LambdaUpdateWrapper<>();
+            updateWrapper.eq(BizCardDraft::getDraftId, draft.getDraftId())
+                    .eq(BizCardDraft::getAuditStatus, "0")
+                    .set(BizCardDraft::getAuditStatus, "2")
+                    .set(BizCardDraft::getAuditUserId, dto.getAuditUserId())
+                    .set(BizCardDraft::getAuditTime, LocalDateTime.now())
+                    .set(BizCardDraft::getAuditRemark, dto.getAuditRemark())
+                    .set(BizCardDraft::getUpdateTime, LocalDateTime.now());
+            if (draftMapper.update(null, updateWrapper) == 0) {
+                throw new RuntimeException(AppMessages.CARD_ALREADY_AUDITED);
+            }
             
             // 记录审批日志
             auditLogService.saveAuditLog(draft.getDraftId(), null, "2", dto.getAuditUserId(), dto.getAuditRemark());
@@ -205,9 +219,9 @@ public class BizCardDraftServiceImpl extends ServiceImpl<BizCardDraftMapper, Biz
         draft.setDifficultyLevel(dto.getDifficultyLevel());
         draft.setUpdateTime(LocalDateTime.now());
         
-        // 更新标签
-        if (!CollectionUtils.isEmpty(dto.getTagIds())) {
-            draft.setTagIds(JSON.toJSONString(dto.getTagIds()));
+        // 更新标签：传 null 表示不改动，传空列表表示清空标签
+        if (dto.getTagIds() != null) {
+            draft.setTagIds(dto.getTagIds().isEmpty() ? null : JSON.toJSONString(dto.getTagIds()));
         }
         
         updateById(draft);

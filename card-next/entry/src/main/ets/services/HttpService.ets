@@ -1,6 +1,7 @@
 import http from '@ohos.net.http'
 import { preferences } from '@kit.ArkData'
 import { BuildProfile } from '@kit.BuildProfile'
+import { common } from '@kit.AbilityKit'
 
 // 环境配置
 // Debug 模式 (DevEco Studio 运行) → 本地后端
@@ -34,14 +35,57 @@ export class HttpResponse<T> {
 // HTTP 服务类
 export class HttpService {
   private static token: string = ''
+  // 由 EntryAbility.onCreate 注入的 UIAbilityContext；非 UI 类不再自行 getContext(this)
+  private static appContext: common.Context | null = null
+
+  // 在 UIAbility 生命周期中注入 context，供 preferences 等依赖 context 的 API 使用
+  static setContext(context: common.Context): void {
+    HttpService.appContext = context
+  }
+
+  private static async getStore(): Promise<preferences.Preferences | null> {
+    if (!HttpService.appContext) {
+      return null
+    }
+    return await preferences.getPreferences(HttpService.appContext, 'app_settings')
+  }
+
+  // 数值偏好读取（供 AppState 等非 UI 类使用，避免自行 getContext）
+  static async getPreferenceNumber(key: string, defaultValue: number): Promise<number> {
+    try {
+      const store = await HttpService.getStore()
+      if (!store) {
+        return defaultValue
+      }
+      const val = await store.get(key, defaultValue)
+      return val as number
+    } catch (e) {
+      console.error('Get preference failed:', key, e)
+      return defaultValue
+    }
+  }
+
+  // 数值偏好写入
+  static async setPreferenceNumber(key: string, value: number): Promise<void> {
+    try {
+      const store = await HttpService.getStore()
+      if (store) {
+        await store.put(key, value)
+        await store.flush()
+      }
+    } catch (e) {
+      console.error('Set preference failed:', key, e)
+    }
+  }
 
   static async setToken(token: string): Promise<void> {
     HttpService.token = token
     try {
-      const context = getContext(this)
-      const store = await preferences.getPreferences(context, 'app_settings')
-      await store.put('token', token)
-      await store.flush()
+      const store = await HttpService.getStore()
+      if (store) {
+        await store.put('token', token)
+        await store.flush()
+      }
     } catch (e) {
       console.error('Save token failed:', e)
     }
@@ -52,10 +96,11 @@ export class HttpService {
       return HttpService.token
     }
     try {
-      const context = getContext(this)
-      const store = await preferences.getPreferences(context, 'app_settings')
-      const val = await store.get('token', '')
-      HttpService.token = val as string
+      const store = await HttpService.getStore()
+      if (store) {
+        const val = await store.get('token', '')
+        HttpService.token = val as string
+      }
       return HttpService.token
     } catch (e) {
       console.error('Get token failed:', e)
@@ -66,22 +111,19 @@ export class HttpService {
   static async clearToken(): Promise<void> {
     HttpService.token = ''
     try {
-      const context = getContext(this)
-      const store = await preferences.getPreferences(context, 'app_settings')
-      await store.delete('token')
-      await store.flush()
+      const store = await HttpService.getStore()
+      if (store) {
+        await store.delete('token')
+        await store.flush()
+      }
     } catch (e) {
       console.error('Clear token failed:', e)
     }
   }
 
-  /**
-   * GET 请求
-   */
-  static async get<T>(path: string, params?: Record<string, string | number>): Promise<HttpResponse<T>> {
-    const url = EnvConfig.getApiUrl(path)
-    let fullUrl = url
-
+  // 将 Query 参数拼接到 URL（供 GET/POST/PUT/DELETE 共用）
+  static buildUrl(path: string, params?: Record<string, string | number>): string {
+    let fullUrl = EnvConfig.getApiUrl(path)
     if (params) {
       const queryParts: string[] = []
       const keys = Object.keys(params)
@@ -93,9 +135,18 @@ export class HttpService {
         }
       }
       if (queryParts.length > 0) {
-        fullUrl += '?' + queryParts.join('&')
+        fullUrl += (fullUrl.includes('?') ? '&' : '?') + queryParts.join('&')
       }
     }
+    return fullUrl
+  }
+
+  /**
+   * GET 请求
+   */
+  static async get<T>(path: string, params?: Record<string, string | number>): Promise<HttpResponse<T>> {
+    const url = EnvConfig.getApiUrl(path)
+    const fullUrl = HttpService.buildUrl(path, params)
 
     const httpRequest = http.createHttp()
     const token = await HttpService.getToken()
@@ -138,8 +189,8 @@ export class HttpService {
   /**
    * POST 请求
    */
-  static async post<T>(path: string, body?: object): Promise<HttpResponse<T>> {
-    const url = EnvConfig.getApiUrl(path)
+  static async post<T>(path: string, body?: object, params?: Record<string, string | number>): Promise<HttpResponse<T>> {
+    const url = HttpService.buildUrl(path, params)
     const httpRequest = http.createHttp()
     const token = await HttpService.getToken()
 
@@ -182,8 +233,8 @@ export class HttpService {
   /**
    * PUT 请求
    */
-  static async put<T>(path: string, body?: object): Promise<HttpResponse<T>> {
-    const url = EnvConfig.getApiUrl(path)
+  static async put<T>(path: string, body?: object, params?: Record<string, string | number>): Promise<HttpResponse<T>> {
+    const url = HttpService.buildUrl(path, params)
     const httpRequest = http.createHttp()
     const token = await HttpService.getToken()
 
@@ -226,8 +277,8 @@ export class HttpService {
   /**
    * DELETE 请求
    */
-  static async delete<T>(path: string): Promise<HttpResponse<T>> {
-    const url = EnvConfig.getApiUrl(path)
+  static async delete<T>(path: string, params?: Record<string, string | number>): Promise<HttpResponse<T>> {
+    const url = HttpService.buildUrl(path, params)
     const httpRequest = http.createHttp()
     const token = await HttpService.getToken()
 

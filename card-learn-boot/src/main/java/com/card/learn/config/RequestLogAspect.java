@@ -23,6 +23,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /**
  * 请求日志AOP切面
@@ -41,6 +42,11 @@ public class RequestLogAspect {
 
     /** 日志参数最大长度 */
     private static final int MAX_LOG_LENGTH = 2000;
+
+    /** 敏感字段脱敏正则：password/oldPassword/newPassword/token/code/captcha 等 JSON 字段值替换为 ****** */
+    private static final Pattern SENSITIVE_FIELD_PATTERN = Pattern.compile(
+            "\"(password|oldPassword|newPassword|token|code|captcha|verifyCode|accessToken|refreshToken)\"\\s*:\\s*\"[^\"]*\"",
+            Pattern.CASE_INSENSITIVE);
 
     /**
      * 定义切点：所有Controller层的方法
@@ -110,7 +116,7 @@ public class RequestLogAspect {
             argList.add(arg);
         }
 
-        String params = JSON.toJSONString(argList);
+        String params = sanitize(JSON.toJSONString(argList));
         String truncatedParams = StrUtil.sub(params, 0, MAX_LOG_LENGTH);
 
         // 打印请求日志
@@ -158,7 +164,7 @@ public class RequestLogAspect {
             requestLog.setErrorMsg(errorMsg);
 
             if (result != null && success) {
-                String responseStr = JSON.toJSONString(result);
+                String responseStr = sanitize(JSON.toJSONString(result));
                 String truncatedResponse = StrUtil.sub(responseStr, 0, MAX_LOG_LENGTH);
                 requestLog.setResponseResult(truncatedResponse);
                 
@@ -182,6 +188,16 @@ public class RequestLogAspect {
         }
 
         return result;
+    }
+
+    /**
+     * 对 JSON 字符串中的敏感字段值脱敏
+     */
+    private String sanitize(String json) {
+        if (json == null) {
+            return null;
+        }
+        return SENSITIVE_FIELD_PATTERN.matcher(json).replaceAll("\"$1\":\"******\"");
     }
 
     /**

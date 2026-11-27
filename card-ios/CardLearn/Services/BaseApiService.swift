@@ -36,6 +36,10 @@ class BaseApiService {
         let (data, _) = try await session.data(for: url)
         return try JSONDecoder().decode(T.self, from: data)
     }
+
+    // TODO(审计 4.2-可选): 全局 401 拦截尚未实现。
+    // 响应为 401 时应统一清除本地 token 并跳转登录页，避免每个业务页重复处理。
+    // 当前 retry() 未区分错误类型，会对 4xx 业务错误一并重试，后续一并优化。
 }
 
 enum APIError: Error, LocalizedError {

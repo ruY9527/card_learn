@@ -2,6 +2,7 @@ package com.card.learn.service.impl;
 
 import com.card.learn.common.AppConstants;
 import com.card.learn.common.AppMessages;
+import com.card.learn.entity.BizDailyStatsSnapshot;
 import com.card.learn.entity.BizLearningReport;
 import com.card.learn.entity.BizStudyHistory;
 import com.card.learn.entity.BizUserProgress;
@@ -53,7 +54,9 @@ public class ReportServiceImpl implements IReportService {
     @Autowired
     private BizCardMapper cardMapper;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    /** 注入 Spring 管理的 ObjectMapper（已注册 JavaTimeModule，可正确序列化 LocalDate/LocalDateTime） */
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Override
     public ReportDetailVO getCurrentReport(Long userId, String reportType) {
@@ -211,23 +214,39 @@ public class ReportServiceImpl implements IReportService {
     private MasteryTrendVO buildMasteryTrend(Long userId, LocalDate startDate, LocalDate endDate) {
         MasteryTrendVO trend = new MasteryTrendVO();
 
-        // 计算周期开始和结束的掌握率
-        int startRate = calculateMasteryRate(userId, startDate);
-        int endRate = calculateMasteryRate(userId, endDate);
+        // 优先使用每日统计快照：一次查询构建全部趋势，避免逐日循环查询（N+1），
+        // 且快照的 stats_date 不会被 progress.update_time 覆盖，历史数据稳定。
+        List<BizDailyStatsSnapshot> snapshots = dailyStatsMapper.selectByUserAndDateRange(userId, startDate, endDate);
+        Map<LocalDate, Integer> snapshotRateMap = new HashMap<>();
+        if (snapshots != null) {
+            for (BizDailyStatsSnapshot snap : snapshots) {
+                if (snap.getStatsDate() != null) {
+                    int rate = snap.getMasteryRate() != null
+                            ? snap.getMasteryRate().setScale(0, RoundingMode.HALF_UP).intValue()
+                            : 0;
+                    snapshotRateMap.put(snap.getStatsDate(), rate);
+                }
+            }
+        }
 
-        trend.setStartRate(startRate);
-        trend.setEndRate(endRate);
-        trend.setChangeRate(endRate - startRate);
-
-        // 构建每日趋势数据
+        // 构建每日趋势数据：有快照用快照，无快照回退到基于 learns 的即时计算
         List<TrendPointVO> trendData = new ArrayList<>();
         LocalDate current = startDate;
         while (!current.isAfter(endDate)) {
-            int rate = calculateMasteryRate(userId, current);
+            int rate = snapshotRateMap.containsKey(current)
+                    ? snapshotRateMap.get(current)
+                    : calculateMasteryRate(userId, current);
             trendData.add(new TrendPointVO(current.toString(), rate));
             current = current.plusDays(1);
         }
         trend.setTrendData(trendData);
+
+        // 起止掌握率直接取趋势首尾，保证与趋势数据一致
+        int startRate = trendData.isEmpty() ? 0 : trendData.get(0).getRate();
+        int endRate = trendData.isEmpty() ? 0 : trendData.get(trendData.size() - 1).getRate();
+        trend.setStartRate(startRate);
+        trend.setEndRate(endRate);
+        trend.setChangeRate(endRate - startRate);
 
         return trend;
     }
@@ -306,7 +325,7 @@ public class ReportServiceImpl implements IReportService {
                 .max(Map.Entry.comparingByValue())
                 .map(Map.Entry::getKey)
                 .orElse(8);
-        habits.setPeakHour(String.format("%02d:00-%02d:00", peakHour, peakHour + 2));
+        habits.setPeakHour(String.format("%02d:00-%02d:00", peakHour, (peakHour + 2) % 24));
 
         // 最活跃学习日
         DayOfWeek activeDay = dayCounts.entrySet().stream()

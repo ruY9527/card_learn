@@ -12,6 +12,8 @@ struct ProfileView: View {
     @State private var showIncentiveCenter: Bool = false
     @State private var showDeleteAlert: Bool = false
     @State private var deletePassword: String = ""
+    // 注销失败错误提示
+    @State private var deleteError: String?
 
     private let apiService = CardApiService.shared
 
@@ -219,6 +221,14 @@ struct ProfileView: View {
             } message: {
                 Text("请输入密码以确认注销，注销后账号将无法恢复")
             }
+            .alert("注销失败", isPresented: Binding(
+                get: { deleteError != nil },
+                set: { if !$0 { deleteError = nil } }
+            )) {
+                Button("知道了", role: .cancel) { deleteError = nil }
+            } message: {
+                Text(deleteError ?? "")
+            }
         }
         .onAppear {
             Task {
@@ -239,15 +249,21 @@ struct ProfileView: View {
         }
     }
 
+    @MainActor
     private func performDeleteAccount() async {
         guard !deletePassword.isEmpty else { return }
         do {
             let response = try await APIService.shared.deleteAccount(password: deletePassword, token: appState.token)
             if response.code == 200 {
+                // 注销成功：主线程退出登录
                 appState.logout()
+            } else {
+                // 业务失败（如密码错误）：展示后端返回的错误信息
+                deleteError = response.message ?? "注销失败，请稍后重试"
             }
         } catch {
-            // Error handled by APIError
+            // 网络/解析失败：展示错误提示，主线程更新 @State
+            deleteError = error.localizedDescription
         }
         deletePassword = ""
     }

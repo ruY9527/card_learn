@@ -71,6 +71,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/layout/index.vue'),
     redirect: '/admin/dashboard',
     children: []
+  },
+  // 404 兜底：放到最后，未匹配路由统一回落
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    redirect: '/'
   }
 ]
 
@@ -86,6 +92,17 @@ export function setMenuLoaded(value: boolean) {
   menuLoaded = value
 }
 
+// 安全解析本地角色，避免损坏的 localStorage 数据导致守卫崩溃
+function getLocalRoles(): string[] {
+  try {
+    const userInfoStr = localStorage.getItem('userInfo')
+    const info = userInfoStr ? JSON.parse(userInfoStr) : null
+    return info?.roles || []
+  } catch {
+    return []
+  }
+}
+
 // 路由守卫
 router.beforeEach(async (to, _from, next) => {
   document.title = `${to.meta.title || '首页'} - 考研知识点学习卡片系统`
@@ -94,9 +111,7 @@ router.beforeEach(async (to, _from, next) => {
   // 公开路由
   if (to.meta.public || to.path === '/') {
     if (token) {
-      const userInfoStr = localStorage.getItem('userInfo')
-      const roles: string[] = userInfoStr ? (JSON.parse(userInfoStr).roles || []) : []
-      const isAdmin = roles.includes('admin')
+      const isAdmin = getLocalRoles().includes('admin')
       // 已登录用户访问公开页，重定向到对应首页
       if (to.path === '/login' || to.path === '/' || to.path === '/forgot-password') {
         next(isAdmin ? '/admin/dashboard' : '/learn')
@@ -115,9 +130,13 @@ router.beforeEach(async (to, _from, next) => {
 
   // 已登录，访问登录页则重定向
   if (to.path === '/login') {
-    const userInfoStr = localStorage.getItem('userInfo')
-    const roles: string[] = userInfoStr ? (JSON.parse(userInfoStr).roles || []) : []
-    next(roles.includes('admin') ? '/admin/dashboard' : '/learn')
+    next(getLocalRoles().includes('admin') ? '/admin/dashboard' : '/learn')
+    return
+  }
+
+  // 管理后台角色守卫：非管理员访问 /admin/* 回落学习中心
+  if (to.path.startsWith('/admin') && !getLocalRoles().includes('admin')) {
+    next('/learn')
     return
   }
 
