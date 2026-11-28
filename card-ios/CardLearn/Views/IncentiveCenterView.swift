@@ -43,7 +43,7 @@ struct IncentiveCenterView: View {
                 .padding()
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColor.pageBackground)
         .navigationTitle("激励中心")
         .navigationBarTitleDisplayMode(.large)
         .navigationDestination(isPresented: $showAchievementView) {
@@ -61,6 +61,7 @@ struct IncentiveCenterView: View {
         .task {
             await loadData()
         }
+        .toolbar(.hidden, for: .tabBar)
     }
 
     // MARK: - 等级卡片

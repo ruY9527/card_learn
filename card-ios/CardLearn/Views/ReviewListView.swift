@@ -23,6 +23,7 @@ struct ReviewListView: View {
                     planList
                 }
             }
+            .background(AppColor.pageBackground)
             .navigationTitle("复习计划")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
@@ -49,20 +50,12 @@ struct ReviewListView: View {
     // MARK: - 空状态
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 50))
-                .foregroundColor(AppColor.success)
-            Text("暂无待复习卡片")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundColor(AppColor.textPrimary)
-            Text("今日卡片都已复习完毕，继续保持！")
-                .font(.system(size: 14))
-                .foregroundColor(AppColor.textSecondary)
-            Spacer()
-        }
-        .padding()
+        AppEmptyStateView(
+            icon: "checkmark.seal.fill",
+            iconColor: AppColor.success,
+            title: "暂无待复习卡片",
+            subtitle: "今日卡片都已复习完毕，继续保持！"
+        )
     }
 
     // MARK: - 计划列表
@@ -92,43 +85,68 @@ struct ReviewListView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 20)
+            .padding(.horizontal, AppSpacing.lg)
+            .padding(.bottom, AppSpacing.xl)
         }
     }
 
     // MARK: - 概览卡片
 
     private var overviewCard: some View {
-        HStack(spacing: 20) {
-            VStack(spacing: 4) {
-                Text("\(reviewPlans.count)")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundColor(AppColor.primary)
-                Text("待复习")
-                    .font(.system(size: 12))
-                    .foregroundColor(AppColor.textSecondary)
-            }
-            .frame(maxWidth: .infinity)
+        VStack(spacing: 14) {
+            HStack(spacing: 20) {
+                VStack(spacing: 4) {
+                    Text("\(reviewPlans.count)")
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(AppColor.primary)
+                    Text("待复习")
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColor.textSecondary)
+                }
+                .frame(maxWidth: .infinity)
 
-            Divider()
-                .frame(height: 40)
+                Divider()
+                    .frame(height: 40)
 
-            VStack(spacing: 4) {
-                Text(todayCount)
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundColor(AppColor.warning)
-                Text("今日")
-                    .font(.system(size: 12))
-                    .foregroundColor(AppColor.textSecondary)
+                VStack(spacing: 4) {
+                    Text(todayCount)
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(AppColor.warning)
+                    Text("今日")
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColor.textSecondary)
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
+
+            Button {
+                if let first = reviewPlans.first {
+                    selectedCard = first
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "clock.arrow.circlepath")
+                    Text("开始复习（共 \(reviewPlans.count) 张）")
+                }
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(
+                    LinearGradient(
+                        colors: [AppColor.primary, AppColor.primaryGradientEnd],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(reviewPlans.isEmpty)
         }
-        .padding(.vertical, 16)
-        .padding(.horizontal, 20)
-        .background(Color.white)
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+        .appCardStyle()
     }
 
     // MARK: - 日期分组
@@ -214,14 +232,14 @@ struct ReviewListView: View {
             VStack(spacing: 0) {
                 if isLoadingHistory {
                     Spacer()
-                    ProgressView("加载中...")
+                    LoadingSection()
                     Spacer()
                 } else if studyHistory.isEmpty {
-                    Spacer()
-                    Text("暂无学习记录")
-                        .font(.system(size: 15))
-                        .foregroundColor(AppColor.textSecondary)
-                    Spacer()
+                    AppEmptyStateView(
+                        icon: "clock.arrow.circlepath",
+                        title: "暂无学习记录",
+                        subtitle: "复习后这里会显示每次的学习情况"
+                    )
                 } else {
                     List {
                         ForEach(studyHistory) { record in
@@ -250,6 +268,7 @@ struct ReviewListView: View {
                     .listStyle(.plain)
                 }
             }
+            .background(AppColor.pageBackground)
             .navigationTitle("学习记录")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -277,50 +296,55 @@ struct ReviewPlanCard: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 12) {
-                // 难度指示器
+                // 难度指示器：高度自适应内容
                 RoundedRectangle(cornerRadius: 3)
                     .fill(difficultyColor)
-                    .frame(width: 4, height: 50)
+                    .frame(width: 4)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(plan.frontContent)
-                        .font(.system(size: 15))
+                        .font(.system(size: 15, weight: .medium))
                         .foregroundColor(AppColor.textPrimary)
                         .lineLimit(2)
 
                     HStack(spacing: 8) {
                         if let subject = plan.subjectName {
-                            Text(subject)
-                                .font(.system(size: 11))
-                                .foregroundColor(AppColor.info)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(AppColor.infoLight)
-                                .cornerRadius(4)
+                            HStack(spacing: 3) {
+                                Image(systemName: SubjectVisualTheme.theme(for: subject).icon)
+                                Text(subject)
+                            }
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(AppColor.info)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(AppColor.infoLight)
+                            .clipShape(Capsule())
                         }
 
                         if let count = plan.studyCount, count > 0 {
                             Button(action: onHistoryTap) {
-                                Text("学习\(count)次")
-                                    .font(.system(size: 11))
-                                    .foregroundColor(AppColor.accentGreen)
-                                    .underline()
+                                HStack(spacing: 3) {
+                                    Image(systemName: "clock.arrow.circlepath")
+                                    Text("学习\(count)次")
+                                }
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(AppColor.accentGreen)
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.textSecondary)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(AppColor.disabledText)
             }
-            .padding(12)
-            .background(Color.white)
-            .cornerRadius(12)
-            .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .appCardStyle(radius: AppRadius.md, padding: 14)
         }
+        .buttonStyle(.plain)
     }
 }
 
@@ -341,104 +365,45 @@ struct ReviewCardDetailView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                Spacer()
+            VStack(spacing: AppSpacing.lg) {
+                if !submitted {
+                    UnifiedFlashcardView(
+                        frontContent: card.frontContent,
+                        backContent: card.backContent ?? "暂无答案",
+                        tags: [],
+                        starCount: card.difficultyLevel ?? 1,
+                        isFlipped: $isFlipped,
+                        onComment: nil,
+                        onReport: nil,
+                        onFlip: nil
+                    )
 
-                // 卡片内容
-                VStack(spacing: 16) {
-                    // 正面
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("问题")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(AppColor.textSecondary)
-                        Text(card.frontContent)
-                            .font(.system(size: 18))
-                            .foregroundColor(AppColor.textPrimary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(20)
-                    .background(Color.white)
-                    .cornerRadius(16)
-                    .shadow(color: Color.black.opacity(0.06), radius: 8, x: 0, y: 4)
-
-                    // 背面（点击翻转）
-                    if isFlipped {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("答案")
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundColor(AppColor.textSecondary)
-                            Text(card.backContent ?? "暂无答案")
-                                .font(.system(size: 16))
-                                .foregroundColor(AppColor.textPrimary)
-                                .fixedSize(horizontal: false, vertical: true)
+                    MasteryRatingBar(
+                        isFlipped: isFlipped,
+                        onShowAnswer: {
+                            withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) {
+                                isFlipped = true
+                            }
+                        },
+                        onRate: { status in
+                            submitReview(status: status)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(20)
-                        .background(AppColor.infoLight)
-                        .cornerRadius(16)
-                        .shadow(color: Color.black.opacity(0.04), radius: 6, x: 0, y: 3)
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    }
+                    )
+                    .disabled(isSubmitting)
+                } else {
+                    Spacer()
+                    AppEmptyStateView(
+                        icon: "checkmark.circle.fill",
+                        iconColor: AppColor.success,
+                        title: "复习记录已保存",
+                        subtitle: "下一次复习时间已由系统安排"
+                    )
+                    Spacer()
                 }
-                .padding(.horizontal, 20)
-
-                // 翻转按钮
-                if !isFlipped {
-                    Button(action: { withAnimation(.easeInOut(duration: 0.3)) { isFlipped = true } }) {
-                        Text("查看答案")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(14)
-                            .background(AppColor.primary)
-                            .cornerRadius(12)
-                    }
-                    .padding(.horizontal, 20)
-                }
-
-                // 复习按钮
-                if isFlipped && !submitted {
-                    VStack(spacing: 12) {
-                        Text("掌握程度")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(AppColor.textSecondary)
-
-                        HStack(spacing: 12) {
-                            ReviewStatusButton(
-                                title: "不熟",
-                                color: AppColor.danger,
-                                action: { submitReview(status: 0) }
-                            )
-                            ReviewStatusButton(
-                                title: "模糊",
-                                color: AppColor.orange,
-                                action: { submitReview(status: 1) }
-                            )
-                            ReviewStatusButton(
-                                title: "掌握",
-                                color: AppColor.green,
-                                action: { submitReview(status: 2) }
-                            )
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                }
-
-                // 提交成功提示
-                if submitted {
-                    VStack(spacing: 8) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 40))
-                            .foregroundColor(AppColor.success)
-                        Text("复习记录已保存")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundColor(AppColor.textPrimary)
-                    }
-                }
-
-                Spacer()
             }
+            .padding(.horizontal, AppSpacing.lg)
+            .padding(.vertical, AppSpacing.md)
+            .background(AppColor.pageBackground)
             .navigationTitle("复习卡片")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -494,7 +459,8 @@ struct ReviewStatusButton: View {
                 .frame(maxWidth: .infinity)
                 .padding(14)
                 .background(color)
-                .cornerRadius(12)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
+        .buttonStyle(.plain)
     }
 }

@@ -20,12 +20,7 @@ struct ProfileView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    // 冲刺倒计时
-                    if let config = sprintConfig, config.enabled, !(config.isExpired ?? true) {
-                        SprintCard(config: config)
-                    }
-
+                VStack(spacing: AppSpacing.xl) {
                     // 用户信息卡片
                     UserCard(
                         isLoggedIn: appState.isLoggedIn,
@@ -35,151 +30,62 @@ struct ProfileView: View {
                             showLoginModal = true
                         }
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, AppSpacing.lg)
 
-                    // 设置
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("设置")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(AppColor.textPrimary)
-                            .padding(.horizontal, 16)
+                    // 学习与成长
+                    growthSection
+                        .padding(.horizontal, AppSpacing.lg)
 
+                    // 偏好设置
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        AppSectionHeader(title: "偏好设置")
                         SettingsSection()
-                            .padding(.horizontal, 16)
+                            .appCardStyle(radius: AppRadius.lg, padding: 0)
                     }
 
-                    // 知识贡献入口
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("知识贡献")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(AppColor.textPrimary)
-                            .padding(.horizontal, 16)
-
-                        ContributionSection(
-                            isLoggedIn: appState.isLoggedIn,
-                            onAddCardTap: {
-                                if appState.isLoggedIn {
-                                    showAddCard = true
-                                } else {
-                                    showLoginModal = true
-                                }
-                            },
-                            onMyCardsTap: {
-                                if appState.isLoggedIn {
-                                    showMyCards = true
-                                } else {
-                                    showLoginModal = true
-                                }
-                            },
-                            onMyNotesTap: {
-                                if appState.isLoggedIn {
-                                    showMyNotes = true
-                                } else {
-                                    showLoginModal = true
-                                }
-                            }
-                        )
-                        .padding(.horizontal, 16)
-                    }
-
-                    // 激励中心入口
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("学习激励")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(AppColor.textPrimary)
-                            .padding(.horizontal, 16)
-
-                        Button(action: {
-                            if appState.isLoggedIn {
-                                showIncentiveCenter = true
-                            } else {
-                                showLoginModal = true
-                            }
-                        }) {
-                            HStack {
-                                Image(systemName: "trophy.fill")
-                                    .foregroundColor(Color(hex: "FFD700"))
-                                    .frame(width: 24)
-                                Text("激励中心")
-                                    .foregroundColor(AppColor.textPrimary)
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .foregroundColor(AppColor.disabledText)
-                            }
-                            .padding()
-                            .background(Color(.systemBackground))
-                            .cornerRadius(12)
-                        }
-                        .padding(.horizontal, 16)
-                    }
-
-                    // 反馈入口
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("帮助与反馈")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(AppColor.textPrimary)
-                            .padding(.horizontal, 16)
-
+                    // 帮助与反馈
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        AppSectionHeader(title: "帮助与反馈")
                         FeedbackSection(
                             isLoggedIn: appState.isLoggedIn,
                             onFeedbackTap: { showFeedback = true },
                             onFeedbackListTap: { showFeedbackList = true }
                         )
-                        .padding(.horizontal, 16)
+                        .appCardStyle(radius: AppRadius.lg, padding: 0)
                     }
+                    .padding(.horizontal, AppSpacing.lg)
 
                     // 账号管理
                     if appState.isLoggedIn {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("账号管理")
-                                .font(.system(size: 18, weight: .bold))
-                                .foregroundColor(AppColor.textPrimary)
-                                .padding(.horizontal, 16)
-
-                            VStack(spacing: 1) {
-                                Button(action: logout) {
-                                    HStack {
-                                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                                            .foregroundColor(AppColor.textSecondary)
-                                            .frame(width: 24)
-                                        Text("退出登录")
-                                            .font(.system(size: 15))
-                                            .foregroundColor(AppColor.textPrimary)
-                                        Spacer()
-                                        Image(systemName: "chevron.right")
-                                            .foregroundColor(AppColor.disabledText)
-                                    }
-                                    .padding(14)
-                                    .background(Color.white)
-                                }
-
-                                Divider().padding(.horizontal, 14)
-
-                                Button(action: { showDeleteAlert = true }) {
-                                    HStack {
-                                        Image(systemName: "person.crop.circle.badge.minus")
-                                            .foregroundColor(.red)
-                                            .frame(width: 24)
-                                        Text("注销账号")
-                                            .font(.system(size: 15))
-                                            .foregroundColor(.red)
-                                        Spacer()
-                                        Image(systemName: "chevron.right")
-                                            .foregroundColor(AppColor.disabledText)
-                                    }
-                                    .padding(14)
-                                    .background(Color.white)
-                                }
+                        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                            AppSectionHeader(title: "账号管理")
+                            VStack(spacing: 0) {
+                                AppMenuRow(
+                                    icon: "rectangle.portrait.and.arrow.right",
+                                    iconColor: AppColor.textSecondary,
+                                    title: "退出登录",
+                                    showChevron: false,
+                                    action: logout
+                                )
+                                Divider().padding(.leading, 58)
+                                AppMenuRow(
+                                    icon: "person.crop.circle.badge.minus",
+                                    iconColor: AppColor.error,
+                                    title: "注销账号",
+                                    titleColor: AppColor.error,
+                                    showChevron: false,
+                                    action: { showDeleteAlert = true }
+                                )
                             }
-                            .background(Color.white)
-                            .cornerRadius(12)
-                            .padding(.horizontal, 16)
+                            .appCardStyle(radius: AppRadius.lg, padding: 0)
                         }
+                        .padding(.horizontal, AppSpacing.lg)
                     }
                 }
-                .padding(.top, 16)
-                .padding(.bottom, 80)
+                .padding(.top, AppSpacing.md)
+                .padding(.bottom, AppSpacing.xxl)
             }
+            .background(AppColor.pageBackground)
             .navigationTitle("我的")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
@@ -230,10 +136,56 @@ struct ProfileView: View {
                 Text(deleteError ?? "")
             }
         }
-        .onAppear {
-            Task {
-                await fetchSprintConfig()
+        .task {
+            await fetchSprintConfig()
+        }
+    }
+
+    // MARK: - 学习与成长
+
+    private var growthSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            AppSectionHeader(title: "学习与成长")
+            VStack(spacing: 0) {
+                AppMenuRow(
+                    icon: "trophy.fill",
+                    iconColor: AppColor.gold,
+                    title: "激励中心",
+                    subtitle: "查看等级、成就与本周目标"
+                ) {
+                    if appState.isLoggedIn {
+                        showIncentiveCenter = true
+                    } else {
+                        showLoginModal = true
+                    }
+                }
+                Divider().padding(.leading, 58)
+                ContributionSection(
+                    isLoggedIn: appState.isLoggedIn,
+                    onAddCardTap: {
+                        if appState.isLoggedIn {
+                            showAddCard = true
+                        } else {
+                            showLoginModal = true
+                        }
+                    },
+                    onMyCardsTap: {
+                        if appState.isLoggedIn {
+                            showMyCards = true
+                        } else {
+                            showLoginModal = true
+                        }
+                    },
+                    onMyNotesTap: {
+                        if appState.isLoggedIn {
+                            showMyNotes = true
+                        } else {
+                            showLoginModal = true
+                        }
+                    }
+                )
             }
+            .appCardStyle(radius: AppRadius.lg, padding: 0)
         }
     }
 
@@ -269,7 +221,7 @@ struct ProfileView: View {
     }
 }
 
-// 冲刺卡片
+// 冲刺卡片（兼容符号保留，当前页面不再展示；使用统一卡片容器）
 struct SprintCard: View {
     let config: SprintConfig
 
@@ -279,29 +231,24 @@ struct SprintCard: View {
                 Text(config.examName ?? "")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundColor(.white)
-
                 Spacer()
-
                 Text("考试日期：\(config.examDate ?? "")")
                     .font(.system(size: 12))
                     .foregroundColor(.white.opacity(0.7))
             }
-
             HStack(spacing: 8) {
                 Text("\(config.daysRemaining ?? 0)")
                     .font(.system(size: 48, weight: .bold))
                     .foregroundColor(.white)
-
                 Text("天")
                     .font(.system(size: 14))
                     .foregroundColor(.white.opacity(0.8))
             }
-
             Text("坚持复习，冲刺成功！")
                 .font(.system(size: 14))
                 .foregroundColor(.white.opacity(0.9))
         }
-        .padding(20)
+        .padding(AppSpacing.xl)
         .frame(maxWidth: .infinity)
         .background(
             LinearGradient(
@@ -310,8 +257,8 @@ struct SprintCard: View {
                 endPoint: .bottomTrailing
             )
         )
-        .cornerRadius(16)
-        .padding(.horizontal, 16)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+        .padding(.horizontal, AppSpacing.lg)
     }
 }
 
@@ -323,42 +270,51 @@ struct UserCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 16) {
-                // 头像
+            HStack(spacing: AppSpacing.lg) {
                 ZStack {
                     Circle()
-                        .fill(isLoggedIn ?
-                              LinearGradient(colors: [AppColor.primary, AppColor.primaryGradientEnd], startPoint: .topLeading, endPoint: .bottomTrailing) :
-                              LinearGradient(colors: [AppColor.divider, AppColor.divider], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
+                        .fill(isLoggedIn
+                              ? LinearGradient(colors: [AppColor.primary, AppColor.primaryGradientEnd],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                              : LinearGradient(colors: [AppColor.divider, AppColor.divider],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing))
                         .frame(width: 60, height: 60)
 
-                    Text(isLoggedIn ? String(userInfo?.nickname.prefix(1) ?? "U") : "游")
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundColor(.white)
+                    if isLoggedIn {
+                        Text(String(userInfo?.nickname.prefix(1) ?? "U"))
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundColor(.white)
+                    } else {
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 24))
+                            .foregroundColor(.white)
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(isLoggedIn ? userInfo?.nickname ?? "" : "游客模式")
+                    Text(isLoggedIn ? (userInfo?.nickname ?? "") : "游客模式")
                         .font(.system(size: 18, weight: .bold))
                         .foregroundColor(AppColor.textPrimary)
-
                     Text(isLoggedIn ? "已登录" : "点击登录保存学习进度")
                         .font(.system(size: 12))
                         .foregroundColor(AppColor.textSecondary)
                 }
 
                 Spacer()
+
+                if !isLoggedIn {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(AppColor.disabledText)
+                }
             }
-            .padding(16)
-            .background(Color.white)
-            .cornerRadius(12)
-            .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+            .appCardStyle(radius: AppRadius.lg, padding: AppSpacing.lg)
         }
+        .buttonStyle(.plain)
     }
 }
 
-// 统计网格
+// 统计网格（兼容符号保留）
 struct StatsGrid: View {
     let learned: Int
     let mastered: Int
@@ -366,7 +322,7 @@ struct StatsGrid: View {
     let onTap: (String) -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AppSpacing.md) {
             StatItem(value: learned, label: "已学习", color: AppColor.info, onTap: { onTap("learned") })
             StatItem(value: mastered, label: "已掌握", color: AppColor.success, onTap: { onTap("mastered") })
             StatItem(value: review, label: "待复习", color: AppColor.warning, onTap: { onTap("review") })
@@ -382,25 +338,19 @@ struct StatItem: View {
 
     var body: some View {
         Button(action: onTap) {
-            VStack(spacing: 8) {
+            VStack(spacing: 6) {
                 Text("\(value)")
-                    .font(.system(size: 24, weight: .bold))
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .monospacedDigit()
                     .foregroundColor(color)
-
                 Text(label)
                     .font(.system(size: 12))
                     .foregroundColor(AppColor.textSecondary)
-
-                Text("点击查看")
-                    .font(.system(size: 10))
-                    .foregroundColor(color.opacity(0.8))
             }
             .frame(maxWidth: .infinity)
-            .padding(12)
-            .background(Color.white)
-            .cornerRadius(12)
-            .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+            .appCardStyle(radius: AppRadius.md, padding: 12)
         }
+        .buttonStyle(.plain)
     }
 }
 
@@ -411,78 +361,95 @@ struct SettingsSection: View {
     @State private var soundEnabled: Bool = UserDefaults.standard.bool(forKey: AppKey.sound)
 
     var body: some View {
-        VStack(spacing: 12) {
-            SettingItem(label: "学习提醒", isOn: notificationEnabled) {
-                notificationEnabled.toggle()
-                let prefs = NotificationPreferences.shared
-                prefs.reminderEnabled = notificationEnabled
-                prefs.syncLocalNotification()
+        VStack(spacing: 0) {
+            AppMenuRow(
+                icon: "bell.badge",
+                iconColor: AppColor.primary,
+                title: "学习提醒",
+                showChevron: false,
+                trailing: AnyView(
+                    Toggle("", isOn: Binding(
+                        get: { notificationEnabled },
+                        set: { _ in
+                            notificationEnabled.toggle()
+                            let prefs = NotificationPreferences.shared
+                            prefs.reminderEnabled = notificationEnabled
+                            prefs.syncLocalNotification()
 
-                if notificationEnabled {
-                    Task {
-                        let granted = await NotificationService.shared.requestAuthorization()
-                        await MainActor.run {
-                            appState.notificationPermissionGranted = granted
-                            if !granted {
-                                notificationEnabled = false
-                                prefs.reminderEnabled = false
-                                prefs.syncLocalNotification()
+                            if notificationEnabled {
+                                Task {
+                                    let granted = await NotificationService.shared.requestAuthorization()
+                                    await MainActor.run {
+                                        appState.notificationPermissionGranted = granted
+                                        if !granted {
+                                            notificationEnabled = false
+                                            prefs.reminderEnabled = false
+                                            prefs.syncLocalNotification()
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-            }
+                    ))
+                    .labelsHidden()
+                    .tint(AppColor.primary)
+                ),
+                action: {}
+            )
+            Divider().padding(.leading, 58)
 
-            SettingItem(label: "音效", isOn: soundEnabled) {
-                soundEnabled.toggle()
-                UserDefaults.standard.set(soundEnabled, forKey: AppKey.sound)
-            }
+            AppMenuRow(
+                icon: "speaker.wave.2.fill",
+                iconColor: AppColor.warning,
+                title: "音效",
+                showChevron: false,
+                trailing: AnyView(
+                    Toggle("", isOn: Binding(
+                        get: { soundEnabled },
+                        set: { _ in
+                            soundEnabled.toggle()
+                            UserDefaults.standard.set(soundEnabled, forKey: AppKey.sound)
+                        }
+                    ))
+                    .labelsHidden()
+                    .tint(AppColor.primary)
+                ),
+                action: {}
+            )
 
 #if DEBUG
-            HStack {
-                Text("环境切换")
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.textPrimary)
-
-                Spacer()
-
-                Picker("", selection: Binding(
-                    get: { EnvConfig.current == .production ? "production" : "development" },
-                    set: {
-                        EnvConfig.current = $0 == "production" ? .production : .development
+            Divider().padding(.leading, 58)
+            AppMenuRow(
+                icon: "gearshape.2",
+                iconColor: AppColor.textSecondary,
+                title: "环境切换",
+                showChevron: false,
+                trailing: AnyView(
+                    Picker("", selection: Binding(
+                        get: { EnvConfig.current == .production ? "production" : "development" },
+                        set: { EnvConfig.current = $0 == "production" ? .production : .development }
+                    )) {
+                        Text("开发").tag("development")
+                        Text("生产").tag("production")
                     }
-                )) {
-                    Text("开发").tag("development")
-                    Text("生产").tag("production")
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 120)
-            }
-            .padding(12)
-            .background(Color.white)
-            .cornerRadius(12)
+                    .pickerStyle(.segmented)
+                    .frame(width: 120)
+                ),
+                action: {}
+            )
 #endif
 
-            Button(action: {}) {
-                HStack {
-                    Text("清除缓存")
-                        .font(.system(size: 14))
-                        .foregroundColor(AppColor.textSecondary)
-
-                    Spacer()
-
-                    Text("0 KB")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColor.textSecondary)
-                }
-                .padding(12)
-                .background(Color.white)
-                .cornerRadius(12)
-            }
-            .disabled(true)
+            Divider().padding(.leading, 58)
+            AppMenuRow(
+                icon: "trash",
+                iconColor: AppColor.textSecondary,
+                title: "清除缓存",
+                subtitle: "0 KB",
+                showChevron: false,
+                action: {}
+            )
         }
     }
-
 }
 
 struct SettingItem: View {
@@ -495,19 +462,12 @@ struct SettingItem: View {
             Text(label)
                 .font(.system(size: 14))
                 .foregroundColor(AppColor.textPrimary)
-
             Spacer()
-
-            Toggle("", isOn: Binding(
-                get: { isOn },
-                set: { _ in onChange() }
-            ))
-            .labelsHidden()
-            .tint(AppColor.info)
+            Toggle("", isOn: Binding(get: { isOn }, set: { _ in onChange() }))
+                .labelsHidden()
+                .tint(AppColor.primary)
         }
-        .padding(12)
-        .background(Color.white)
-        .cornerRadius(12)
+        .appCardStyle(radius: AppRadius.md, padding: 12)
     }
 }
 
@@ -519,68 +479,30 @@ struct ContributionSection: View {
     let onMyNotesTap: () -> Void
 
     var body: some View {
-        VStack(spacing: 12) {
-            Button(action: onAddCardTap) {
-                HStack {
-                    Text("✏️")
-                        .font(.system(size: 20))
-
-                    Text("添加卡片")
-                        .font(.system(size: 14))
-                        .foregroundColor(AppColor.textPrimary)
-
-                    Spacer()
-
-                    Text("贡献知识")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColor.accentGreen)
-                }
-                .padding(12)
-                .background(Color.white)
-                .cornerRadius(12)
+        Group {
+            AppMenuRow(
+                icon: "square.and.pencil",
+                iconColor: AppColor.success,
+                title: "添加卡片",
+                subtitle: "贡献知识"
+            ) {
+                onAddCardTap()
             }
-
             if isLoggedIn {
-                Button(action: onMyCardsTap) {
-                    HStack {
-                        Text("📚")
-                            .font(.system(size: 20))
-
-                        Text("我的卡片")
-                            .font(.system(size: 14))
-                            .foregroundColor(AppColor.textPrimary)
-
-                        Spacer()
-
-                        Text("→")
-                            .font(.system(size: 14))
-                            .foregroundColor(AppColor.primary)
-                    }
-                    .padding(12)
-                    .background(Color.white)
-                    .cornerRadius(12)
-                }
-
-                Button(action: onMyNotesTap) {
-                    HStack {
-                        Image(systemName: "note.text")
-                            .font(.system(size: 18))
-                            .foregroundColor(AppColor.primary)
-
-                        Text("我的笔记")
-                            .font(.system(size: 14))
-                            .foregroundColor(AppColor.textPrimary)
-
-                        Spacer()
-
-                        Text("→")
-                            .font(.system(size: 14))
-                            .foregroundColor(AppColor.primary)
-                    }
-                    .padding(12)
-                    .background(Color.white)
-                    .cornerRadius(12)
-                }
+                Divider().padding(.leading, 58)
+                AppMenuRow(
+                    icon: "rectangular.stack.fill",
+                    iconColor: AppColor.primary,
+                    title: "我的卡片",
+                    action: onMyCardsTap
+                )
+                Divider().padding(.leading, 58)
+                AppMenuRow(
+                    icon: "note.text",
+                    iconColor: AppColor.info,
+                    title: "我的笔记",
+                    action: onMyNotesTap
+                )
             }
         }
     }
@@ -593,47 +515,21 @@ struct FeedbackSection: View {
     let onFeedbackListTap: () -> Void
 
     var body: some View {
-        VStack(spacing: 12) {
-            Button(action: onFeedbackTap) {
-                HStack {
-                    Text("📝")
-                        .font(.system(size: 20))
-
-                    Text("提交反馈")
-                        .font(.system(size: 14))
-                        .foregroundColor(AppColor.textPrimary)
-
-                    Spacer()
-
-                    Text("→")
-                        .font(.system(size: 14))
-                        .foregroundColor(AppColor.primary)
-                }
-                .padding(12)
-                .background(Color.white)
-                .cornerRadius(12)
-            }
-
+        Group {
+            AppMenuRow(
+                icon: "envelope.open.fill",
+                iconColor: AppColor.primary,
+                title: "提交反馈",
+                action: onFeedbackTap
+            )
             if isLoggedIn {
-                Button(action: onFeedbackListTap) {
-                    HStack {
-                        Text("📋")
-                            .font(.system(size: 20))
-
-                        Text("我的反馈记录")
-                            .font(.system(size: 14))
-                            .foregroundColor(AppColor.textPrimary)
-
-                        Spacer()
-
-                        Text("→")
-                            .font(.system(size: 14))
-                            .foregroundColor(AppColor.primary)
-                    }
-                    .padding(12)
-                    .background(Color.white)
-                    .cornerRadius(12)
-                }
+                Divider().padding(.leading, 58)
+                AppMenuRow(
+                    icon: "text.badge.checkmark",
+                    iconColor: AppColor.success,
+                    title: "我的反馈记录",
+                    action: onFeedbackListTap
+                )
             }
         }
     }

@@ -1,0 +1,22 @@
+# === 核心必填依赖（基础流程与全部测试） ===
+pydantic>=2.5,<3          # 数据契约校验
+typer>=0.9,<1             # CLI 入口
+python-dotenv>=1.0        # .env 配置加载
+openai>=1.30,<3           # AsyncOpenAI 兼容接口
+tenacity>=8.2,<10         # 指数退避重试
+httpx>=0.25,<1            # /ai/batchSave 接口调用
+numpy>=1.24,<3            # 语义去重余弦计算
+scikit-learn>=1.3,<2      # TF-IDF 字符 N-gram 降级去重
+pytest>=7.4,<9            # 单元测试
+
+# === 可选解析依赖（按需安装，缺失不影响基础流程与测试） ===
+# pymupdf>=1.24           # 文字 PDF 提取与 VLM 模式按页渲染（pip install pymupdf）
+# ebooklib>=0.18          # EPUB 解析
+# beautifulsoup4>=4.12    # EPUB HTML 清洗
+# markdownify>=0.11       # EPUB HTML -> Markdown
+
+# === 可选入库依赖 ===
+# pymysql>=1.1            # MySQL 直接写入（--to mysql 时使用）
+
+# === 可选 Embedding 依赖（未配置时自动降级 TF-IDF） ===
+# sentence-transformers>=3.0

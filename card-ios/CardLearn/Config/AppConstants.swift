@@ -24,52 +24,104 @@ extension Color {
             opacity: Double(a) / 255
         )
     }
+
+    /// 浅色/深色模式自适应颜色。使用 UIColor 动态提供者，iOS 13+ 可用，兼容 iOS 16 目标。
+    static func dynamic(light: Color, dark: Color) -> Color {
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+        })
+    }
 }
 
 enum AppColor {
-    // 主色调
-    static let primary = Color(hex: "667eea")
-    static let primaryGradientEnd = Color(hex: "764ba2")
+    // MARK: - 品牌主色（浅/深自适应）
 
-    // 文字色
-    static let textPrimary = Color(hex: "303133")
-    static let textMedium = Color(hex: "606266")
-    static let textSecondary = Color(hex: "909399")
-    static let disabledText = Color(hex: "C0C4CC")
+    static let primary = Color.dynamic(light: Color(hex: "4F63F0"), dark: Color(hex: "6B7CFF"))
+    static let primaryGradientEnd = Color.dynamic(light: Color(hex: "7456E8"), dark: Color(hex: "8C70FF"))
+    static let primarySoft = Color.dynamic(
+        light: Color(hex: "EEF1FF"),
+        dark: Color(hex: "4F63F0").opacity(0.2)
+    )
 
-    // 背景/边框
-    static let backgroundLight = Color(hex: "F5F7FA")
-    static let backgroundGray = Color(hex: "F5F5F5")
-    static let border = Color(hex: "DCDFE6")
-    static let divider = Color(hex: "E0E0E0")
-    static let neutralGray = Color(hex: "9E9E9E")
-    static let inactive = Color(hex: "999999")
+    // MARK: - 背景 / 分隔（系统语义色，自动适配深浅模式）
 
-    // 语义色
-    static let info = Color(hex: "409EFF")
-    static let success = Color(hex: "67C23A")
-    static let warning = Color(hex: "E6A23C")
-    static let error = Color(hex: "F56C6C")
-    static let danger = Color(hex: "F44336")
-    static let orange = Color(hex: "FF9800")
-    static let green = Color(hex: "4CAF50")
-    static let gold = Color(hex: "FFD700")
-    static let amber = Color(hex: "FFC107")
+    static let pageBackground = Color(uiColor: .systemGroupedBackground)
+    static let cardBackground = Color(uiColor: .secondarySystemGroupedBackground)
+    static let subtleBackground = Color(uiColor: .tertiarySystemFill)
+    static let divider = Color(uiColor: .separator)
+    static let border = Color(uiColor: .opaqueSeparator)
 
-    // 强调绿
-    static let accentGreen = Color(hex: "43e97b")
-    static let accentGreenEnd = Color(hex: "38f9d7")
+    // MARK: - 文字（系统语义色，自动适配深浅模式）
 
-    // 浅色背景
-    static let infoLight = Color(hex: "F0F5FF")
-    static let errorLight = Color(hex: "FEF0F0")
-    static let warningLight = Color(hex: "FDF6EC")
-    static let successLight = Color(hex: "F0F9EB")
-    static let orangeLight = Color(hex: "FFF3E0")
-    static let dangerLight = Color(hex: "FFEBEE")
-    static let amberLight = Color(hex: "FFF8E1")
-    static let greenLight = Color(hex: "E8F5E9")
-    static let blueLight = Color(hex: "ECF5FF")
+    static let textPrimary = Color(uiColor: .label)
+    static let textMedium = Color(uiColor: .secondaryLabel)
+    static let textSecondary = Color(uiColor: .tertiaryLabel)
+    static let disabledText = Color(uiColor: .quaternaryLabel)
+
+    // MARK: - 语义色（浅/深自适应）
+
+    static let success = Color.dynamic(light: Color(hex: "22A861"), dark: Color(hex: "34C77B"))
+    static let warning = Color.dynamic(light: Color(hex: "F59E0B"), dark: Color(hex: "FBBF24"))
+    static let error = Color.dynamic(light: Color(hex: "EF4444"), dark: Color(hex: "F87171"))
+    static let info = Color.dynamic(light: Color(hex: "3B82F6"), dark: Color(hex: "60A5FA"))
+
+    static let successLight = Color.dynamic(
+        light: Color(hex: "22A861").opacity(0.12),
+        dark: Color(hex: "34C77B").opacity(0.18)
+    )
+    static let warningLight = Color.dynamic(
+        light: Color(hex: "F59E0B").opacity(0.12),
+        dark: Color(hex: "FBBF24").opacity(0.18)
+    )
+    static let errorLight = Color.dynamic(
+        light: Color(hex: "EF4444").opacity(0.12),
+        dark: Color(hex: "F87171").opacity(0.18)
+    )
+    static let infoLight = Color.dynamic(
+        light: Color(hex: "3B82F6").opacity(0.12),
+        dark: Color(hex: "60A5FA").opacity(0.18)
+    )
+
+    // MARK: - 品牌强调色
+
+    static let gold = Color(hex: "F5B400")
+    static let accentGreen = Color(hex: "22A861")
+    static let accentGreenEnd = Color(hex: "14B8A6")
+
+    // MARK: - 向后兼容别名（保留全部旧符号，映射到新语义，跨文件零破坏）
+
+    static let backgroundLight = subtleBackground
+    static let backgroundGray = pageBackground
+    static let neutralGray = textSecondary
+    static let inactive = textSecondary
+
+    static let danger = error
+    static let dangerLight = errorLight
+    static let orange = warning
+    static let orangeLight = warningLight
+    static let amber = warning
+    static let amberLight = warningLight
+    static let green = success
+    static let greenLight = successLight
+    static let blueLight = infoLight
+}
+
+/// 统一间距刻度。
+enum AppSpacing {
+    static let xs: CGFloat = 4
+    static let sm: CGFloat = 8
+    static let md: CGFloat = 12
+    static let lg: CGFloat = 16
+    static let xl: CGFloat = 20
+    static let xxl: CGFloat = 24
+}
+
+/// 统一圆角刻度。
+enum AppRadius {
+    static let sm: CGFloat = 8
+    static let md: CGFloat = 12
+    static let lg: CGFloat = 16
+    static let xl: CGFloat = 20
 }
 
 enum AppKey {

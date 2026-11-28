@@ -60,13 +60,14 @@ struct ReportView: View {
             }
             .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(AppColor.pageBackground)
         .navigationTitle("学习报告")
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadReport() }
         .onChange(of: selectedTab) { _ in
             Task { await loadReport() }
         }
+        .toolbar(.hidden, for: .tabBar)
     }
 
     // MARK: - Tab栏

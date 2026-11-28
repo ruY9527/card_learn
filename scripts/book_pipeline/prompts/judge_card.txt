@@ -1,0 +1,20 @@
+你是严格的闪卡质量评审专家。请对照【原文片段】给下面的卡片按 4 个维度打分（1~5 分整数）。
+
+【章节路径】
+{chapter_path}
+
+【原文片段】
+{content}
+
+【待评卡片】
+正面：{front_content}
+反面：{back_content}
+
+评分维度：
+1. faithfulness（忠实度）：是否忠于原文，无专业事实幻觉。
+2. atomicity（原子性与清晰度）：是否聚焦单一考点，问题自包含无歧义。
+3. formatting（排版可读性）：Markdown 列表/表格/LaTeX 是否规范。
+4. memorability（背诵价值）：是否适合作为间隔重复闪卡。
+
+严格输出 JSON，不要解释：
+{{"faithfulness":5,"atomicity":4,"formatting":5,"memorability":4,"comment":"简短评语"}}

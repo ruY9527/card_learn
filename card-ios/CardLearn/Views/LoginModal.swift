@@ -38,15 +38,25 @@ struct LoginModal: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AppColor.backgroundLight
+                AppColor.pageBackground
                     .ignoresSafeArea()
 
                 ScrollView {
-                    VStack(spacing: 24) {
+                    VStack(spacing: AppSpacing.lg) {
                         // 标题区域
-                        VStack(spacing: 8) {
-                            Text("🔐")
-                                .font(.system(size: 48))
+                        VStack(spacing: AppSpacing.sm) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
+                                    .fill(LinearGradient(
+                                        colors: [AppColor.primary, AppColor.primaryGradientEnd],
+                                        startPoint: .topLeading, endPoint: .bottomTrailing
+                                    ))
+                                Image(systemName: "graduationcap.fill")
+                                    .font(.system(size: 30, weight: .semibold))
+                                    .foregroundColor(.white)
+                            }
+                            .frame(width: 64, height: 64)
+                            .shadow(color: AppColor.primary.opacity(0.22), radius: 10, x: 0, y: 4)
 
                             Text(selectedTab == 0 ? "欢迎登录" : "注册账号")
                                 .font(.system(size: 24, weight: .bold))
@@ -56,9 +66,9 @@ struct LoginModal: View {
                                 .font(.system(size: 14))
                                 .foregroundColor(AppColor.textSecondary)
                         }
-                        .padding(.top, 40)
+                        .padding(.top, AppSpacing.xl)
 
-                        // Tab 切换
+                        // Tab 切换：胶囊分段器
                         HStack(spacing: 0) {
                             TabButton(title: "登录", isSelected: selectedTab == 0) {
                                 selectedTab = 0
@@ -71,25 +81,31 @@ struct LoginModal: View {
                                 regErrorMessage = ""
                             }
                         }
-                        .padding(.horizontal, 24)
+                        .padding(4)
+                        .background(AppColor.subtleBackground)
+                        .clipShape(Capsule())
+                        .padding(.horizontal, AppSpacing.xl)
 
                         if selectedTab == 0 {
-                            // 登录表单
                             loginForm
                         } else {
-                            // 注册表单
                             registerForm
                         }
                     }
+                    .padding(.bottom, AppSpacing.xxl)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("✕") {
+                    Button {
                         onSuccess()
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 20))
+                            .foregroundColor(AppColor.textSecondary)
                     }
-                    .foregroundColor(AppColor.textSecondary)
+                    .accessibilityLabel("关闭")
                 }
             }
         }
@@ -106,10 +122,9 @@ struct LoginModal: View {
 
     // MARK: - 登录表单
     private var loginForm: some View {
-        VStack(spacing: 16) {
-            // 账号输入
+        VStack(spacing: AppSpacing.lg) {
             InputField(
-                icon: "👤",
+                icon: "person.fill",
                 placeholder: "请输入用户名或邮箱",
                 text: username,
                 isSecure: false
@@ -118,9 +133,8 @@ struct LoginModal: View {
                 errorMessage = ""
             }
 
-            // 密码输入
             InputField(
-                icon: "🔑",
+                icon: "lock.fill",
                 placeholder: "请输入密码",
                 text: password,
                 isSecure: !showPassword
@@ -129,17 +143,6 @@ struct LoginModal: View {
                 errorMessage = ""
             }
 
-            // 显示/隐藏密码按钮
-            HStack {
-                Spacer()
-                Button(action: { showPassword.toggle() }) {
-                    Text(showPassword ? "🙈 隐藏密码" : "👁️ 显示密码")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColor.primary)
-                }
-            }
-
-            // 验证码
             HStack(spacing: 12) {
                 InputField(
                     icon: "number.square",
@@ -152,64 +155,59 @@ struct LoginModal: View {
                 }
 
                 Button(action: refreshCaptcha) {
-                    if captchaImage.isEmpty {
-                        VStack(spacing: 4) {
+                    Group {
+                        if captchaImage.isEmpty {
                             ProgressView()
                                 .progressViewStyle(CircularProgressViewStyle(tint: AppColor.primary))
-                            Text("加载中")
-                                .font(.system(size: 10))
-                                .foregroundColor(AppColor.textSecondary)
-                        }
-                        .frame(width: 100, height: 40)
-                        .background(Color.white)
-                        .cornerRadius(8)
-                    } else {
-                        let base64String = captchaImage.replacingOccurrences(of: "data:image/png;base64,", with: "")
-                        if let data = Data(base64Encoded: base64String),
-                           let uiImage = UIImage(data: data) {
-                            Image(uiImage: uiImage)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 100, height: 40)
-                                .background(Color.white)
-                                .cornerRadius(8)
                         } else {
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(AppColor.divider)
-                                .frame(width: 100, height: 40)
-                                .overlay(
-                                    Text("点击刷新")
-                                        .font(.system(size: 10))
-                                        .foregroundColor(AppColor.textSecondary)
-                                )
+                            let base64String = captchaImage.replacingOccurrences(of: "data:image/png;base64,", with: "")
+                            if let data = Data(base64Encoded: base64String),
+                               let uiImage = UIImage(data: data) {
+                                Image(uiImage: uiImage)
+                                    .resizable()
+                                    .scaledToFit()
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                                    .foregroundColor(AppColor.primary)
+                            }
                         }
                     }
+                    .frame(width: 100, height: 48)
+                    .background(AppColor.cardBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
+                            .stroke(AppColor.border, lineWidth: 0.5)
+                    )
                 }
             }
 
-            // 刷新验证码提示
             HStack {
                 Spacer()
                 Button(action: refreshCaptcha) {
                     HStack(spacing: 4) {
-                        Text("🔄")
-                            .font(.system(size: 12))
+                        Image(systemName: "arrow.clockwise")
                         Text("点击刷新验证码")
-                            .font(.system(size: 12))
-                            .foregroundColor(AppColor.primary)
                     }
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.primary)
                 }
             }
 
-            // 错误消息
             if !errorMessage.isEmpty {
-                Text(errorMessage)
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.error)
-                    .padding(.horizontal, 16)
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundColor(AppColor.error)
+                    Text(errorMessage)
+                        .font(.system(size: 13))
+                        .foregroundColor(AppColor.error)
+                    Spacer()
+                }
+                .padding(12)
+                .background(AppColor.errorLight)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
             }
 
-            // 登录按钮
             Button(action: doLogin) {
                 HStack {
                     if isLoading {
@@ -221,7 +219,7 @@ struct LoginModal: View {
                         .foregroundColor(.white)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(16)
+                .frame(height: 50)
                 .background(
                     LinearGradient(
                         colors: isLoginFormValid ?
@@ -231,27 +229,25 @@ struct LoginModal: View {
                         endPoint: .bottomTrailing
                     )
                 )
-                .cornerRadius(12)
+                .clipShape(Capsule())
             }
             .disabled(!isLoginFormValid || isLoading)
 
-            // 忘记密码
             Button(action: { showForgotPassword = true }) {
                 Text("忘记密码？")
                     .font(.system(size: 14))
                     .foregroundColor(AppColor.primary)
             }
-            .padding(.top, 4)
+            .padding(.top, 2)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, AppSpacing.xl)
     }
 
     // MARK: - 注册表单
     private var registerForm: some View {
-        VStack(spacing: 16) {
-            // 邮箱
+        VStack(spacing: AppSpacing.lg) {
             InputField(
-                icon: "📧",
+                icon: "envelope.fill",
                 placeholder: "请输入邮箱",
                 text: regEmail,
                 isSecure: false
@@ -260,7 +256,6 @@ struct LoginModal: View {
                 regErrorMessage = ""
             }
 
-            // 验证码 + 获取按钮
             HStack(spacing: 12) {
                 InputField(
                     icon: "number.square",
@@ -276,16 +271,15 @@ struct LoginModal: View {
                     Text(emailCodeCountdown > 0 ? "\(emailCodeCountdown)s" : "获取验证码")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(.white)
-                        .frame(width: 100, height: 44)
+                        .frame(width: 100, height: 48)
                         .background(emailCodeCountdown > 0 ? AppColor.disabledText : AppColor.primary)
-                        .cornerRadius(10)
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
                 }
                 .disabled(emailCodeCountdown > 0 || regEmail.trimmingCharacters(in: .whitespaces).isEmpty)
             }
 
-            // 密码
             InputField(
-                icon: "🔑",
+                icon: "lock.shield.fill",
                 placeholder: "6-20位，需包含字母和数字",
                 text: regPassword,
                 isSecure: !regShowPassword
@@ -294,9 +288,8 @@ struct LoginModal: View {
                 regErrorMessage = ""
             }
 
-            // 确认密码
             InputField(
-                icon: "🔒",
+                icon: "checkmark.shield.fill",
                 placeholder: "请再次输入密码",
                 text: regConfirmPassword,
                 isSecure: !regShowPassword
@@ -305,31 +298,45 @@ struct LoginModal: View {
                 regErrorMessage = ""
             }
 
-            // 显示/隐藏密码
             HStack {
                 Spacer()
                 Button(action: { regShowPassword.toggle() }) {
-                    Text(regShowPassword ? "🙈 隐藏密码" : "👁️ 显示密码")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColor.primary)
+                    HStack(spacing: 4) {
+                        Image(systemName: regShowPassword ? "eye.slash.fill" : "eye.fill")
+                        Text(regShowPassword ? "隐藏密码" : "显示密码")
+                    }
+                    .font(.system(size: 12))
+                    .foregroundColor(AppColor.primary)
                 }
             }
 
-            // 成功/错误消息
             if !regSuccessMessage.isEmpty {
-                Text(regSuccessMessage)
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.success)
-                    .padding(.horizontal, 16)
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundColor(AppColor.success)
+                    Text(regSuccessMessage)
+                        .font(.system(size: 13))
+                        .foregroundColor(AppColor.success)
+                    Spacer()
+                }
+                .padding(12)
+                .background(AppColor.successLight)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
             }
             if !regErrorMessage.isEmpty {
-                Text(regErrorMessage)
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.error)
-                    .padding(.horizontal, 16)
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundColor(AppColor.error)
+                    Text(regErrorMessage)
+                        .font(.system(size: 13))
+                        .foregroundColor(AppColor.error)
+                    Spacer()
+                }
+                .padding(12)
+                .background(AppColor.errorLight)
+                .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
             }
 
-            // 注册按钮
             Button(action: doRegister) {
                 HStack {
                     if regIsLoading {
@@ -341,7 +348,7 @@ struct LoginModal: View {
                         .foregroundColor(.white)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(16)
+                .frame(height: 50)
                 .background(
                     LinearGradient(
                         colors: isRegisterFormValid ?
@@ -351,11 +358,10 @@ struct LoginModal: View {
                         endPoint: .bottomTrailing
                     )
                 )
-                .cornerRadius(12)
+                .clipShape(Capsule())
             }
             .disabled(!isRegisterFormValid || regIsLoading)
 
-            // 已有账号
             Button(action: { selectedTab = 0 }) {
                 HStack(spacing: 4) {
                     Text("已有账号？")
@@ -365,9 +371,9 @@ struct LoginModal: View {
                 }
                 .font(.system(size: 14))
             }
-            .padding(.top, 4)
+            .padding(.top, 2)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, AppSpacing.xl)
     }
 
     // MARK: - 表单校验
@@ -495,7 +501,7 @@ struct LoginModal: View {
     }
 }
 
-// MARK: - Tab按钮
+// MARK: - Tab按钮（胶囊分段器）
 struct TabButton: View {
     let title: String
     let isSelected: Bool
@@ -503,18 +509,16 @@ struct TabButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                Text(title)
-                    .font(.system(size: 16, weight: isSelected ? .semibold : .regular))
-                    .foregroundColor(isSelected ? AppColor.primary : AppColor.textSecondary)
-
-                Rectangle()
-                    .fill(isSelected ? AppColor.primary : Color.clear)
-                    .frame(height: 2)
-            }
+            Text(title)
+                .font(.system(size: 15, weight: isSelected ? .semibold : .regular))
+                .foregroundColor(isSelected ? AppColor.textPrimary : AppColor.textSecondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 9)
+                .background(isSelected ? AppColor.cardBackground : Color.clear)
+                .clipShape(Capsule())
+                .shadow(color: isSelected ? Color.black.opacity(0.06) : Color.clear, radius: 3, x: 0, y: 1)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
+        .buttonStyle(.plain)
     }
 }
 
@@ -529,39 +533,43 @@ struct InputField: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            if icon.contains(".") {
-                Image(systemName: icon)
-                    .font(.system(size: 20))
-            } else {
-                Text(icon)
-                    .font(.system(size: 20))
-            }
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundColor(AppColor.textSecondary)
+                .frame(width: 22)
 
-            if isSecure {
-                SecureField(placeholder, text: Binding(
-                    get: { text },
-                    set: { onChange($0) }
-                ))
-                .font(.system(size: 14))
-            } else {
-                TextField(placeholder, text: Binding(
-                    get: { text },
-                    set: { onChange($0) }
-                ))
-                .font(.system(size: 14))
+            Group {
+                if isSecure {
+                    SecureField(placeholder, text: Binding(
+                        get: { text },
+                        set: { onChange($0) }
+                    ))
+                } else {
+                    TextField(placeholder, text: Binding(
+                        get: { text },
+                        set: { onChange($0) }
+                    ))
+                }
             }
+            .font(.system(size: 14))
+            .foregroundColor(AppColor.textPrimary)
 
-            if !text.isEmpty && !isSecure {
+            if !text.isEmpty {
                 Button(action: { onChange("") }) {
-                    Text("✕")
-                        .font(.system(size: 14))
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 16))
                         .foregroundColor(AppColor.disabledText)
                 }
+                .buttonStyle(.plain)
             }
         }
         .padding(12)
-        .background(Color.white)
-        .cornerRadius(10)
+        .background(AppColor.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous)
+                .stroke(AppColor.border, lineWidth: 0.5)
+        )
         .frame(maxWidth: maxWidth ?? .infinity)
     }
 }

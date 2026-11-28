@@ -6,7 +6,7 @@ struct MainTabView: View {
     @State private var showCardFromNotification = false
     @State private var notificationCardId: Int?
 
-    enum Tab {
+    enum Tab: Int {
         case home
         case review
         case stats
@@ -14,30 +14,33 @@ struct MainTabView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            // 主内容区域
-            Group {
-                switch selectedTab {
-                case .home:
-                    HomeView()
-                case .review:
-                    ReviewListView()
-                case .stats:
-                    StatsView()
-                case .profile:
-                    ProfileView()
+        TabView(selection: $selectedTab) {
+            HomeView()
+                .tabItem {
+                    Label("首页", systemImage: "house.fill")
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaInset(edge: .bottom) {
-                Color.clear.frame(height: 80)
-            }
+                .tag(Tab.home)
 
-            // 自定义 TabBar
-            CustomTabBar(selectedTab: $selectedTab)
+            ReviewListView()
+                .tabItem {
+                    Label("复习", systemImage: "clock.arrow.circlepath")
+                }
+                .tag(Tab.review)
+
+            StatsView()
+                .tabItem {
+                    Label("统计", systemImage: "chart.bar.fill")
+                }
+                .tag(Tab.stats)
+
+            ProfileView()
+                .tabItem {
+                    Label("我的", systemImage: "person.fill")
+                }
+                .tag(Tab.profile)
         }
-        .ignoresSafeArea(.keyboard)
-        .background(AppColor.backgroundGray)
+        .tint(AppColor.primary)
+        .background(AppColor.pageBackground)
         .onChange(of: appState.pendingNavigationCardId) { cardId in
             if let cardId = cardId {
                 notificationCardId = cardId
@@ -69,7 +72,7 @@ struct NotificationCardNavigationView: View {
         NavigationStack {
             Group {
                 if isLoading {
-                    ProgressView("加载卡片...")
+                    LoadingSection()
                 } else if let card = card {
                     CardDetailView(
                         cardList: [card],
@@ -78,22 +81,18 @@ struct NotificationCardNavigationView: View {
                         subjectName: card.subjectName ?? "复习卡片"
                     )
                 } else {
-                    VStack(spacing: 16) {
-                        Image(systemName: "exclamationmark.triangle")
-                            .font(.system(size: 40))
-                            .foregroundColor(.secondary)
-                        Text(errorMessage ?? "卡片加载失败")
-                            .font(.system(size: 14))
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal)
-                        Button("重试") {
-                            Task { await loadCard() }
-                        }
-                        .buttonStyle(.borderedProminent)
+                    AppEmptyStateView(
+                        icon: "exclamationmark.triangle.fill",
+                        iconColor: AppColor.warning,
+                        title: errorMessage ?? "卡片加载失败",
+                        subtitle: "请稍后重试",
+                        actionTitle: "重试"
+                    ) {
+                        Task { await loadCard() }
                     }
                 }
             }
+            .background(AppColor.pageBackground)
             .navigationTitle("复习卡片")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -127,46 +126,29 @@ struct NotificationCardNavigationView: View {
     }
 }
 
-// 自定义 TabBar
+// MARK: - 兼容保留：历史自定义 TabBar 组件（MainTabView 已改用原生 TabView，
+// 但保留符号定义，避免其他文件潜在引用导致编译失败）
+
 struct CustomTabBar: View {
     @Binding var selectedTab: MainTabView.Tab
 
     var body: some View {
         HStack(spacing: 0) {
-            TabBarItem(
-                icon: "house.fill",
-                title: "首页",
-                isSelected: selectedTab == .home
-            ) {
+            TabBarItem(icon: "house.fill", title: "首页", isSelected: selectedTab == .home) {
                 selectedTab = .home
             }
-
-            TabBarItem(
-                icon: "clock.arrow.circlepath",
-                title: "复习",
-                isSelected: selectedTab == .review
-            ) {
+            TabBarItem(icon: "clock.arrow.circlepath", title: "复习", isSelected: selectedTab == .review) {
                 selectedTab = .review
             }
-
-            TabBarItem(
-                icon: "chart.bar.fill",
-                title: "统计",
-                isSelected: selectedTab == .stats
-            ) {
+            TabBarItem(icon: "chart.bar.fill", title: "统计", isSelected: selectedTab == .stats) {
                 selectedTab = .stats
             }
-
-            TabBarItem(
-                icon: "person.fill",
-                title: "我的",
-                isSelected: selectedTab == .profile
-            ) {
+            TabBarItem(icon: "person.fill", title: "我的", isSelected: selectedTab == .profile) {
                 selectedTab = .profile
             }
         }
         .frame(height: 60)
-        .background(Color.white)
+        .background(AppColor.cardBackground)
         .cornerRadius(20, corners: [.topLeft, .topRight])
         .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: -2)
     }
@@ -177,24 +159,24 @@ struct TabBarItem: View {
     let title: String
     let isSelected: Bool
     let action: () -> Void
-    
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
                 Image(systemName: icon)
                     .font(.system(size: 24))
-                    .foregroundColor(isSelected ? AppColor.info : AppColor.inactive)
-                
+                    .foregroundColor(isSelected ? AppColor.primary : AppColor.inactive)
+
                 Text(title)
                     .font(.system(size: 12))
-                    .foregroundColor(isSelected ? AppColor.info : AppColor.inactive)
+                    .foregroundColor(isSelected ? AppColor.primary : AppColor.inactive)
             }
             .frame(maxWidth: .infinity)
         }
     }
 }
 
-// View extension for corner radius
+// View extension for corner radius —— 兼容符号，勿删
 extension View {
     func cornerRadius(_ radius: CGFloat, corners: UIRectCorner) -> some View {
         clipShape(RoundedCorner(radius: radius, corners: corners))
@@ -204,10 +186,10 @@ extension View {
 struct RoundedCorner: Shape {
     var radius: CGFloat = .infinity
     var corners: UIRectCorner = .allCorners
-    
+
     func path(in rect: CGRect) -> Path {
         var path = Path()
-        
+
         let p1 = CGPoint(x: rect.minX, y: rect.minY + radius)
         let p2 = CGPoint(x: rect.minX + radius, y: rect.minY)
         let p3 = CGPoint(x: rect.maxX - radius, y: rect.minY)
@@ -216,37 +198,37 @@ struct RoundedCorner: Shape {
         let p6 = CGPoint(x: rect.maxX - radius, y: rect.maxY)
         let p7 = CGPoint(x: rect.minX + radius, y: rect.maxY)
         let p8 = CGPoint(x: rect.minX, y: rect.maxY - radius)
-        
+
         if corners.contains(.topLeft) {
             path.move(to: p1)
             path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY), tangent2End: p2, radius: radius)
         } else {
             path.move(to: CGPoint(x: rect.minX, y: rect.minY))
         }
-        
+
         if corners.contains(.topRight) {
             path.addLine(to: p3)
             path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY), tangent2End: p4, radius: radius)
         } else {
             path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
         }
-        
+
         if corners.contains(.bottomRight) {
             path.addLine(to: p5)
             path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: p6, radius: radius)
         } else {
             path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
         }
-        
+
         if corners.contains(.bottomLeft) {
             path.addLine(to: p7)
             path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: p8, radius: radius)
         } else {
             path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
         }
-        
+
         path.closeSubpath()
-        
+
         return path
     }
 }

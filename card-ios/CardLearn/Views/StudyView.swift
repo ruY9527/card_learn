@@ -4,7 +4,7 @@ struct StudyView: View {
     @EnvironmentObject var appState: AppState
     let subjectId: Int
     let subjectName: String
-    
+
     @State private var cardList: [Card] = []
     @State private var cardListTotal: Int = 0
     @State private var learnedCount: Int = 0
@@ -25,123 +25,126 @@ struct StudyView: View {
     @State private var selectedCardIndex: Int = 0
     @State private var navigateToProgressCards: Bool = false
     @State private var progressCardsType: String = "learned"
-    
+
     private let apiService = CardApiService.shared
-    
+
+    private var masteryProgress: Double {
+        guard totalCount > 0 else { return 0 }
+        return Double(masteredCount) / Double(totalCount)
+    }
+
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                // 头部统计区域
-                HeaderSection(
-                    subjectName: subjectName,
-                    learned: learnedCount,
-                    mastered: masteredCount,
-                    review: reviewCount,
-                    total: totalCount,
-                    onStatTap: { type in
-                        progressCardsType = type
-                        navigateToProgressCards = true
-                    }
-                )
-                
-                ScrollView {
-                    VStack(spacing: 16) {
-                        // 搜索区域
-                        SearchSection(
-                            keyword: $searchKeyword,
-                            isFocused: $isSearchFocused,
-                            onSearch: {
-                                pageNum = 1
-                                fetchCards()
-                            },
-                            onClear: {
-                                searchKeyword = ""
-                                pageNum = 1
-                                fetchCards()
-                            }
-                        )
-
-                        // 快速开始按钮
-                        if !cardList.isEmpty {
-                            QuickStartButton {
-                                startStudy()
-                            }
-                        }
-
-                        // 筛选标签
-                        FilterTabs(
-                            currentTab: currentTab,
-                            total: cardListTotal,
-                            learned: learnedCount,
-                            onChange: { tab in
-                                currentTab = tab
-                                pageNum = 1
-                                fetchCards()
-                            }
-                        )
-
-                        // 卡片列表
-                        LazyVStack(spacing: 12) {
-                            ForEach(Array(cardList.enumerated()), id: \.element.cardId) { index, card in
-                                CardListItem(card: card)
-                                    .onTapGesture {
-                                        selectedCard = card
-                                        selectedCardIndex = index
-                                        navigateToCardDetail = true
-                                    }
-                            }
-
-                            // 加载更多
-                            if hasMore && !isLoading {
-                                LoadMoreButton {
-                                    loadMore()
-                                }
-                            }
-
-                            // 已加载全部
-                            if !hasMore && !cardList.isEmpty {
-                                AllLoadedText(total: cardListTotal)
-                            }
-                        }
-                        .padding(.horizontal, 16)
-
-                        // 加载中指示器（列表底部，不影响已有内容）
-                        if isLoading {
-                            HStack(spacing: 8) {
-                                ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle(tint: AppColor.primary))
-                                    .scaleEffect(0.8)
-                                Text("加载中...")
-                                    .font(.system(size: 13))
-                                    .foregroundColor(AppColor.textSecondary)
-                            }
-                            .padding(.vertical, 12)
-                        }
-
-                        // 空状态（仅在非加载且列表为空时显示）
-                        if cardList.isEmpty && !isLoading {
-                            EmptyState(tab: currentTab)
-                        }
-                    }
-                    .padding(.top, 16)
-                    .padding(.bottom, 80)
+        // StudyView 由 HomeView 的 NavigationStack push 进来，自身不再嵌套 NavigationStack
+        VStack(spacing: 0) {
+            // 紧凑头部统计 + 快速开始
+            HeaderSection(
+                subjectName: subjectName,
+                learned: learnedCount,
+                mastered: masteredCount,
+                review: reviewCount,
+                total: totalCount,
+                progress: masteryProgress,
+                canStart: !cardList.isEmpty,
+                onStatTap: { type in
+                    progressCardsType = type
+                    navigateToProgressCards = true
+                },
+                onStart: {
+                    startStudy()
                 }
-            }
-            .navigationTitle(subjectName)
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(isPresented: $navigateToCardDetail) {
-                if selectedCard != nil {
-                    CardDetailView(
-                        cardList: cardList,
-                        currentIndex: selectedCardIndex,
-                        subjectId: subjectId,
-                        subjectName: subjectName
+            )
+
+            ScrollView {
+                VStack(spacing: AppSpacing.lg) {
+                    // 筛选标签
+                    FilterTabs(
+                        currentTab: currentTab,
+                        total: cardListTotal,
+                        learned: learnedCount,
+                        onChange: { tab in
+                            currentTab = tab
+                            pageNum = 1
+                            fetchCards()
+                        }
                     )
+
+                    // 卡片列表
+                    LazyVStack(spacing: 12) {
+                        ForEach(Array(cardList.enumerated()), id: \.element.cardId) { index, card in
+                            Button {
+                                selectedCard = card
+                                selectedCardIndex = index
+                                navigateToCardDetail = true
+                            } label: {
+                                CardListItem(card: card)
+                            }
+                            .buttonStyle(.plain)
+                        }
+
+                        // 加载更多
+                        if hasMore && !isLoading {
+                            LoadMoreButton {
+                                loadMore()
+                            }
+                        }
+
+                        // 已加载全部
+                        if !hasMore && !cardList.isEmpty {
+                            AllLoadedText(total: cardListTotal)
+                        }
+                    }
+                    .padding(.horizontal, AppSpacing.lg)
+
+                    // 加载中指示器（列表底部，不影响已有内容）
+                    if isLoading {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                                .progressViewStyle(CircularProgressViewStyle(tint: AppColor.primary))
+                                .scaleEffect(0.8)
+                            Text("加载中...")
+                                .font(.system(size: 13))
+                                .foregroundColor(AppColor.textSecondary)
+                        }
+                        .padding(.vertical, 12)
+                    }
+
+                    // 空状态（仅在非加载且列表为空时显示）
+                    if cardList.isEmpty && !isLoading {
+                        EmptyState(tab: currentTab)
+                    }
                 }
+                .padding(.top, AppSpacing.md)
+                .padding(.bottom, AppSpacing.xl)
             }
-            .navigationDestination(isPresented: $navigateToProgressCards) {
-                ProgressCardsView(type: progressCardsType, subjectId: subjectId)
+            .background(AppColor.pageBackground)
+        }
+        .background(AppColor.pageBackground)
+        .navigationTitle(subjectName)
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $searchKeyword, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索知识点卡片")
+        .onSubmit(of: .search) {
+            pageNum = 1
+            fetchCards()
+        }
+        .onChange(of: searchKeyword) { keyword in
+            if keyword.isEmpty {
+                pageNum = 1
+                fetchCards()
             }
+        }
+        .toolbar(.hidden, for: .tabBar)
+        .navigationDestination(isPresented: $navigateToCardDetail) {
+            if selectedCard != nil {
+                CardDetailView(
+                    cardList: cardList,
+                    currentIndex: selectedCardIndex,
+                    subjectId: subjectId,
+                    subjectName: subjectName
+                )
+            }
+        }
+        .navigationDestination(isPresented: $navigateToProgressCards) {
+            ProgressCardsView(type: progressCardsType, subjectId: subjectId)
         }
         .onAppear {
             pageNum = 1
@@ -160,7 +163,7 @@ struct StudyView: View {
             Text(errorMessage)
         }
     }
-    
+
     private func fetchCards() {
         guard !isLoading else { return }
 
@@ -177,7 +180,7 @@ struct StudyView: View {
                     pageNum: pageNum,
                     pageSize: 20
                 )
-                
+
                 let cards = pageData.records
                 let total = pageData.total
 
@@ -200,13 +203,13 @@ struct StudyView: View {
             isLoading = false
         }
     }
-    
+
     private func fetchStats() {
         Task {
             do {
                 let userId = appState.userInfo?.userId
                 let stats = try await apiService.getSubjectStats(subjectId: subjectId, appUserId: userId)
-                
+
                 learnedCount = stats.learned ?? 0
                 masteredCount = stats.mastered ?? 0
                 reviewCount = stats.review ?? 0
@@ -216,13 +219,13 @@ struct StudyView: View {
             }
         }
     }
-    
+
     private func loadMore() {
         guard hasMore && !isLoading else { return }
         pageNum += 1
         fetchCards()
     }
-    
+
     private func startStudy() {
         // 找到第一个未学习的卡片
         let firstUnlearned = cardList.first { ($0.status ?? 0) == 0 }
@@ -232,7 +235,7 @@ struct StudyView: View {
     }
 }
 
-// 搜索区域
+// 搜索区域（兼容符号保留；现使用原生 .searchable，此组件不再在 body 中调用）
 struct SearchSection: View {
     @Binding var keyword: String
     var isFocused: FocusState<Bool>.Binding
@@ -264,9 +267,8 @@ struct SearchSection: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
-            .background(Color.white)
-            .cornerRadius(12)
-            .shadow(color: Color.black.opacity(0.06), radius: 4, x: 0, y: 2)
+            .background(AppColor.cardBackground)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
 
             Button(action: onSearch) {
                 Image(systemName: "magnifyingglass")
@@ -274,54 +276,81 @@ struct SearchSection: View {
                     .foregroundColor(.white)
                     .frame(width: 44, height: 44)
                     .background(AppColor.primary)
-                    .cornerRadius(12)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, AppSpacing.lg)
     }
 }
 
-// 头部统计区域
+// 头部统计区域（紧凑合并卡）
 struct HeaderSection: View {
     let subjectName: String
     let learned: Int
     let mastered: Int
     let review: Int
     let total: Int
+    var progress: Double = 0
+    var canStart: Bool = true
     let onStatTap: (String) -> Void
+    var onStart: (() -> Void)? = nil
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [AppColor.primary, AppColor.primaryGradientEnd],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text(subjectName)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundColor(.white)
-
-                HStack(spacing: 0) {
-                    StatBox(value: learned, label: "已学习", color: .white)
-                        .onTapGesture { onStatTap("learned") }
-                    StatBox(value: mastered, label: "已掌握", color: AppColor.accentGreen)
-                        .onTapGesture { onStatTap("mastered") }
-                    StatBox(value: review, label: "待复习", color: AppColor.gold)
-                        .onTapGesture { onStatTap("review") }
-                    StatBox(value: total, label: "总卡片", color: .white.opacity(0.8))
-                        .onTapGesture { onStatTap("all") }
+        VStack(spacing: AppSpacing.md) {
+            HStack(alignment: .center, spacing: AppSpacing.md) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("掌握进度")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(AppColor.textSecondary)
+                    Text(String(format: "%.0f%%", progress * 100))
+                        .font(.system(size: 20, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(AppColor.primary)
+                    AppProgressBar(progress: progress, height: 5)
                 }
-                .padding(8)
-                .background(Color.white.opacity(0.15))
-                .cornerRadius(12)
+
+                Spacer(minLength: AppSpacing.sm)
+
+                Button {
+                    onStart?()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "play.fill")
+                        Text("开始刷卡")
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 11)
+                    .background(canStart ? AppColor.primary : AppColor.subtleBackground)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canStart)
             }
-            .padding(20)
+
+            HStack(spacing: 0) {
+                StatBox(value: learned, label: "已学习", color: AppColor.primary)
+                    .onTapGesture { onStatTap("learned") }
+                StatBox(value: mastered, label: "已掌握", color: AppColor.success)
+                    .onTapGesture { onStatTap("mastered") }
+                StatBox(value: review, label: "待复习", color: AppColor.warning)
+                    .onTapGesture { onStatTap("review") }
+                StatBox(value: total, label: "总卡片", color: AppColor.textMedium)
+                    .onTapGesture { onStatTap("all") }
+            }
+            .padding(.top, AppSpacing.sm)
         }
-        .frame(height: 140)
-        .cornerRadius(20, corners: [.bottomLeft, .bottomRight])
-        .padding(.bottom, -20)
+        .padding(AppSpacing.lg)
+        .background(AppColor.cardBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous)
+                .strokeBorder(AppColor.border.opacity(0.5), lineWidth: 0.5)
+        )
+        .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 3)
+        .padding(.horizontal, AppSpacing.lg)
+        .padding(.top, AppSpacing.sm)
     }
 }
 
@@ -333,54 +362,50 @@ struct StatBox: View {
     var body: some View {
         VStack(spacing: 4) {
             Text("\(value)")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .monospacedDigit()
                 .foregroundColor(color)
 
             HStack(spacing: 2) {
                 Text(label)
                     .font(.system(size: 11))
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(AppColor.textSecondary)
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 8))
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(AppColor.disabledText)
             }
         }
         .frame(maxWidth: .infinity)
     }
 }
 
-// 快速开始按钮
+// 快速开始按钮（兼容符号保留；现由 HeaderSection 内置开始刷卡胶囊替代）
 struct QuickStartButton: View {
     let action: () -> Void
-    
+
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                Text("📖")
-                    .font(.system(size: 24))
-                
-                Text("开始学习")
+            HStack(spacing: 8) {
+                Image(systemName: "play.fill")
+                Text("开始刷卡")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.white)
-                
-                Text("左右滑动切换卡片")
-                    .font(.system(size: 12))
-                    .foregroundColor(.white.opacity(0.8))
             }
+            .foregroundColor(.white)
             .frame(maxWidth: .infinity)
             .padding(16)
             .background(
                 LinearGradient(
-                    colors: [AppColor.accentGreen, AppColor.accentGreenEnd],
+                    colors: [AppColor.primary, AppColor.primaryGradientEnd],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
             )
-            .cornerRadius(16)
-            .shadow(color: AppColor.accentGreen.opacity(0.3), radius: 10, x: 0, y: 5)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
+            .shadow(color: AppColor.primary.opacity(0.25), radius: 10, x: 0, y: 5)
         }
-        .padding(.horizontal, 16)
+        .buttonStyle(.plain)
+        .padding(.horizontal, AppSpacing.lg)
     }
 }
 
@@ -390,32 +415,29 @@ struct FilterTabs: View {
     let total: Int
     let learned: Int
     let onChange: (String) -> Void
-    
+
+    private struct TabItem {
+        let key: String
+        let title: String
+        let selected: Bool
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
-            FilterTabItem(
-                title: "全部(\(total))",
-                isSelected: currentTab == "all",
-                action: { onChange("all") }
-            )
-            
-            FilterTabItem(
-                title: "已学(\(learned))",
-                isSelected: currentTab == "learned",
-                action: { onChange("learned") }
-            )
-            
-            FilterTabItem(
-                title: "未学(\(total - learned))",
-                isSelected: currentTab == "unlearned",
-                action: { onChange("unlearned") }
-            )
+        HStack(spacing: 4) {
+            FilterTabItem(title: "全部 \(total)", isSelected: currentTab == "all") {
+                onChange("all")
+            }
+            FilterTabItem(title: "已学 \(learned)", isSelected: currentTab == "learned") {
+                onChange("learned")
+            }
+            FilterTabItem(title: "未学 \(max(0, total - learned))", isSelected: currentTab == "unlearned") {
+                onChange("unlearned")
+            }
         }
-        .padding(12)
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
-        .padding(.horizontal, 16)
+        .padding(4)
+        .background(AppColor.subtleBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+        .padding(.horizontal, AppSpacing.lg)
     }
 }
 
@@ -423,144 +445,147 @@ struct FilterTabItem: View {
     let title: String
     let isSelected: Bool
     let action: () -> Void
-    
+
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 13, weight: isSelected ? .medium : .regular))
-                .foregroundColor(isSelected ? .white : AppColor.textMedium)
-                .padding(.horizontal, 12)
+                .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                .foregroundColor(isSelected ? AppColor.primary : AppColor.textSecondary)
+                .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
                 .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(isSelected ?
-                              LinearGradient(colors: [AppColor.primary, AppColor.primaryGradientEnd], startPoint: .topLeading, endPoint: .bottomTrailing) :
-                              LinearGradient(colors: [AppColor.backgroundLight, AppColor.backgroundLight], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        )
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(isSelected ? AppColor.cardBackground : Color.clear)
                 )
+                .shadow(color: isSelected ? Color.black.opacity(0.05) : Color.clear, radius: 3, x: 0, y: 1)
         }
+        .buttonStyle(.plain)
     }
 }
 
 // 卡片列表项
 struct CardListItem: View {
     let card: Card
-    
+
+    private var theme: (icon: String, color: Color) {
+        SubjectVisualTheme.theme(for: card.subjectName ?? "")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
                 DifficultyBadge(level: card.difficultyLevel ?? 1)
-                
-                Spacer()
-                
                 StatusBadge(status: card.status ?? 0)
-            }
-            
-            Text(card.frontContent)
-                .font(.system(size: 15))
-                .foregroundColor(AppColor.textPrimary)
-                .lineLimit(3)
-            
-            HStack {
-                if let subjectName = card.subjectName {
-                    Text(subjectName)
-                        .font(.system(size: 11))
-                        .foregroundColor(AppColor.primary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(AppColor.infoLight)
-                        .cornerRadius(4)
-                }
-                
-                Text("#\(card.cardId)")
-                    .font(.system(size: 11))
-                    .foregroundColor(AppColor.textSecondary)
-                
+
                 Spacer()
-                
-                Text("点击查看 →")
-                    .font(.system(size: 12))
-                    .foregroundColor(AppColor.primary)
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(AppColor.disabledText)
             }
-            
+
+            Text(card.frontContent)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(AppColor.textPrimary)
+                .lineSpacing(4)
+                .lineLimit(3)
+
+            if let subjectName = card.subjectName, !subjectName.isEmpty {
+                HStack(spacing: 4) {
+                    Image(systemName: theme.icon)
+                    Text(subjectName)
+                }
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(theme.color)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(theme.color.opacity(0.12))
+                .clipShape(Capsule())
+            }
+
             if let tags = card.tags, !tags.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(tags, id: \.self) { tag in
-                        Text(tag)
-                            .font(.system(size: 11))
-                            .foregroundColor(AppColor.textSecondary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppColor.backgroundLight)
-                            .cornerRadius(4)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(tags, id: \.self) { tag in
+                            Text(tag)
+                                .font(.system(size: 11))
+                                .foregroundColor(AppColor.textSecondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(AppColor.subtleBackground)
+                                .clipShape(Capsule())
+                        }
                     }
                 }
             }
         }
-        .padding(12)
-        .background(Color.white)
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .appCardStyle(radius: AppRadius.md, padding: 14)
     }
 }
 
 struct DifficultyBadge: View {
     let level: Int
-    
+
+    private var color: Color {
+        level <= 2 ? AppColor.success : level == 3 ? AppColor.warning : AppColor.error
+    }
+    private var background: Color {
+        level <= 2 ? AppColor.successLight : level == 3 ? AppColor.warningLight : AppColor.errorLight
+    }
+
     var body: some View {
         Text("难度 \(level)")
-            .font(.system(size: 11))
-            .foregroundColor(level <= 2 ? AppColor.green :
-                             level == 3 ? AppColor.orange :
-                             AppColor.danger)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundColor(color)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(level <= 2 ? AppColor.greenLight :
-                        level == 3 ? AppColor.orangeLight :
-                        AppColor.dangerLight)
-            .cornerRadius(4)
+            .background(background)
+            .clipShape(Capsule())
     }
 }
 
 struct StatusBadge: View {
     let status: Int
-    
+
+    private var configuration: (icon: String, title: String, color: Color, background: Color) {
+        switch status {
+        case 2:
+            return ("checkmark.circle.fill", "掌握", AppColor.success, AppColor.successLight)
+        case 1:
+            return ("clock.fill", "模糊", AppColor.warning, AppColor.warningLight)
+        default:
+            return ("circle", "未学", AppColor.textSecondary, AppColor.subtleBackground)
+        }
+    }
+
     var body: some View {
-        Text(status == 2 ? "✓ 掌握" : status == 1 ? "~ 模糊" : "✗ 未学")
-            .font(.system(size: 11))
-            .foregroundColor(status == 2 ? AppColor.green :
-                             status == 1 ? AppColor.amber :
-                             AppColor.neutralGray)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(status == 2 ? AppColor.greenLight :
-                        status == 1 ? AppColor.amberLight :
-                        AppColor.backgroundGray)
-            .cornerRadius(4)
+        let config = configuration
+        return HStack(spacing: 4) {
+            Image(systemName: config.icon)
+            Text(config.title)
+        }
+        .font(.system(size: 11, weight: .medium))
+        .foregroundColor(config.color)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(config.background)
+        .clipShape(Capsule())
     }
 }
 
 // 空状态
 struct EmptyState: View {
     let tab: String
-    
+
     var body: some View {
-        VStack(spacing: 12) {
-            Text("📚")
-                .font(.system(size: 40))
-            
-            Text(tab == "all" ? "该科目暂无卡片数据" :
-                 tab == "learned" ? "还没有学习过的卡片" :
-                 "所有卡片都已学习")
-                .font(.system(size: 16))
-                .foregroundColor(AppColor.textMedium)
-            
-            if tab == "all" {
-                Text("请通过管理后台添加知识点卡片")
-                    .font(.system(size: 13))
-                    .foregroundColor(AppColor.textSecondary)
-            }
-        }
-        .padding(.vertical, 50)
+        AppEmptyStateView(
+            icon: tab == "all" ? "tray" : tab == "learned" ? "book.closed" : "checkmark.seal.fill",
+            iconColor: AppColor.primary,
+            title: tab == "all" ? "该科目暂无卡片数据" :
+                   tab == "learned" ? "还没有学习过的卡片" :
+                   "所有卡片都已学习",
+            subtitle: tab == "all" ? "请通过管理后台添加知识点卡片" : nil
+        )
     }
 }

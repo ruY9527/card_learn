@@ -3,17 +3,15 @@ import SwiftUI
 struct CardDetailView: View {
     @EnvironmentObject var appState: AppState
     @Environment(\.dismiss) private var dismiss
-    
+
     let cardList: [Card]
     let currentIndex: Int
     let subjectId: Int
     let subjectName: String
-    
+
     @State private var currentCardIndex: Int = 0
     @State private var isFlipped: Bool = false
     @State private var progress: Int = 0
-    @State private var dragOffset: CGFloat = 0
-    @State private var isDragging: Bool = false
     @State private var showFeedback: Bool = false
     @State private var showComments: Bool = false
     @State private var commentCount: Int = 0
@@ -21,213 +19,130 @@ struct CardDetailView: View {
     @State private var errorMessage: String = ""
 
     private let apiService = LearningApiService.shared
-    
+
     private var currentCard: Card? {
         if currentCardIndex >= 0 && currentCardIndex < cardList.count {
             return cardList[currentCardIndex]
         }
         return nil
     }
-    
+
     private var totalCount: Int {
         cardList.count
     }
-    
+
     var body: some View {
         VStack(spacing: 0) {
-            // 顶部导航栏
-            HStack {
-                // 左上角返回：直接退出当前页面，而不是切到上一张卡片
+            // 顶部导航：返回 / 科目名+进度 / 下一张
+            HStack(spacing: AppSpacing.md) {
                 Button(action: { dismiss() }) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 20))
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundColor(AppColor.primary)
+                        .frame(width: 36, height: 36)
+                        .background(AppColor.cardBackground)
+                        .clipShape(Circle())
                 }
-                
-                Spacer()
-                
-                Text(subjectName)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(AppColor.textPrimary)
-                    .onTapGesture(count: 2) {
-                        dismiss()
-                    }
-                
-                Spacer()
-                
-                Button(action: goToNext) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 20))
-                        .foregroundColor(AppColor.primary)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Color.white)
-            
-            // 进度指示器
-            HStack(spacing: 4) {
-                ForEach(0..<min(totalCount, 10), id: \.self) { index in
-                    Circle()
-                        .fill(index <= currentCardIndex ? AppColor.primary : AppColor.divider)
-                        .frame(width: 8, height: 8)
-                }
-                
-                if totalCount > 10 {
-                    Text("...")
-                        .font(.system(size: 12))
+                .buttonStyle(.plain)
+
+                Spacer(minLength: 4)
+
+                VStack(spacing: 4) {
+                    Text(subjectName)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(AppColor.textPrimary)
+                        .onTapGesture(count: 2) {
+                            dismiss()
+                        }
+                    Text("\(currentCardIndex + 1) / \(totalCount)")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .monospacedDigit()
                         .foregroundColor(AppColor.textSecondary)
                 }
+
+                Spacer(minLength: 4)
+
+                Button(action: goToNext) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(AppColor.primary)
+                        .frame(width: 36, height: 36)
+                        .background(AppColor.cardBackground)
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
             }
-            .padding(.vertical, 12)
-            
-            // 进度文字
-            Text("\(currentCardIndex + 1) / \(totalCount)")
-                .font(.system(size: 14))
-                .foregroundColor(AppColor.textSecondary)
-                .padding(.bottom, 12)
-            
-            // 卡片滑动区域
+            .padding(.horizontal, AppSpacing.lg)
+            .padding(.vertical, AppSpacing.md)
+            .background(AppColor.cardBackground)
+
+            AppProgressBar(
+                progress: totalCount > 0 ? Double(currentCardIndex + 1) / Double(totalCount) : 0,
+                height: 5
+            )
+
             if let card = currentCard {
-                GeometryReader { geometry in
-                    VStack(spacing: 0) {
-                        ZStack {
-                            // 滑动提示
-                            if isDragging && dragOffset > 50 && currentCardIndex > 0 {
-                                HStack {
-                                    Text("← 上一张")
-                                        .font(.system(size: 14))
-                                        .foregroundColor(AppColor.primary)
-                                        .padding(.leading, 20)
-
-                                    Spacer()
-                                }
+                // 统一 3D 翻转卡片
+                UnifiedFlashcardView(
+                    frontContent: card.frontContent,
+                    backContent: card.backContent,
+                    tags: card.tags ?? [],
+                    starCount: card.difficultyLevel ?? 1,
+                    isFlipped: $isFlipped,
+                    onComment: {
+                        showComments = true
+                    },
+                    onReport: {
+                        showFeedback = true
+                    },
+                    onFlip: nil
+                )
+                .padding(.horizontal, AppSpacing.lg)
+                .padding(.top, AppSpacing.lg)
+                .gesture(
+                    DragGesture(minimumDistance: 60)
+                        .onEnded { value in
+                            guard abs(value.translation.width) > abs(value.translation.height) * 1.4 else {
+                                return
                             }
-
-                            if isDragging && dragOffset < -50 {
-                                HStack {
-                                    Spacer()
-
-                                    Text("下一张 →")
-                                        .font(.system(size: 14))
-                                        .foregroundColor(AppColor.primary)
-                                        .padding(.trailing, 20)
-                                }
+                            if value.translation.width > 80 {
+                                goToPrev()
+                            } else if value.translation.width < -80 {
+                                goToNext()
                             }
-
-                            // 3D翻转卡片
-                            FlipCardView(
-                                frontContent: card.frontContent,
-                                backContent: card.backContent,
-                                difficulty: card.difficultyLevel ?? 1,
-                                isFlipped: isFlipped,
-                                commentCount: commentCount,
-                                onTap: {
-                                    withAnimation(.easeInOut(duration: 0.3)) {
-                                        isFlipped.toggle()
-                                    }
-                                },
-                                onFeedbackTap: {
-                                    showFeedback = true
-                                },
-                                onCommentTap: {
-                                    showComments = true
-                                }
-                            )
-                            .offset(x: dragOffset)
-                            .gesture(
-                                DragGesture()
-                                    .onChanged { value in
-                                        isDragging = true
-                                        dragOffset = value.translation.width
-                                    }
-                                    .onEnded { value in
-                                        isDragging = false
-                                        withAnimation(.easeOut) {
-                                            dragOffset = 0
-                                        }
-
-                                        if value.translation.width > 80 {
-                                            goToPrev()
-                                        } else if value.translation.width < -80 {
-                                            goToNext()
-                                        }
-                                    }
-                            )
                         }
-                        .frame(maxHeight: .infinity)
+                )
 
-                        // 标签展示
-                        if let tags = card.tags, !tags.isEmpty {
-                            HStack(spacing: 8) {
-                                ForEach(tags, id: \.self) { tag in
-                                    Text(tag)
-                                        .font(.system(size: 12))
-                                        .foregroundColor(AppColor.textSecondary)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 4)
-                                        .background(AppColor.backgroundLight)
-                                        .cornerRadius(6)
-                                }
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
-                        }
+                Spacer(minLength: AppSpacing.md)
 
-                        // 学习状态按钮
-                        if isFlipped {
-                            StatusButtons(
-                                onSelect: { status in
-                                    handleStatus(status)
-                                }
-                            )
+                // 掌握度评分条：未翻转显示"查看答案"，已翻转显示三档评分
+                MasteryRatingBar(
+                    isFlipped: isFlipped,
+                    onShowAnswer: {
+                        withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) {
+                            isFlipped = true
                         }
+                    },
+                    onRate: { status in
+                        handleStatus(status)
                     }
-                }
-
-                // 底部进度条
-                VStack(spacing: 8) {
-                    GeometryReader { geometry in
-                        ZStack(alignment: .leading) {
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(AppColor.divider)
-                                .frame(height: 8)
-
-                            RoundedRectangle(cornerRadius: 4)
-                                .fill(AppColor.primary)
-                                .frame(width: geometry.size.width * CGFloat(progress) / 100, height: 8)
-                        }
-                    }
-                    .frame(height: 8)
-
-                    HStack {
-                        Text("\(progress)%")
-                            .font(.system(size: 12))
-                            .foregroundColor(AppColor.primary)
-
-                        Spacer()
-
-                        Text("剩余 \(totalCount - currentCardIndex - 1) 张")
-                            .font(.system(size: 12))
-                            .foregroundColor(AppColor.textSecondary)
-                    }
-                }
-                .padding(16)
-                .background(Color.white)
+                )
+                .padding(.horizontal, AppSpacing.lg)
+                .padding(.bottom, AppSpacing.lg)
             } else {
-                // 加载状态
                 VStack(spacing: 12) {
                     ProgressView()
                         .progressViewStyle(CircularProgressViewStyle(tint: AppColor.primary))
-                    
                     Text("加载中...")
                         .font(.system(size: 14))
                         .foregroundColor(AppColor.textSecondary)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(AppColor.backgroundLight)
+        .background(AppColor.pageBackground)
         .navigationBarHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $showFeedback) {
             if let card = currentCard {
                 FeedbackView(cardId: card.cardId, cardContent: card.frontContent)
@@ -254,7 +169,7 @@ struct CardDetailView: View {
             Text(errorMessage)
         }
     }
-    
+
     private func goToPrev() {
         guard currentCardIndex > 0 else {
             dismiss()
@@ -265,19 +180,19 @@ struct CardDetailView: View {
         isFlipped = false
         updateProgress()
     }
-    
+
     private func goToNext() {
         guard currentCardIndex < cardList.count - 1 else {
             // 已完成所有卡片
             dismiss()
             return
         }
-        
+
         currentCardIndex += 1
         isFlipped = false
         updateProgress()
     }
-    
+
     @MainActor
     private func handleStatus(_ status: Int) {
         guard let card = currentCard else { return }
@@ -354,8 +269,7 @@ struct CardDetailView: View {
 
         appState.saveStats()
     }
-    
-    
+
     private func updateProgress() {
         progress = Int(Double(currentCardIndex + 1) / Double(totalCount) * 100)
     }
@@ -375,7 +289,8 @@ struct CardDetailView: View {
     }
 }
 
-// 3D翻转卡片视图
+// MARK: - 兼容 shim：旧卡片视图符号保留（内部统一委托给 UnifiedFlashcardView / MasteryRatingBar）
+
 struct FlipCardView: View {
     let frontContent: String
     let backContent: String
@@ -387,37 +302,15 @@ struct FlipCardView: View {
     let onCommentTap: () -> Void
 
     var body: some View {
-        ZStack {
-            // 卡片正面
-            CardFrontView(
-                content: frontContent,
-                difficulty: difficulty,
-                onTap: onTap
-            )
-                .opacity(isFlipped ? 0 : 1)
-                .rotation3DEffect(
-                    .degrees(isFlipped ? 180 : 0),
-                    axis: (x: 0, y: 1, z: 0)
-                )
-
-            // 卡片反面
-            CardBackView(
-                content: backContent,
-                difficulty: difficulty,
-                commentCount: commentCount,
-                onTap: onTap,
-                onFeedbackTap: onFeedbackTap,
-                onCommentTap: onCommentTap
-            )
-                .opacity(isFlipped ? 1 : 0)
-                .rotation3DEffect(
-                    .degrees(isFlipped ? 0 : -180),
-                    axis: (x: 0, y: 1, z: 0)
-                )
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        UnifiedFlashcardView(
+            frontContent: frontContent,
+            backContent: backContent,
+            starCount: difficulty,
+            isFlipped: .constant(isFlipped),
+            onComment: onCommentTap,
+            onReport: onFeedbackTap,
+            onFlip: onTap
+        )
     }
 }
 
@@ -427,50 +320,13 @@ struct CardFrontView: View {
     let onTap: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Top bar: badge + difficulty
-            HStack {
-                BadgeView(text: "问题", color: AppColor.info)
-                Spacer()
-                HStack(spacing: 2) {
-                    ForEach(1..<6, id: \.self) { index in
-                        Text("★")
-                            .font(.system(size: 11))
-                            .foregroundColor(index <= difficulty ? AppColor.gold : AppColor.divider)
-                    }
-                }
-                Text("难度")
-                    .font(.system(size: 11))
-                    .foregroundColor(AppColor.textSecondary)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 8)
-
-            // Content area: takes all available space
-            ScrollView {
-                MarkdownText(content, fontSize: 16)
-                    .lineSpacing(6)
-                    .padding(.horizontal, 16)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .layoutPriority(1)
-
-            // Bottom hint
-            HStack {
-                Spacer()
-                Text("点击翻转查看答案")
-                    .font(.system(size: 11))
-                    .foregroundColor(AppColor.info.opacity(0.6))
-                Spacer()
-            }
-            .padding(.vertical, 8)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.1), radius: 10, x: 0, y: 5)
-        .onTapGesture(perform: onTap)
+        UnifiedFlashcardView(
+            frontContent: content,
+            backContent: "",
+            starCount: difficulty,
+            isFlipped: .constant(false),
+            onFlip: onTap
+        )
     }
 }
 
@@ -483,145 +339,23 @@ struct CardBackView: View {
     let onCommentTap: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Top bar: badge + difficulty
-            HStack {
-                BadgeView(text: "答案", color: AppColor.success)
-                Spacer()
-                HStack(spacing: 2) {
-                    ForEach(1..<6, id: \.self) { index in
-                        Text("★")
-                            .font(.system(size: 11))
-                            .foregroundColor(index <= difficulty ? AppColor.gold : AppColor.divider)
-                    }
-                }
-                Text("难度")
-                    .font(.system(size: 11))
-                    .foregroundColor(AppColor.textSecondary)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 8)
-
-            // Content area: takes all available space
-            ScrollView {
-                MarkdownText(content, fontSize: 16)
-                    .lineSpacing(6)
-                    .padding(.horizontal, 16)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .layoutPriority(1)
-
-            // Bottom action bar
-            HStack {
-                Color.clear.frame(width: 60)
-
-                Spacer()
-
-                Button(action: onCommentTap) {
-                    ZStack(alignment: .topTrailing) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "bubble.left.fill")
-                                .font(.system(size: 14))
-                            Text("评论")
-                                .font(.system(size: 13, weight: .medium))
-                        }
-                        .foregroundColor(AppColor.primary)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(AppColor.primary.opacity(0.1))
-                        .cornerRadius(20)
-
-                        if commentCount > 0 {
-                            Text(commentCount > 99 ? "99+" : "\(commentCount)")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, commentCount > 99 ? 5 : 6)
-                                .padding(.vertical, 2)
-                                .background(AppColor.error)
-                                .cornerRadius(10)
-                                .offset(x: 8, y: -6)
-                        }
-                    }
-                }
-
-                Spacer()
-
-                Button(action: onFeedbackTap) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "exclamationmark.bubble")
-                            .font(.system(size: 13))
-                        Text("纠错")
-                            .font(.system(size: 12))
-                    }
-                    .foregroundColor(AppColor.textSecondary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(AppColor.backgroundLight)
-                    .cornerRadius(16)
-                }
-                .frame(width: 70)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.white)
-        .cornerRadius(16)
-        .shadow(color: Color.black.opacity(0.1), radius: 10, x: 0, y: 5)
-        .onTapGesture(perform: onTap)
+        UnifiedFlashcardView(
+            frontContent: "",
+            backContent: content,
+            starCount: difficulty,
+            isFlipped: .constant(true),
+            onComment: onCommentTap,
+            onReport: onFeedbackTap,
+            onFlip: onTap
+        )
     }
 }
 
-struct BadgeView: View {
-    let text: String
-    let color: Color
-    
-    var body: some View {
-        Text(text)
-            .font(.system(size: 12, weight: .medium))
-            .foregroundColor(.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(color)
-            .cornerRadius(4)
-    }
-}
-
-// 学习状态按钮
 struct StatusButtons: View {
     let onSelect: (Int) -> Void
-    
+
     var body: some View {
-        HStack(spacing: 16) {
-            StatusButton(
-                icon: "✗",
-                label: "不熟",
-                color: AppColor.error,
-                bgColor: AppColor.errorLight
-            ) {
-                onSelect(0)
-            }
-            
-            StatusButton(
-                icon: "~",
-                label: "模糊",
-                color: AppColor.warning,
-                bgColor: AppColor.warningLight
-            ) {
-                onSelect(1)
-            }
-            
-            StatusButton(
-                icon: "✓",
-                label: "掌握",
-                color: AppColor.success,
-                bgColor: AppColor.successLight
-            ) {
-                onSelect(2)
-            }
-        }
-        .padding(16)
+        MasteryRatingBar(isFlipped: true, onShowAnswer: {}, onRate: onSelect)
     }
 }
 
@@ -634,26 +368,39 @@ struct StatusButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                ZStack {
-                    Circle()
-                        .fill(bgColor)
-                        .frame(width: 50, height: 50)
-
-                    Text(icon)
-                        .font(.system(size: 20))
-                        .foregroundColor(color)
-                }
-
+            VStack(spacing: 5) {
+                Image(systemName: "circle.fill")
+                    .font(.system(size: 20))
                 Text(label)
-                    .font(.system(size: 14))
-                    .foregroundColor(color)
+                    .font(.system(size: 13, weight: .semibold))
             }
+            .foregroundColor(color)
             .frame(maxWidth: .infinity)
+            .frame(height: 68)
+            .background(bgColor)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
+        .buttonStyle(.plain)
     }
 }
 
+// 徽章（签名保持兼容）
+struct BadgeView: View {
+    let text: String
+    let color: Color
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundColor(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(color)
+            .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+    }
+}
+
+// Markdown 渲染（签名保持兼容）
 struct MarkdownText: View {
     let content: String
     let fontSize: CGFloat

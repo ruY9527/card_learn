@@ -19,11 +19,22 @@ struct HomeView: View {
 
     private let apiService = CardApiService.shared
 
+    private var selectedMajorName: String {
+        if let selected = majorList.first(where: { $0.majorId == appState.selectedMajorId }) {
+            return selected.majorName
+        }
+        return majorList.first?.majorName ?? "请选择专业"
+    }
+
+    private var columns: [GridItem] {
+        [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
-                    // 考研倒计时
+                VStack(spacing: AppSpacing.lg) {
+                    // Hero 考研倒计时
                     if countdownDays > 0 || (sprintConfig?.enabled ?? false) {
                         CountdownBar(
                             days: countdownDays,
@@ -32,139 +43,110 @@ struct HomeView: View {
                         )
                     }
 
-                    // 专业分类下拉选择
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("专业分类")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(AppColor.textPrimary)
-                            .padding(.horizontal, 16)
+                    // 我的科目 + 专业切换胶囊
+                    VStack(alignment: .leading, spacing: AppSpacing.md) {
+                        HStack {
+                            Text("我的科目")
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundColor(AppColor.textPrimary)
 
-                        Menu {
-                            ForEach(majorList) { major in
-                                Button(action: {
-                                    selectMajor(major)
-                                }) {
-                                    HStack {
-                                        Text(major.majorName)
-                                        if appState.selectedMajorId == major.majorId {
-                                            Image(systemName: "checkmark")
+                            Spacer()
+
+                            Menu {
+                                ForEach(majorList) { major in
+                                    Button(action: {
+                                        selectMajor(major)
+                                    }) {
+                                        HStack {
+                                            Text(major.majorName)
+                                            if appState.selectedMajorId == major.majorId {
+                                                Image(systemName: "checkmark")
+                                            }
                                         }
                                     }
                                 }
-                            }
-                        } label: {
-                            HStack {
-                                if let selectedMajor = majorList.first(where: { $0.majorId == appState.selectedMajorId }) {
-                                    Text(selectedMajor.majorName)
-                                        .font(.system(size: 16, weight: .medium))
-                                        .foregroundColor(AppColor.textPrimary)
-                                } else if let firstMajor = majorList.first {
-                                    Text(firstMajor.majorName)
-                                        .font(.system(size: 16, weight: .medium))
-                                        .foregroundColor(AppColor.textPrimary)
-                                } else {
-                                    Text("请选择专业")
-                                        .font(.system(size: 16))
-                                        .foregroundColor(AppColor.textSecondary)
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "graduationcap.fill")
+                                    Text(selectedMajorName)
+                                        .lineLimit(1)
+                                    Image(systemName: "chevron.up.chevron.down")
                                 }
-
-                                Spacer()
-
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 14))
-                                    .foregroundColor(AppColor.textSecondary)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(AppColor.primary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 7)
+                                .background(AppColor.primarySoft)
+                                .clipShape(Capsule())
                             }
-                            .padding(16)
-                            .background(Color.white)
-                            .cornerRadius(12)
-                            .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
                         }
-                        .padding(.horizontal, 16)
-                    }
 
-                    // 科目列表（联动加载）
-                    if appState.selectedMajorId != nil {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack {
-                                Text("科目列表")
-                                    .font(.system(size: 18, weight: .bold))
-                                    .foregroundColor(AppColor.textPrimary)
-
-                                if isLoadingSubjects {
-                                    ProgressView()
-                                        .scaleEffect(0.8)
-                                }
-
-                                Spacer()
-                            }
-                            .padding(.horizontal, 16)
-
+                        // 科目网格
+                        if appState.selectedMajorId != nil {
                             if isLoadingSubjects {
                                 HStack {
                                     Spacer()
-                                    Text("加载科目中...")
+                                    ProgressView("加载科目中...")
                                         .font(.system(size: 14))
                                         .foregroundColor(AppColor.textSecondary)
-                                        .padding(.vertical, 32)
                                     Spacer()
                                 }
+                                .padding(.vertical, 32)
                             } else if subjectList.isEmpty {
-                                HStack {
-                                    Spacer()
-                                    Text("该专业暂无科目数据")
-                                        .font(.system(size: 14))
-                                        .foregroundColor(AppColor.textSecondary)
-                                        .padding(.vertical, 32)
-                                    Spacer()
-                                }
+                                AppEmptyStateView(
+                                    icon: "book.closed.stack",
+                                    title: "该专业暂无科目数据",
+                                    subtitle: "切换专业或下拉刷新试试"
+                                )
                             } else {
-                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 16) {
+                                LazyVGrid(columns: columns, spacing: 12) {
                                     ForEach(subjectList) { subject in
-                                        SubjectItem(subject: subject)
-                                            .onTapGesture {
-                                                selectedSubject = subject
-                                                showStudy = true
-                                            }
+                                        Button {
+                                            selectedSubject = subject
+                                            showStudy = true
+                                        } label: {
+                                            SubjectItem(subject: subject)
+                                        }
+                                        .buttonStyle(.plain)
                                     }
                                 }
-                                .padding(.horizontal, 16)
                             }
                         }
                     }
+                    .padding(.horizontal, AppSpacing.lg)
 
-                    // 推荐卡片
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("今日推荐")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(AppColor.textPrimary)
-                            .padding(.horizontal, 16)
+                    // 今日推荐
+                    VStack(spacing: AppSpacing.md) {
+                        AppSectionHeader(title: "今日推荐", subtitle: "精选高频考点")
 
                         if !recommendCards.isEmpty {
                             LazyVStack(spacing: 12) {
                                 ForEach(recommendCards) { card in
-                                    RecommendCardItem(card: card)
-                                        .onTapGesture {
-                                            selectedCard = card
-                                            showCardDetail = true
-                                        }
+                                    Button {
+                                        selectedCard = card
+                                        showCardDetail = true
+                                    } label: {
+                                        RecommendCardItem(card: card)
+                                    }
+                                    .buttonStyle(.plain)
                                 }
                             }
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, AppSpacing.lg)
                         } else {
-                            VStack {
-                                Text("暂无推荐卡片")
-                                    .font(.system(size: 14))
-                                    .foregroundColor(AppColor.textSecondary)
-                                    .padding(.vertical, 32)
-                            }
-                            .padding(.horizontal, 16)
+                            AppEmptyStateView(
+                                icon: "sparkles",
+                                title: "暂无推荐卡片",
+                                subtitle: "切换专业或下拉刷新试试"
+                            )
                         }
                     }
                 }
-                .padding(.top, 16)
+                .padding(.top, AppSpacing.sm)
+                .padding(.bottom, AppSpacing.xl)
             }
-            .navigationTitle("考研知识点学习卡片")
-            .navigationBarTitleDisplayMode(.inline)
+            .background(AppColor.pageBackground)
+            .navigationTitle("408 卡片")
+            .navigationBarTitleDisplayMode(.large)
             .refreshable {
                 // 等待刷新真正完成后再结束下拉动画
                 await refreshData()
@@ -217,7 +199,7 @@ struct HomeView: View {
             // 获取专业列表
             do {
                 majorList = try await apiService.getMajorList()
-                
+
                 // 尝试恢复用户之前选择的专业
                 if let savedMajorId = appState.selectedMajorId {
                     // 检查保存的专业是否在列表中
@@ -268,12 +250,12 @@ struct HomeView: View {
                 calculateDefaultCountdown()
             }
         }
-        
+
         // 如果有保存的专业且与当前显示不同，重新加载
         if let savedMajorId = appState.selectedMajorId {
-            let needsReload = subjectList.isEmpty || 
+            let needsReload = subjectList.isEmpty ||
                 majorList.first(where: { $0.majorId == savedMajorId })?.majorId != savedMajorId
-            
+
             if needsReload {
                 Task {
                     await fetchSubjects(majorId: savedMajorId)
@@ -352,10 +334,10 @@ struct HomeView: View {
     private func selectMajor(_ major: Major) {
         // 保存用户选择的专业
         appState.saveSelectedMajor(majorId: major.majorId, majorName: major.majorName)
-        
+
         subjectList = []
         recommendCards = []
-        
+
         Task {
             await fetchSubjects(majorId: major.majorId)
             await fetchRecommendCards(majorId: major.majorId)
@@ -402,44 +384,56 @@ struct CountdownBar: View {
     let examName: String
 
     var body: some View {
-        VStack {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(text)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(.white)
-
-                    Text(examName)
-                        .font(.system(size: 13))
-                        .foregroundColor(.white.opacity(0.7))
-                }
-
-                Spacer()
-
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text("\(days)")
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundColor(.white)
-
-                    Text("天")
-                        .font(.system(size: 14))
-                        .foregroundColor(.white.opacity(0.8))
-                }
-            }
-            .padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color.white.opacity(0.1))
-            )
-        }
-        .padding(20)
-        .background(
+        ZStack(alignment: .topTrailing) {
             LinearGradient(
                 colors: [AppColor.primary, AppColor.primaryGradientEnd],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-        )
+
+            // 装饰光晕
+            Circle()
+                .fill(Color.white.opacity(0.08))
+                .frame(width: 150, height: 150)
+                .offset(x: 40, y: -50)
+
+            HStack(alignment: .center, spacing: AppSpacing.md) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(text)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.white.opacity(0.85))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.white.opacity(0.18))
+                        .clipShape(Capsule())
+
+                    Text(examName == "距离考研还有" ? "考研倒计时" : examName)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(.white)
+
+                    Text("每天进步一点点，坚持就是胜利")
+                        .font(.system(size: 12))
+                        .foregroundColor(.white.opacity(0.75))
+                }
+
+                Spacer(minLength: AppSpacing.sm)
+
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text("\(days)")
+                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(.white)
+                    Text("天")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(.white.opacity(0.85))
+                }
+            }
+            .padding(AppSpacing.xl)
+        }
+        .frame(height: 140)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.xl, style: .continuous))
+        .shadow(color: AppColor.primary.opacity(0.2), radius: 14, x: 0, y: 6)
+        .padding(.horizontal, AppSpacing.lg)
     }
 }
 
@@ -447,23 +441,45 @@ struct CountdownBar: View {
 struct SubjectItem: View {
     let subject: Subject
 
-    var body: some View {
-        VStack(spacing: 8) {
-            ZStack {
-                Circle()
-                    .fill(AppColor.info)
-                    .frame(width: 40, height: 40)
+    private var theme: (icon: String, color: Color) {
+        SubjectVisualTheme.theme(for: subject.subjectName)
+    }
 
-                Text(String(subject.subjectName.prefix(1)))
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.white)
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            HStack(alignment: .top) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(theme.color.opacity(0.14))
+                    Image(systemName: theme.icon)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(theme.color)
+                }
+                .frame(width: 38, height: 38)
+
+                Spacer()
+
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(AppColor.disabledText)
             }
 
-            Text(subject.subjectName)
-                .font(.system(size: 12))
-                .foregroundColor(AppColor.textPrimary)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(subject.subjectName)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(AppColor.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text("进入学习")
+                    .font(.system(size: 11))
+                    .foregroundColor(AppColor.textSecondary)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .appCardStyle(radius: AppRadius.lg, padding: 14)
+        .scaleEffect(1.0)
     }
 }
 
@@ -471,40 +487,54 @@ struct SubjectItem: View {
 struct RecommendCardItem: View {
     let card: Card
 
+    private var theme: (icon: String, color: Color) {
+        SubjectVisualTheme.theme(for: card.subjectName ?? "")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
             HStack {
-                Text(card.subjectName ?? "")
-                    .font(.system(size: 11))
-                    .foregroundColor(AppColor.info)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(AppColor.blueLight)
-                    .cornerRadius(4)
+                HStack(spacing: 4) {
+                    Image(systemName: theme.icon)
+                    Text(card.subjectName ?? "")
+                    Spacer()
+                }
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(theme.color)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(theme.color.opacity(0.12))
+                .clipShape(Capsule())
 
                 Spacer()
+
+                HStack(spacing: 3) {
+                    ForEach(0..<5, id: \.self) { index in
+                        Circle()
+                            .frame(width: 5, height: 5)
+                            .foregroundColor(index < (card.difficultyLevel ?? 1) ? theme.color : AppColor.divider)
+                    }
+                }
             }
 
             Text(card.frontContent)
-                .font(.system(size: 14))
+                .font(.system(size: 15, weight: .medium))
                 .foregroundColor(AppColor.textPrimary)
+                .lineSpacing(4)
                 .lineLimit(3)
 
             HStack {
-                Text("难度: \(card.difficultyLevel ?? 1)级")
-                    .font(.system(size: 12))
-                    .foregroundColor(AppColor.textSecondary)
+                Text("点击查看答案")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(AppColor.primary)
 
                 Spacer()
 
-                Text("点击查看答案")
-                    .font(.system(size: 12))
-                    .foregroundColor(AppColor.info)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(AppColor.primary)
             }
         }
-        .padding(16)
-        .background(Color.white)
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+        .appCardStyle(radius: AppRadius.lg, padding: AppSpacing.lg)
     }
 }

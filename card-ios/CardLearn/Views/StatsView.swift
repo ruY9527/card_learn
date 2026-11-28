@@ -12,11 +12,12 @@ struct StatsView: View {
     @State private var navigateToCurrentStreak = false
     @State private var navigateToLongestStreak = false
     @State private var navigateToTotalDays = false
+    @State private var navigateToReport = false
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: AppSpacing.lg) {
                     if isLoading && stats == nil {
                         LoadingSection()
                     } else {
@@ -33,9 +34,10 @@ struct StatsView: View {
                         subjectProgressSection
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 20)
+                .padding(.horizontal, AppSpacing.lg)
+                .padding(.bottom, AppSpacing.xl)
             }
+            .background(AppColor.pageBackground)
             .navigationTitle("学习统计")
             .navigationBarTitleDisplayMode(.inline)
             .refreshable {
@@ -65,8 +67,11 @@ struct StatsView: View {
     // MARK: - Streak 卡片
 
     private var streakCard: some View {
-        VStack(spacing: 16) {
-            HStack {
+        VStack(spacing: AppSpacing.lg) {
+            HStack(spacing: 8) {
+                Image(systemName: "flame.fill")
+                    .font(.system(size: 16))
+                    .foregroundColor(.white)
                 Text("学习连续记录")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundColor(.white)
@@ -77,9 +82,9 @@ struct StatsView: View {
                 streakItem(
                     value: stats?.currentStreak ?? 0,
                     label: "当前连续",
-                    icon: "flame.fill",
-                    color: .white
+                    icon: "flame.fill"
                 )
+                .contentShape(Rectangle())
                 .onTapGesture { navigateToCurrentStreak = true }
 
                 Divider()
@@ -89,9 +94,9 @@ struct StatsView: View {
                 streakItem(
                     value: stats?.longestStreak ?? 0,
                     label: "最长连续",
-                    icon: "trophy.fill",
-                    color: .white
+                    icon: "trophy.fill"
                 )
+                .contentShape(Rectangle())
                 .onTapGesture { navigateToLongestStreak = true }
 
                 Divider()
@@ -101,13 +106,13 @@ struct StatsView: View {
                 streakItem(
                     value: stats?.totalStudyDays ?? 0,
                     label: "累计天数",
-                    icon: "calendar",
-                    color: .white
+                    icon: "calendar"
                 )
+                .contentShape(Rectangle())
                 .onTapGesture { navigateToTotalDays = true }
             }
         }
-        .padding(20)
+        .padding(AppSpacing.xl)
         .background(
             LinearGradient(
                 colors: [AppColor.primary, AppColor.primaryGradientEnd],
@@ -115,23 +120,24 @@ struct StatsView: View {
                 endPoint: .bottomTrailing
             )
         )
-        .cornerRadius(16)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg, style: .continuous))
         .shadow(color: AppColor.primary.opacity(0.3), radius: 8, x: 0, y: 4)
     }
 
-    private func streakItem(value: Int, label: String, icon: String, color: Color) -> some View {
+    private func streakItem(value: Int, label: String, icon: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 20))
-                .foregroundColor(color)
+                .font(.system(size: 18))
+                .foregroundColor(.white.opacity(0.85))
 
             Text("\(value)")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(color)
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundColor(.white)
 
             Text(label)
                 .font(.system(size: 11))
-                .foregroundColor(color.opacity(0.8))
+                .foregroundColor(.white.opacity(0.8))
         }
         .frame(maxWidth: .infinity)
     }
@@ -139,74 +145,74 @@ struct StatsView: View {
     // MARK: - 今日学习
 
     private var todayCard: some View {
-        HStack(spacing: 16) {
-            todayItem(
-                count: stats?.learnedToday ?? 0,
-                label: "今日学习",
-                color: AppColor.info
-            )
-            .onTapGesture { navigateToTodayLearned = true }
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                todayItem(
+                    icon: "book.closed.fill",
+                    count: stats?.learnedToday ?? 0,
+                    label: "今日学习",
+                    color: AppColor.info
+                )
+                .contentShape(Rectangle())
+                .onTapGesture { navigateToTodayLearned = true }
 
-            todayItem(
-                count: stats?.masteredToday ?? 0,
-                label: "今日掌握",
-                color: AppColor.success
-            )
-            .onTapGesture { navigateToTodayMastered = true }
+                Divider()
+                    .frame(height: 44)
+
+                todayItem(
+                    icon: "checkmark.seal.fill",
+                    count: stats?.masteredToday ?? 0,
+                    label: "今日掌握",
+                    color: AppColor.success
+                )
+                .contentShape(Rectangle())
+                .onTapGesture { navigateToTodayMastered = true }
+            }
         }
+        .appCardStyle(radius: AppRadius.lg, padding: 0)
     }
 
-    private func todayItem(count: Int, label: String, color: Color) -> some View {
+    private func todayItem(icon: String, count: Int, label: String, color: Color) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "book.fill")
-                .font(.system(size: 20))
-                .foregroundColor(color)
+            ZStack {
+                RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
+                    .fill(color.opacity(0.14))
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(color)
+            }
+            .frame(width: 36, height: 36)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(count)")
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .monospacedDigit()
                     .foregroundColor(AppColor.textPrimary)
                 Text(label)
                     .font(.system(size: 12))
                     .foregroundColor(AppColor.textSecondary)
             }
+
+            Spacer(minLength: 0)
         }
+        .padding(AppSpacing.lg)
         .frame(maxWidth: .infinity)
-        .padding(16)
-        .background(Color.white)
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
     }
 
     // MARK: - 学习报告入口
 
     private var reportEntry: some View {
-        NavigationLink(destination: ReportView()) {
-            HStack(spacing: 12) {
-                Image(systemName: "doc.text.fill")
-                    .font(.system(size: 20))
-                    .foregroundColor(Color(hex: "667eea"))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("学习报告")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(AppColor.textPrimary)
-                    Text("查看周报和月报，了解学习趋势")
-                        .font(.system(size: 12))
-                        .foregroundColor(AppColor.textSecondary)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14))
-                    .foregroundColor(.secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(16)
-            .background(Color.white)
-            .cornerRadius(12)
-            .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+        AppMenuRow(
+            icon: "doc.text.magnifyingglass",
+            iconColor: AppColor.primary,
+            title: "学习报告",
+            subtitle: "查看周报和月报，了解学习趋势"
+        ) {
+            navigateToReport = true
+        }
+        .appCardStyle(radius: AppRadius.lg, padding: 0)
+        .navigationDestination(isPresented: $navigateToReport) {
+            ReportView()
         }
     }
 
@@ -234,42 +240,39 @@ struct StatsView: View {
     }
 
     private var subjectProgressSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("科目进度")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(AppColor.textPrimary)
-
-                Spacer()
-
-                // 专业下拉选择
-                Menu {
-                    Button("全部专业") { selectedMajorId = nil }
-                    ForEach(majors, id: \.id) { major in
-                        Button(major.name) { selectedMajorId = major.id }
+        VStack(alignment: .leading, spacing: AppSpacing.md) {
+            AppSectionHeader(
+                title: "科目进度",
+                trailing: AnyView(
+                    Menu {
+                        Button("全部专业") { selectedMajorId = nil }
+                        ForEach(majors, id: \.id) { major in
+                            Button(major.name) { selectedMajorId = major.id }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(selectedMajorName)
+                                .font(.system(size: 13, weight: .medium))
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 10))
+                        }
+                        .foregroundColor(AppColor.primary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(AppColor.primarySoft)
+                        .clipShape(Capsule())
                     }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(selectedMajorName)
-                            .font(.system(size: 13))
-                            .foregroundColor(AppColor.primary)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10))
-                            .foregroundColor(AppColor.primary)
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(AppColor.primary.opacity(0.1))
-                    .cornerRadius(8)
-                }
-            }
+                )
+            )
 
             if filteredSubjects.isEmpty {
-                Text("暂无学习数据")
-                    .font(.system(size: 14))
-                    .foregroundColor(AppColor.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 20)
+                AppEmptyStateView(
+                    icon: "chart.bar",
+                    iconColor: AppColor.primary,
+                    title: "暂无学习数据",
+                    subtitle: "开始学习后这里会显示各科目掌握情况"
+                )
+                .appCardStyle(radius: AppRadius.lg, padding: 0)
             } else {
                 ForEach(filteredSubjects) { subject in
                     SubjectProgressCard(subject: subject)
@@ -316,33 +319,39 @@ struct StatsView: View {
 struct SubjectProgressCard: View {
     let subject: SubjectProgressResponse
 
+    private var theme: (icon: String, color: Color) {
+        SubjectVisualTheme.theme(for: subject.subjectName)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous)
+                        .fill(theme.color.opacity(0.14))
+                    Image(systemName: theme.icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(theme.color)
+                }
+                .frame(width: 32, height: 32)
+
                 Text(subject.subjectName)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundColor(AppColor.textPrimary)
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 Text(String(format: "%.1f%%", subject.masteryRate))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .monospacedDigit()
                     .foregroundColor(masteryColor)
             }
 
-            // 进度条
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(AppColor.backgroundLight)
-                        .frame(height: 8)
-
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(masteryGradient)
-                        .frame(width: geometry.size.width * CGFloat(subject.masteryRate / 100), height: 8)
-                }
-            }
-            .frame(height: 8)
+            AppProgressBar(
+                progress: max(0, min(1, subject.masteryRate / 100)),
+                height: 7,
+                foregroundColor: masteryColor
+            )
 
             HStack {
                 Text("已学 \(subject.learnedCount)/\(subject.totalCards)")
@@ -356,10 +365,7 @@ struct SubjectProgressCard: View {
                     .foregroundColor(AppColor.textSecondary)
             }
         }
-        .padding(14)
-        .background(Color.white)
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.05), radius: 5, x: 0, y: 2)
+        .appCardStyle(radius: AppRadius.md, padding: 14)
     }
 
     private var masteryColor: Color {
@@ -367,15 +373,5 @@ struct SubjectProgressCard: View {
         if subject.masteryRate >= 50 { return AppColor.info }
         if subject.masteryRate >= 20 { return AppColor.warning }
         return AppColor.error
-    }
-
-    private var masteryGradient: LinearGradient {
-        if subject.masteryRate >= 80 {
-            return LinearGradient(colors: [AppColor.accentGreen, AppColor.accentGreenEnd], startPoint: .leading, endPoint: .trailing)
-        }
-        if subject.masteryRate >= 50 {
-            return LinearGradient(colors: [AppColor.info, AppColor.primary], startPoint: .leading, endPoint: .trailing)
-        }
-        return LinearGradient(colors: [AppColor.warning, AppColor.orange], startPoint: .leading, endPoint: .trailing)
     }
 }
