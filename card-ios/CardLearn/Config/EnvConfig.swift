@@ -11,20 +11,28 @@ struct EnvConfig {
     /// 当前环境：Debug 构建自动使用开发环境，Release 构建自动使用生产环境
     /// 也可通过 UserDefaults 手动覆盖（用于测试）
     static var current: AppEnvironment {
-        // 优先检查手动覆盖
-        let raw = UserDefaults.standard.string(forKey: AppKey.environment) ?? ""
-        if raw == "production" {
-            return .production
-        }
-        if raw == "development" {
+        get {
+            // 优先检查手动覆盖
+            let raw = UserDefaults.standard.string(forKey: AppKey.environment) ?? ""
+            if raw == "production" {
+                return .production
+            }
+            if raw == "development" {
+                return .development
+            }
+            // 未手动设置时，根据编译配置自动选择
+            #if DEBUG
             return .development
+            #else
+            return .production
+            #endif
         }
-        // 未手动设置时，根据编译配置自动选择
-        #if DEBUG
-        return .development
-        #else
-        return .production
-        #endif
+        set {
+            UserDefaults.standard.set(
+                newValue == .production ? "production" : "development",
+                forKey: AppKey.environment
+            )
+        }
     }
 
     /// 获取当前环境的配置

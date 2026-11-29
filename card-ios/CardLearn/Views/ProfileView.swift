@@ -359,6 +359,9 @@ struct SettingsSection: View {
     @EnvironmentObject var appState: AppState
     @State private var notificationEnabled: Bool = NotificationPreferences.shared.reminderEnabled
     @State private var soundEnabled: Bool = UserDefaults.standard.bool(forKey: AppKey.sound)
+    #if DEBUG
+    @State private var selectedEnv: String = EnvConfig.current == .production ? "production" : "development"
+    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -366,7 +369,6 @@ struct SettingsSection: View {
                 icon: "bell.badge",
                 iconColor: AppColor.primary,
                 title: "学习提醒",
-                showChevron: false,
                 trailing: AnyView(
                     Toggle("", isOn: Binding(
                         get: { notificationEnabled },
@@ -394,6 +396,7 @@ struct SettingsSection: View {
                     .labelsHidden()
                     .tint(AppColor.primary)
                 ),
+                showChevron: false,
                 action: {}
             )
             Divider().padding(.leading, 58)
@@ -402,7 +405,6 @@ struct SettingsSection: View {
                 icon: "speaker.wave.2.fill",
                 iconColor: AppColor.warning,
                 title: "音效",
-                showChevron: false,
                 trailing: AnyView(
                     Toggle("", isOn: Binding(
                         get: { soundEnabled },
@@ -414,6 +416,7 @@ struct SettingsSection: View {
                     .labelsHidden()
                     .tint(AppColor.primary)
                 ),
+                showChevron: false,
                 action: {}
             )
 
@@ -423,11 +426,13 @@ struct SettingsSection: View {
                 icon: "gearshape.2",
                 iconColor: AppColor.textSecondary,
                 title: "环境切换",
-                showChevron: false,
                 trailing: AnyView(
                     Picker("", selection: Binding(
-                        get: { EnvConfig.current == .production ? "production" : "development" },
-                        set: { EnvConfig.current = $0 == "production" ? .production : .development }
+                        get: { selectedEnv },
+                        set: { newValue in
+                            selectedEnv = newValue
+                            EnvConfig.current = newValue == "production" ? .production : .development
+                        }
                     )) {
                         Text("开发").tag("development")
                         Text("生产").tag("production")
@@ -435,6 +440,7 @@ struct SettingsSection: View {
                     .pickerStyle(.segmented)
                     .frame(width: 120)
                 ),
+                showChevron: false,
                 action: {}
             )
 #endif
