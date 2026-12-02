@@ -15,9 +15,9 @@ Page({
 
     // 状态映射
     statusMap: {
-      learned: { title: '已学习卡片', color: '#409eff' },
-      mastered: { title: '已掌握卡片', color: '#67c23a' },
-      review: { title: '待复习卡片', color: '#e6a23c' }
+      learned: { title: '已学习卡片', color: '#4F63F0' },
+      mastered: { title: '已掌握卡片', color: '#22A861' },
+      review: { title: '待复习卡片', color: '#F59E0B' }
     }
   },
 

@@ -39,8 +39,8 @@ spring:
       matching-strategy: ant_path_matcher
 
 mybatis-plus:
-  mapper-locations: classpath:mapper/*.xml
-  type-aliases-package: com.card.learn.entity
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-aliases-package: com.card.learn.module.*.model.entity
   configuration:
     map-underscore-to-camel-case: true
   global-config:

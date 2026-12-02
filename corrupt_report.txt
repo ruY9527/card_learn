@@ -1,0 +1,52 @@
+====================card-learn-boot\src\main\java\com\card\learn\module\community\controller\MiniCommentController.java
+31| * 灏忕▼搴忚瘎璁?绗旇Controller
+32| * 鎵€鏈夌敤鎴风鏈夎鍐欏潎浠?SecurityContext 鍙栧綋鍓嶇櫥褰曠敤鎴凤紝绂佹淇′换鍓嶇浼犲叆鐨?userId锛堥槻 IDOR锛夈€? */
+35|@Api(tags = "灏忕▼搴忚瘎璁?绗旇")
+43|     * 鎻愪氦璇勮锛堝彲鍚屾椂鏍囪涓虹瑪璁帮級
+46|    @ApiOperation("鎻愪氦璇勮")
+49|        // 浠呬粠 DTO 鎷疯礉瀹㈡埛绔彲鍐欏瓧娈碉紝userId/status/鐐硅禐鏁扮瓑鐢辨湇鍔＄鍐冲畾锛岄槻 Mass Assignment
+62|     * 鑾峰彇鍗＄墖璇勮鍒楄〃锛堟父瀹㈠彲璇伙紝userId 浠呯敤浜庢爣璁板綋鍓嶇敤鎴锋槸鍚﹀凡鐐硅禐锛?     */
+64|    @ApiOperation("鑾峰彇鍗＄墖璇勮鍒楄〃")
+73|     * 鑾峰彇鍗＄墖璇勮缁熻
+76|    @ApiOperation("鑾峰彇鍗＄墖璇勮缁熻")
+82|     * 鑾峰彇鎴戠殑绗旇鍒楄〃
+85|    @ApiOperation("鑾峰彇鎴戠殑绗旇鍒楄〃")
+92|     * 缂栬緫绗旇
+95|    @ApiOperation("缂栬緫绗旇")
+104|     * 鍒犻櫎绗旇
+107|    @ApiOperation("鍒犻櫎绗旇")
+115|     * 瀵煎嚭绗旇
+118|    @ApiOperation("瀵煎嚭绗旇")
+125|     * 鍙栧綋鍓嶇櫥褰曠敤鎴稩D锛屾湭鐧诲綍鏃舵姏鍑哄搴旀彁绀?     */
+====================card-learn-boot\src\main\java\com\card\learn\module\community\mapper\BizCardCommentMapper.java
+14| * 闂崱璇勮Mapper鎺ュ彛
+20|     * 鍒嗛〉鏌ヨ璇勮鍒楄〃锛堝叧鑱斿崱鐗囦俊鎭級
+31|     * 鑾峰彇鍗＄墖璇勮缁熻
+36|     * 鍒嗛〉鏌ヨ鐢ㄦ埛鐨勭瑪璁板垪琛?
+49|    /** 鍘熷瓙澧炲噺鍥炲鏁帮紙骞跺彂瀹夊叏锛?*/
+53|    /** 鍘熷瓙澧炲噺鍠滄鏁?*/
+====================card-learn-boot\src\main\java\com\card\learn\module\community\service\IBizCardCommentService.java
+13| * 闂崱璇勮Service鎺ュ彛
+18|     * 鍒嗛〉鏌ヨ璇勮鍒楄〃锛堝寘鍚崱鐗囦俊鎭級
+23|     * 鎻愪氦璇勮锛堝姡璐ㄨ瘎璁鸿嚜鍔ㄧ敓鎴愬弽棣堬級
+33|     * 澶勭悊璇勮锛堟爣璁颁负宸插鐞嗭級
+38|     * 鑾峰彇鍗＄墖璇勮缁熻
+43|     * 鍒嗛〉鏌ヨ鐢ㄦ埛鐨勭瑪璁板垪琛?
+48|     * 缂栬緫绗旇
+53|     * 鍒犻櫎绗旇
+====================card-learn-boot\src\main\java\com\card\learn\module\community\service\impl\BizCardCommentServiceImpl.java
+26| * 闂崱璇勮Service瀹炵幇
+32|    /** 瀵煎嚭绗旇鏃剁殑鏈€澶ч噰闆嗘潯鏁?*/
+48|        // 鏌ヨ鐢ㄦ埛鏄电О
+56|        // 淇濆瓨璇勮
+70|        // 濡傛灉鏄姡璐ㄨ瘎璁猴紝鑷姩鍒涘缓鍙嶉璁板綍
+====================card-learn-boot\src\main\resources\mapper\community\BizCardCommentMapper.xml
+5|    <!-- 璇勮缁熻缁撴灉绫?-->
+13|    <!-- 鍒嗛〉鏌ヨ璇勮鍒楄〃锛堝叧鑱斿崱鐗囦俊鎭紝鍚偣璧炵姸鎬侊級 -->
+35|                WHEN 'QUALITY' THEN '浼樿川鍐呭'
+36|                WHEN 'POOR' THEN '鍔ｈ川鍐呭'
+37|                ELSE '涓€ц瘎浠?
+41|                WHEN '1' THEN '宸插鐞?
+43|                ELSE '鏈煡'
+69|    <!-- 鑾峰彇鍗＄墖璇勮缁熻 -->
+80|    <!-- 鍒嗛〉鏌ヨ鐢ㄦ埛鐨勭瑪璁板垪琛?-->

@@ -1,0 +1,88 @@
+package com.card.learn.module.content.controller;
+
+import com.card.learn.common.model.Result;
+import com.card.learn.module.content.model.dto.MiniCardDTO;
+import com.card.learn.module.content.model.dto.MiniCardQueryDTO;
+import com.card.learn.module.content.model.dto.MiniMajorDTO;
+import com.card.learn.module.content.model.dto.MiniSubjectDTO;
+import com.card.learn.module.system.model.dto.SprintConfigDTO;
+import com.card.learn.module.content.service.MiniCatalogService;
+import com.card.learn.common.model.PageResultVO;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 小程序目录控制器（专业、科目、卡片浏览与推荐）
+ */
+@RestController
+@RequestMapping("/miniprogram")
+@Api(tags = "小程序公开接口")
+@RequiredArgsConstructor
+public class MiniCatalogController {
+
+    private final MiniCatalogService miniCatalogService;
+
+    /**
+     * 获取专业列表
+     */
+    @GetMapping("/majors")
+    @ApiOperation("获取专业列表")
+    public Result<List<MiniMajorDTO>> getMajors() {
+        return Result.success(miniCatalogService.listMajors());
+    }
+
+    /**
+     * 获取科目列表
+     */
+    @GetMapping("/subjects")
+    @ApiOperation("获取科目列表")
+    public Result<List<MiniSubjectDTO>> getSubjects(@RequestParam(required = false) Long majorId) {
+        return Result.success(miniCatalogService.listSubjects(majorId));
+    }
+
+    /**
+     * 分页获取卡片列表
+     */
+    @GetMapping("/cards")
+    @ApiOperation("分页获取卡片")
+    public Result<PageResultVO<MiniCardDTO>> getCards(MiniCardQueryDTO queryDTO) {
+        return Result.success(miniCatalogService.pageCards(queryDTO));
+    }
+
+    /**
+     * 获取卡片详情
+     */
+    @GetMapping("/cards/{id}")
+    @ApiOperation("获取卡片详情")
+    public Result<MiniCardDTO> getCardById(@PathVariable Long id) {
+        return Result.success(miniCatalogService.getCardDetail(id));
+    }
+
+    /**
+     * 获取今日推荐卡片（每个科目随机2条）
+     *
+     * @param majorId 专业ID（可选，不传则获取所有专业的推荐）
+     */
+    @GetMapping("/recommend")
+    @ApiOperation("获取今日推荐卡片")
+    public Result<List<MiniCardDTO>> getRecommendCards(@RequestParam(required = false) Long majorId) {
+        return Result.success(miniCatalogService.listRecommendCards(majorId));
+    }
+
+    /**
+     * 获取冲刺配置（倒计时）
+     */
+    @GetMapping("/sprint-config")
+    @ApiOperation("获取冲刺配置")
+    public Result<SprintConfigDTO> getSprintConfig() {
+        return Result.success(miniCatalogService.getSprintConfig());
+    }
+}

@@ -1,0 +1,5 @@
+45	card-learn-boot\src\main\java\com\card\learn\module\community\controller\MiniCommentController.java
+23	card-learn-boot\src\main\java\com\card\learn\module\community\service\IBizCardCommentService.java
+17	card-learn-boot\src\main\java\com\card\learn\module\community\mapper\BizCardCommentMapper.java
+15	card-learn-boot\src\main\resources\mapper\community\BizCardCommentMapper.xml
+9	card-learn-boot\src\main\java\com\card\learn\module\community\service\impl\BizCardCommentServiceImpl.java

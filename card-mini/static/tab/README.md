@@ -1,23 +1,12 @@
 /**
  * TabBar 图标说明
- * 
- * 请将以下图标文件放置到 static/tab/ 目录下：
- * 
- * 1. home.png (81x81 像素) - 首页未选中图标
- * 2. home-active.png (81x81 像素) - 首页选中图标
- * 3. study.png (81x81 像素) - 学习未选中图标
- * 4. study-active.png (81x81 像素) - 学习选中图标
- * 5. profile.png (81x81 像素) - 我的未选中图标
- * 6. profile-active.png (81x81 像素) - 我的选中图标
- * 
- * 图标要求：
- * - 尺寸：81x81 像素
- * - 格式：PNG 格式
- * - 未选中图标：灰色 (#999999)
- * - 选中图标：蓝色 (#409EFF)
- * 
- * 推荐图标样式：
- * - home：房子图标
- * - study：书本/卡片图标
- * - profile：用户头像图标
+ *
+ * 当前实现：自绘自定义 TabBar（`custom-tab-bar/`），图标为内联 2px 线性 SVG Data URI，
+ * 直接写在 `custom-tab-bar/index.wxss` 的 `.icon-home` / `.icon-user` 中，
+ * 未选中 #8C93A3，选中 #4F63F0，无需任何 PNG 资源文件。
+ *
+ * 本目录仅作为历史占位保留，新增图标请一律用 SVG Data URI 或纯 CSS 几何图形，
+ * 不要引入位图或第三方图标库。
+ *
+ * 品牌色：--color-primary #4F63F0 / --color-primary-end #7456E8（见 app.wxss）
  */

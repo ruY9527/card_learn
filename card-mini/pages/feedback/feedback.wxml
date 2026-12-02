@@ -1,108 +1,163 @@
 <!--pages/feedback/feedback.wxml-->
-<view class="feedback-page">
-  <!-- 登录提示 -->
-  <view class="login-tip" wx:if="{{!isLoggedIn}}">
-    <view class="tip-content">
-      <text class="tip-icon">🔒</text>
-      <text class="tip-text">提交反馈需要先登录</text>
-      <text class="tip-desc">登录后可以更好地追踪反馈处理进度</text>
+<view class="page">
+
+  <!-- ==================== 未登录 ==================== -->
+  <view class="ds-empty" wx:if="{{!isLoggedIn}}">
+    <view class="ds-empty-icon">
+      <view class="ds-icon ds-icon-user ds-empty-glyph"></view>
     </view>
-    <button class="login-btn" bindtap="goLogin">去登录</button>
+    <text class="ds-empty-title">提交反馈需要先登录</text>
+    <text class="ds-empty-desc">登录后可以更好地追踪反馈处理进度</text>
+    <view class="ds-btn-primary empty-btn" bindtap="goLogin">去登录</view>
   </view>
 
-  <!-- 反馈表单 -->
-  <view class="feedback-form" wx:if="{{isLoggedIn}}">
-    <!-- 卡片纠错信息 -->
-    <view class="card-info" wx:if="{{cardId}}">
-      <view class="card-label">关联卡片</view>
-      <view class="card-content">{{cardFrontContent}}</view>
+  <!-- ==================== 表单 ==================== -->
+  <block wx:if="{{isLoggedIn}}">
+    <!-- 关联卡片 -->
+    <view class="card-ref" wx:if="{{cardId}}">
+      <view class="card-ref-head">
+        <view class="ds-icon ds-icon-book card-ref-icon"></view>
+        <text class="card-ref-label">关联卡片</text>
+      </view>
+      <text class="card-ref-text">{{cardFrontContent}}</text>
     </view>
 
-    <!-- 专业选择 -->
-    <view class="form-item">
-      <view class="form-label">选择专业<text class="required">*</text></view>
-      <picker mode="selector" range="{{majorList}}" range-key="majorName" value="{{majorIndex}}" bindchange="onMajorChange">
-        <view class="picker-value">
-          <text>{{majorList[majorIndex].majorName || '请选择专业'}}</text>
-          <text class="picker-arrow">▼</text>
-        </view>
-      </picker>
-    </view>
-
-    <!-- 科目选择 -->
-    <view class="form-item">
-      <view class="form-label">选择科目<text class="required">*</text></view>
-      <picker mode="selector" range="{{subjectList}}" range-key="subjectName" value="{{subjectIndex}}" bindchange="onSubjectChange">
-        <view class="picker-value">
-          <text>{{subjectList[subjectIndex].subjectName || '请先选择专业'}}</text>
-          <text class="picker-arrow">▼</text>
-        </view>
-      </picker>
-    </view>
-
-    <!-- 反馈类型 -->
-    <view class="form-item">
-      <view class="form-label">反馈类型</view>
-      <picker mode="selector" range="{{typeOptions}}" range-key="label" value="{{typeIndex}}" bindchange="onTypeChange">
-        <view class="picker-value">
-          <text>{{typeOptions[typeIndex].label}}</text>
-          <text class="picker-arrow">▼</text>
-        </view>
-      </picker>
+    <!-- 选择器组 -->
+    <view class="form-group">
+      <view class="form-row">
+        <text class="row-label">选择专业<text class="required">*</text></text>
+        <picker class="row-picker" mode="selector" range="{{majorList}}" range-key="majorName" value="{{majorIndex}}" bindchange="onMajorChange">
+          <view class="picker-value {{majorList[majorIndex].majorName ? 'has-value' : ''}}">
+            <text class="picker-text">{{majorList[majorIndex].majorName || '请选择专业'}}</text>
+            <view class="chev-down"></view>
+          </view>
+        </picker>
+      </view>
+      <view class="form-row">
+        <text class="row-label">选择科目<text class="required">*</text></text>
+        <picker class="row-picker" mode="selector" range="{{subjectList}}" range-key="subjectName" value="{{subjectIndex}}" bindchange="onSubjectChange">
+          <view class="picker-value {{subjectList[subjectIndex].subjectName ? 'has-value' : ''}}">
+            <text class="picker-text">{{subjectList[subjectIndex].subjectName || '请先选择专业'}}</text>
+            <view class="chev-down"></view>
+          </view>
+        </picker>
+      </view>
+      <view class="form-row">
+        <text class="row-label">反馈类型</text>
+        <picker class="row-picker" mode="selector" range="{{typeOptions}}" range-key="label" value="{{typeIndex}}" bindchange="onTypeChange">
+          <view class="picker-value has-value">
+            <text class="picker-text">{{typeOptions[typeIndex].label}}</text>
+            <view class="chev-down"></view>
+          </view>
+        </picker>
+      </view>
     </view>
 
     <!-- 评分 -->
-    <view class="form-item">
-      <view class="form-label">评分（可选）</view>
+    <view class="block">
+      <view class="block-head">
+        <view class="block-mark"></view>
+        <text class="block-title">评分</text>
+        <text class="block-hint">可选</text>
+        <text class="rating-value" wx:if="{{rating}}">{{rating}} 星</text>
+      </view>
       <view class="rating-box">
         <block wx:for="{{[1,2,3,4,5]}}" wx:key="*this">
-          <text class="star {{rating >= item ? 'active' : ''}}" bindtap="onRatingTap" data-rating="{{item}}">★</text>
+          <view class="star-hit" bindtap="onRatingTap" data-rating="{{item}}">
+            <view class="star {{rating >= item ? 'active' : ''}}"></view>
+          </view>
         </block>
-        <text class="rating-text" wx:if="{{rating}}">{{rating}}星</text>
       </view>
     </view>
 
     <!-- 反馈内容 -->
-    <view class="form-item">
-      <view class="form-label">反馈内容<text class="required">*</text></view>
-      <textarea class="content-input" placeholder="请详细描述您的反馈内容..." value="{{content}}" bindinput="onContentInput" maxlength="500" />
-      <view class="content-count">{{content.length}}/500</view>
+    <view class="block">
+      <view class="block-head">
+        <view class="block-mark"></view>
+        <text class="block-title">反馈内容</text>
+        <text class="required">*</text>
+      </view>
+      <view class="field-box {{content ? 'is-filled' : ''}}">
+        <textarea
+          class="field-textarea"
+          placeholder="请详细描述您的反馈内容…"
+          placeholder-class="field-ph"
+          value="{{content}}"
+          bindinput="onContentInput"
+          maxlength="500"
+        ></textarea>
+      </view>
+      <view class="field-foot">
+        <text class="field-tip">描述越具体，处理越快</text>
+        <text class="field-count">{{content.length}}/500</text>
+      </view>
     </view>
 
     <!-- 联系方式 -->
-    <view class="form-item">
-      <view class="form-label">联系方式（可选）</view>
-      <input class="contact-input" placeholder="留下您的联系方式，方便我们回复" value="{{contact}}" bindinput="onContactInput" />
+    <view class="block">
+      <view class="block-head">
+        <view class="block-mark is-muted"></view>
+        <text class="block-title">联系方式</text>
+        <text class="block-hint">可选</text>
+      </view>
+      <view class="field-box">
+        <input
+          class="field-input"
+          placeholder="留下您的联系方式，方便我们回复"
+          placeholder-class="field-ph"
+          value="{{contact}}"
+          bindinput="onContactInput"
+        />
+      </view>
     </view>
 
-    <!-- 图片上传 -->
-    <view class="form-item">
-      <view class="form-label">图片附件（可选）</view>
-      <view class="image-upload">
+    <!-- 图片附件 -->
+    <view class="block">
+      <view class="block-head">
+        <view class="block-mark is-muted"></view>
+        <text class="block-title">图片附件</text>
+        <text class="block-hint">最多 3 张</text>
+      </view>
+      <view class="image-grid">
         <block wx:for="{{images}}" wx:key="*this">
           <view class="image-item">
-            <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-url="{{item}}" />
-            <text class="remove-btn" bindtap="removeImage" data-index="{{index}}">×</text>
+            <image class="image-thumb" src="{{item}}" mode="aspectFill" bindtap="previewImage" data-url="{{item}}" />
+            <view class="image-remove" bindtap="removeImage" data-index="{{index}}">
+              <view class="x-bar x-a"></view>
+              <view class="x-bar x-b"></view>
+            </view>
           </view>
         </block>
         <view class="upload-btn" wx:if="{{images.length < 3}}" bindtap="chooseImage">
-          <text class="upload-icon">+</text>
+          <view class="upload-plus">
+            <view class="plus-h"></view>
+            <view class="plus-v"></view>
+          </view>
           <text class="upload-text">上传图片</text>
         </view>
       </view>
-      <view class="image-tip">最多上传3张图片</view>
     </view>
 
-    <!-- 提交按钮 -->
-    <button class="submit-btn" bindtap="submitFeedback" disabled="{{!canSubmit || submitting}}">
-      {{submitting ? '提交中...' : '提交反馈'}}
-    </button>
-  </view>
+    <view class="submit-block">
+      <button class="submit-btn" bindtap="submitFeedback" disabled="{{!canSubmit || submitting}}">
+        <view class="submit-inner">
+          <view class="submit-spinner" wx:if="{{submitting}}"></view>
+          <text class="submit-text">{{submitting ? '提交中…' : '提交反馈'}}</text>
+        </view>
+      </button>
+    </view>
 
-  <!-- 历史反馈入口 -->
-  <view class="history-entry" wx:if="{{isLoggedIn}}" bindtap="goFeedbackList">
-    <text class="history-icon">📋</text>
-    <text class="history-text">查看我的反馈记录</text>
-    <text class="history-arrow">→</text>
-  </view>
+    <!-- 历史入口 -->
+    <view class="history-entry" bindtap="goFeedbackList">
+      <view class="history-left">
+        <view class="history-tray">
+          <view class="ds-icon ds-icon-doc history-icon"></view>
+        </view>
+        <text class="history-text">查看我的反馈记录</text>
+      </view>
+      <view class="chev-right"></view>
+    </view>
+  </block>
+
+  <view class="safe-bottom"></view>
 </view>

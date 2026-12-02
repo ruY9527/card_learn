@@ -1,286 +1,307 @@
 <!--pages/profile/profile.wxml-->
-<view class="container">
-  <!-- 冲刺倒计时 -->
-  <view class="sprint-section" wx:if="{{sprintConfig.enabled && sprintConfig.examDate && !sprintConfig.isExpired}}">
-    <view class="sprint-card">
-      <view class="sprint-header">
-        <text class="sprint-title">{{sprintConfig.examName}}</text>
-        <text class="sprint-date">考试日期：{{sprintConfig.examDate}}</text>
-      </view>
-      <view class="sprint-countdown">
-        <view class="countdown-number">{{sprintConfig.daysRemaining}}</view>
-        <view class="countdown-label">天</view>
-      </view>
-      <view class="sprint-tip">坚持复习，冲刺成功！</view>
-    </view>
-  </view>
+<view class="page">
 
-  <!-- 用户信息卡片 -->
-  <view class="user-section card" bindtap="handleUserCardClick">
-    <view class="user-info">
-      <view class="avatar {{isLoggedIn ? 'logged-in' : ''}}">
-        <text class="avatar-text">{{isLoggedIn ? userInfo.nickname[0] : '游'}}</text>
+  <!-- ============ 冲刺倒计时（克制渐变 Hero） ============ -->
+  <view class="sprint" wx:if="{{sprintConfig.enabled && sprintConfig.examDate && !sprintConfig.isExpired}}">
+    <view class="sprint-glow"></view>
+    <view class="sprint-body">
+      <view class="sprint-left">
+        <text class="sprint-name">{{sprintConfig.examName}}</text>
+        <text class="sprint-date">考试日期 {{sprintConfig.examDate}}</text>
       </view>
-      <view class="user-detail">
-        <text class="user-name">{{isLoggedIn ? userInfo.nickname : '游客模式'}}</text>
-        <text class="user-status">{{isLoggedIn ? '已登录' : '点击登录保存学习进度'}}</text>
-      </view>
-    </view>
-    <!-- 退出/注销按钮 -->
-    <view class="action-btns" wx:if="{{isLoggedIn}}">
-      <view class="logout-btn" catchtap="logout">
-        <text class="logout-text">退出</text>
-      </view>
-      <view class="delete-btn" catchtap="showDeleteAccount">
-        <text class="delete-text">注销</text>
+      <view class="sprint-right">
+        <text class="sprint-days ds-num">{{sprintConfig.daysRemaining}}</text>
+        <text class="sprint-unit">天</text>
       </view>
     </view>
   </view>
 
-  <!-- 注销账号密码输入弹窗 -->
-  <view class="delete-overlay" wx:if="{{showDeleteInput}}" catchtap="hideDeleteAccount">
-    <view class="delete-dialog" catchtap="">
-      <view class="delete-dialog-title">注销账号</view>
-      <view class="delete-dialog-desc">请输入登录密码以确认注销</view>
-      <input class="delete-password-input" type="text" password placeholder="请输入密码" value="{{deletePassword}}" bindinput="onDeletePasswordInput" />
-      <view class="delete-dialog-buttons">
-        <view class="delete-dialog-btn cancel" bindtap="hideDeleteAccount">取消</view>
-        <view class="delete-dialog-btn confirm" bindtap="confirmDeleteAccount">确认注销</view>
+  <!-- ============ 一体化资料卡 ============ -->
+  <view class="profile-card" bindtap="handleUserCardClick">
+    <view class="profile-main">
+      <view class="avatar {{isLoggedIn ? 'is-on' : ''}}">
+        <text class="avatar-glyph">{{isLoggedIn ? userInfo.nickname[0] : '游'}}</text>
+      </view>
+      <view class="profile-texts">
+        <text class="profile-name">{{isLoggedIn ? userInfo.nickname : '游客模式'}}</text>
+        <view class="profile-sub-row">
+          <view class="status-dot {{isLoggedIn ? 'on' : ''}}"></view>
+          <text class="profile-sub">{{isLoggedIn ? '已登录' : '点击登录保存学习进度'}}</text>
+        </view>
+      </view>
+      <view class="chev-right" wx:if="{{!isLoggedIn}}"></view>
+    </view>
+
+    <view class="profile-actions" wx:if="{{isLoggedIn}}">
+      <view class="mini-action" catchtap="logout">
+        <text class="mini-action-text">退出登录</text>
+      </view>
+      <view class="mini-action is-danger" catchtap="showDeleteAccount">
+        <text class="mini-action-text is-danger">注销账号</text>
       </view>
     </view>
   </view>
 
-  <!-- 学习统计 -->
-  <view class="stats-section">
-    <view class="section-title">学习统计</view>
-    <view class="stats-grid">
-      <view class="stat-item card" bindtap="goToProgressCards" data-type="learned">
-        <text class="stat-value text-primary">{{stats.learned}}</text>
-        <text class="stat-label">已学习</text>
-        <text class="stat-tip">点击查看</text>
-      </view>
-      <view class="stat-item card" bindtap="goToProgressCards" data-type="mastered">
-        <text class="stat-value text-success">{{stats.mastered}}</text>
-        <text class="stat-label">已掌握</text>
-        <text class="stat-tip">点击查看</text>
-      </view>
-      <view class="stat-item card" bindtap="goToProgressCards" data-type="review">
-        <text class="stat-value text-warning">{{stats.review}}</text>
-        <text class="stat-label">待复习</text>
-        <text class="stat-tip">点击查看</text>
-      </view>
+  <!-- ============ 三格统计卡 ============ -->
+  <view class="stat-card">
+    <view class="stat-col" bindtap="goToProgressCards" data-type="learned">
+      <text class="stat-num ds-num is-primary">{{stats.learned}}</text>
+      <text class="stat-label">已学习</text>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-col" bindtap="goToProgressCards" data-type="mastered">
+      <text class="stat-num ds-num is-success">{{stats.mastered}}</text>
+      <text class="stat-label">已掌握</text>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-col" bindtap="goToProgressCards" data-type="review">
+      <text class="stat-num ds-num is-warning">{{stats.review}}</text>
+      <text class="stat-label">待复习</text>
     </view>
   </view>
 
-  <!-- 学习历史 -->
-  <view class="history-section" wx:if="{{historyList.length > 0}}">
-    <view class="section-title">最近学习</view>
-    <view class="history-list">
-      <view class="history-item card" wx:for="{{historyList}}" wx:key="id">
-        <view class="history-header">
-          <text class="subject-name">{{item.subjectName}}</text>
+  <!-- ============ 最近学习 ============ -->
+  <block wx:if="{{historyList.length > 0}}">
+    <view class="ds-section-header">
+      <text class="ds-section-title">最近学习</text>
+    </view>
+    <view class="ds-grouped-list">
+      <view class="history-row" wx:for="{{historyList}}" wx:key="id">
+        <view class="history-top">
+          <text class="history-name">{{item.subjectName}}</text>
           <text class="history-time">{{item.time}}</text>
         </view>
-        <view class="history-progress">
-          <view class="progress-track">
-            <view class="progress-fill" style="width: {{item.progress}}%"></view>
-          </view>
-          <text class="progress-percent">{{item.progress}}%</text>
+        <view class="history-track">
+          <view class="history-fill" style="width: {{item.progress}}%"></view>
         </view>
+        <text class="history-percent ds-num">{{item.progress}}%</text>
       </view>
+    </view>
+  </block>
+
+  <!-- ============ 设置（Inset Grouped） ============ -->
+  <view class="ds-section-header">
+    <text class="ds-section-title">设置</text>
+  </view>
+  <view class="ds-grouped-list">
+    <view class="ds-list-row" bindtap="handleSetting" data-key="notification">
+      <view class="ds-list-icon-tray tray-indigo">
+        <view class="ds-icon ds-icon-bell tray-icon"></view>
+      </view>
+      <text class="ds-list-label">学习提醒</text>
+      <switch checked="{{settings.notification}}" color="#4F63F0" />
+    </view>
+    <view class="ds-list-row" bindtap="handleSetting" data-key="sound">
+      <view class="ds-list-icon-tray tray-violet">
+        <view class="ds-icon ds-icon-sound tray-icon"></view>
+      </view>
+      <text class="ds-list-label">音效</text>
+      <switch checked="{{settings.sound}}" color="#4F63F0" />
+    </view>
+    <view class="ds-list-row" bindtap="handleClearCache">
+      <view class="ds-list-icon-tray tray-grey">
+        <view class="ds-icon ds-icon-trash tray-icon"></view>
+      </view>
+      <text class="ds-list-label">清除缓存</text>
+      <text class="ds-list-value ds-num">12KB</text>
+      <view class="ds-chevron"></view>
     </view>
   </view>
 
-  <!-- 设置 -->
-  <view class="settings-section">
-    <view class="section-title">设置</view>
-    <view class="settings-list">
-      <view class="setting-item card" bindtap="handleSetting" data-key="notification">
-        <text class="setting-label">学习提醒</text>
-        <switch checked="{{settings.notification}}" color="#409EFF" />
+  <!-- ============ 帮助与反馈 ============ -->
+  <view class="ds-section-header">
+    <text class="ds-section-title">帮助与反馈</text>
+  </view>
+  <view class="ds-grouped-list">
+    <view class="ds-list-row" bindtap="goFeedback">
+      <view class="ds-list-icon-tray tray-green">
+        <view class="ds-icon ds-icon-feedback tray-icon"></view>
       </view>
-      <view class="setting-item card" bindtap="handleSetting" data-key="sound">
-        <text class="setting-label">音效</text>
-        <switch checked="{{settings.sound}}" color="#409EFF" />
+      <text class="ds-list-label">提交反馈</text>
+      <view class="ds-chevron"></view>
+    </view>
+    <view class="ds-list-row" bindtap="goFeedbackList" wx:if="{{isLoggedIn}}">
+      <view class="ds-list-icon-tray tray-indigo">
+        <view class="ds-icon ds-icon-doc tray-icon"></view>
       </view>
-      <view class="setting-item card" bindtap="handleClearCache">
-        <text class="setting-label">清除缓存</text>
-        <text class="cache-size">12KB</text>
+      <text class="ds-list-label">我的反馈记录</text>
+      <view class="ds-chevron"></view>
+    </view>
+    <view class="ds-list-row" bindtap="goNoteList" wx:if="{{isLoggedIn}}">
+      <view class="ds-list-icon-tray tray-green">
+        <view class="ds-icon ds-icon-note tray-icon"></view>
       </view>
+      <text class="ds-list-label">我的笔记</text>
+      <view class="ds-chevron"></view>
     </view>
   </view>
 
-  <!-- 反馈入口 -->
-  <view class="feedback-section">
-    <view class="section-title">帮助与反馈</view>
-    <view class="feedback-list">
-      <view class="feedback-item card" bindtap="goFeedback">
-        <view class="feedback-icon">📝</view>
-        <text class="feedback-label">提交反馈</text>
-        <text class="feedback-arrow">→</text>
+  <!-- ============ 知识贡献 ============ -->
+  <block wx:if="{{isLoggedIn}}">
+    <view class="ds-section-header">
+      <text class="ds-section-title">知识贡献</text>
+    </view>
+    <view class="ds-grouped-list">
+      <view class="ds-list-row" bindtap="goAddCard">
+        <view class="ds-list-icon-tray tray-indigo">
+          <view class="ds-icon ds-icon-plus tray-icon"></view>
+        </view>
+        <view class="ds-list-stack">
+          <text class="ds-list-label">添加学习卡片</text>
+          <text class="ds-list-desc">提交后需管理员审核</text>
+        </view>
+        <view class="ds-chevron"></view>
       </view>
-      <view class="feedback-item card" bindtap="goFeedbackList" wx:if="{{isLoggedIn}}">
-        <view class="feedback-icon">📋</view>
-        <text class="feedback-label">我的反馈记录</text>
-        <text class="feedback-arrow">→</text>
-      </view>
-      <view class="feedback-item card" bindtap="goNoteList" wx:if="{{isLoggedIn}}">
-        <view class="feedback-icon">📒</view>
-        <text class="feedback-label">我的笔记</text>
-        <text class="feedback-arrow">→</text>
+      <view class="ds-list-row" bindtap="goMyCards">
+        <view class="ds-list-icon-tray tray-violet">
+          <view class="ds-icon ds-icon-book tray-icon"></view>
+        </view>
+        <view class="ds-list-stack">
+          <text class="ds-list-label">我的添加记录</text>
+          <text class="ds-list-desc">查看审核状态与提交时间</text>
+        </view>
+        <view class="ds-chevron"></view>
       </view>
     </view>
-  </view>
+  </block>
 
-  <!-- 添加卡片入口 -->
-  <view class="add-card-section" wx:if="{{isLoggedIn}}">
-    <view class="section-title">知识贡献</view>
-    <view class="contribution-list">
-      <view class="add-card-item card" bindtap="goAddCard">
-        <view class="add-card-icon">✏️</view>
-        <view class="add-card-content">
-          <text class="add-card-label">添加学习卡片</text>
-          <text class="add-card-desc">提交后需管理员审核</text>
-        </view>
-        <text class="feedback-arrow">→</text>
-      </view>
-      <view class="add-card-item card" bindtap="goMyCards">
-        <view class="add-card-icon secondary">📚</view>
-        <view class="add-card-content">
-          <text class="add-card-label">我的添加记录</text>
-          <text class="add-card-desc">查看审核状态与提交时间</text>
-        </view>
-        <text class="feedback-arrow">→</text>
-      </view>
+  <view class="bottom-space"></view>
+</view>
+
+<!-- ============ 注销账号确认弹窗 ============ -->
+<view class="modal-root" wx:if="{{showDeleteInput}}">
+  <view class="modal-mask" bindtap="hideDeleteAccount"></view>
+  <view class="dialog">
+    <view class="dialog-icon-tray is-danger">
+      <view class="dialog-warn"></view>
+    </view>
+    <text class="dialog-title">注销账号</text>
+    <text class="dialog-desc">此操作不可撤销，请输入登录密码以确认注销</text>
+    <input
+      class="dialog-input"
+      type="text"
+      password
+      placeholder="请输入登录密码"
+      placeholder-class="dialog-input-ph"
+      value="{{deletePassword}}"
+      bindinput="onDeletePasswordInput"
+    />
+    <view class="dialog-actions">
+      <view class="ds-btn-ghost dialog-btn" bindtap="hideDeleteAccount">取消</view>
+      <view class="dialog-btn-danger" bindtap="confirmDeleteAccount">确认注销</view>
     </view>
   </view>
 </view>
 
-<!-- 登录弹窗 -->
-<view class="modal-mask" wx:if="{{showLoginModal}}" bindtap="hideLoginModal"></view>
-<view class="login-modal" wx:if="{{showLoginModal}}">
-  <!-- 头部装饰 -->
-  <view class="modal-header-decoration">
-    <view class="decoration-circle circle-1"></view>
-    <view class="decoration-circle circle-2"></view>
-    <view class="decoration-circle circle-3"></view>
-  </view>
-  
-  <!-- 关闭按钮 -->
-  <view class="modal-close-btn" catchtap="hideLoginModal">
-    <text class="close-icon">✕</text>
-  </view>
+<!-- ============ 登录弹窗 ============ -->
+<view class="modal-root" wx:if="{{showLoginModal}}">
+  <view class="modal-mask" bindtap="hideLoginModal"></view>
 
-  <!-- 标题区域 -->
-  <view class="modal-title-area">
-    <view class="title-icon">
-      <text>🔐</text>
-    </view>
-    <text class="modal-title">欢迎登录</text>
-    <text class="modal-subtitle">登录后可保存学习进度并提交反馈</text>
-  </view>
-
-  <!-- 表单区域 -->
-  <view class="modal-body">
-    <!-- 账号输入 -->
-    <view class="input-group">
-      <view class="input-wrapper">
-        <view class="input-icon">
-          <text>👤</text>
+  <view class="login-sheet">
+    <view class="login-hero">
+      <view class="login-hero-glow"></view>
+      <view class="login-hero-body">
+        <view class="login-close" catchtap="hideLoginModal">
+          <view class="x-bar x-a"></view>
+          <view class="x-bar x-b"></view>
         </view>
-        <input
-          class="input-field"
-          type="text"
-          placeholder="请输入账号"
-          placeholder-class="input-placeholder"
-          value="{{username}}"
-          bindinput="onUsernameInput"
-          bindfocus="onInputFocus"
-          bindblur="onInputBlur"
-          data-field="username"
-        />
-        <view class="input-clear" wx:if="{{username}}" catchtap="clearUsername">
-          <text>✕</text>
+        <view class="login-lock">
+          <view class="lock-shackle"></view>
+          <view class="lock-body"></view>
         </view>
+        <text class="login-title">欢迎回来</text>
+        <text class="login-sub">登录后可保存学习进度、提交反馈与贡献卡片</text>
       </view>
     </view>
 
-    <!-- 密码输入 -->
-    <view class="input-group">
-      <view class="input-wrapper">
-        <view class="input-icon">
-          <text>🔑</text>
-        </view>
-        <input
-          class="input-field"
-          type="{{showPassword ? 'text' : 'password'}}"
-          placeholder="请输入密码"
-          placeholder-class="input-placeholder"
-          value="{{password}}"
-          bindinput="onPasswordInput"
-          bindfocus="onInputFocus"
-          bindblur="onInputBlur"
-          data-field="password"
-        />
-        <view class="input-toggle" catchtap="togglePassword">
-          <text>{{showPassword ? '🙈' : '👁️'}}</text>
-        </view>
-      </view>
-    </view>
-
-    <!-- 验证码 -->
-    <view class="input-group captcha-group">
-      <view class="captcha-wrapper">
-        <view class="input-wrapper captcha-input-wrapper">
-          <view class="input-icon">
-            <text>🔢</text>
-          </view>
+    <scroll-view class="login-body" scroll-y="true">
+      <!-- 账号 -->
+      <view class="login-field">
+        <text class="login-label">账号</text>
+        <view class="login-input-wrap">
+          <view class="login-input-icon icon-user-line"></view>
           <input
-            class="input-field captcha-input"
+            class="login-input"
             type="text"
-            placeholder="请输入验证码"
-            placeholder-class="input-placeholder"
-            value="{{captcha}}"
-            bindinput="onCaptchaInput"
-            maxlength="4"
+            placeholder="请输入账号"
+            placeholder-class="login-ph"
+            value="{{username}}"
+            bindinput="onUsernameInput"
+            bindfocus="onInputFocus"
+            bindblur="onInputBlur"
+            data-field="username"
           />
-        </view>
-        <view class="captcha-box" catchtap="refreshCaptcha">
-          <image
-            class="captcha-image"
-            src="{{captchaImage}}"
-            mode="aspectFit"
-            wx:if="{{captchaImage}}"
-          />
-          <view class="captcha-loading" wx:else>
-            <view class="loading-spinner"></view>
-            <text>加载中</text>
+          <view class="login-clear" wx:if="{{username}}" catchtap="clearUsername">
+            <view class="x-bar x-a"></view>
+            <view class="x-bar x-b"></view>
           </view>
         </view>
       </view>
-      <view class="captcha-refresh" catchtap="refreshCaptcha">
-        <text class="refresh-icon">🔄</text>
-        <text class="refresh-text">点击刷新验证码</text>
-      </view>
-    </view>
-  </view>
 
-  <!-- 按钮区域 -->
-  <view class="modal-footer">
-    <button 
-      class="login-btn {{loginLoading ? 'loading' : ''}} {{canSubmit ? '' : 'disabled'}}" 
-      bindtap="doLogin"
-      disabled="{{loginLoading || !canSubmit}}"
-    >
-      <view class="btn-content">
-        <view class="loading-icon" wx:if="{{loginLoading}}"></view>
-        <text>{{loginLoading ? '登录中...' : '立即登录'}}</text>
+      <!-- 密码 -->
+      <view class="login-field">
+        <text class="login-label">密码</text>
+        <view class="login-input-wrap">
+          <view class="login-input-icon icon-key-line"></view>
+          <input
+            class="login-input"
+            type="{{showPassword ? 'text' : 'password'}}"
+            placeholder="请输入密码"
+            placeholder-class="login-ph"
+            value="{{password}}"
+            bindinput="onPasswordInput"
+            bindfocus="onInputFocus"
+            bindblur="onInputBlur"
+            data-field="password"
+          />
+          <view class="login-eye" catchtap="togglePassword">
+            <view class="ds-icon {{showPassword ? 'ds-icon-eye' : 'ds-icon-eye-off'}} login-eye-icon"></view>
+          </view>
+        </view>
       </view>
-    </button>
-  </view>
 
-  <!-- 底部提示 -->
-  <view class="modal-bottom">
-    <text class="bottom-tip">首次登录请联系管理员获取账号</text>
+      <!-- 验证码 -->
+      <view class="login-field">
+        <text class="login-label">验证码</text>
+        <view class="captcha-row">
+          <view class="login-input-wrap captcha-input-wrap">
+            <view class="login-input-icon icon-hash-line"></view>
+            <input
+              class="login-input"
+              type="text"
+              placeholder="请输入验证码"
+              placeholder-class="login-ph"
+              value="{{captcha}}"
+              bindinput="onCaptchaInput"
+              maxlength="4"
+            />
+          </view>
+          <view class="captcha-card" catchtap="refreshCaptcha">
+            <image class="captcha-img" src="{{captchaImage}}" mode="aspectFit" wx:if="{{captchaImage}}" />
+            <view class="captcha-loading" wx:else>
+              <view class="ds-spinner captcha-spinner"></view>
+            </view>
+          </view>
+        </view>
+        <view class="captcha-refresh" catchtap="refreshCaptcha">
+          <view class="refresh-glyph"></view>
+          <text class="refresh-text">点击刷新验证码</text>
+        </view>
+      </view>
+
+      <button
+        class="login-submit {{loginLoading ? 'is-loading' : ''}} {{canSubmit ? '' : 'ds-btn-disabled'}}"
+        bindtap="doLogin"
+        disabled="{{loginLoading || !canSubmit}}"
+      >
+        <view class="login-submit-inner">
+          <view class="login-spinner" wx:if="{{loginLoading}}"></view>
+          <text class="login-submit-text">{{loginLoading ? '登录中…' : '立即登录'}}</text>
+        </view>
+      </button>
+
+      <text class="login-foot">首次登录请联系管理员获取账号</text>
+      <view class="login-safe"></view>
+    </scroll-view>
   </view>
 </view>

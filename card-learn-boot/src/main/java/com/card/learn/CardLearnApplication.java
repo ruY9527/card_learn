@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
  * 考研知识点学习卡片系统启动类
  */
 @SpringBootApplication
-@MapperScan("com.card.learn.mapper")
+@MapperScan("com.card.learn.module.*.mapper")
 @EnableAsync
 public class CardLearnApplication {
 

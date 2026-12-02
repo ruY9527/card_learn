@@ -67,9 +67,6 @@
         <!-- 项目日志级别 -->
         <logger name="com.card.learn" level="DEBUG"/>
 
-        <!-- SQL 日志 -->
-        <logger name="com.card.learn.mapper" level="DEBUG"/>
-
         <!-- Spring 日志 -->
         <logger name="org.springframework.web" level="INFO"/>
         <logger name="org.springframework.security" level="INFO"/>
@@ -84,9 +81,6 @@
 
         <!-- 项目日志级别 -->
         <logger name="com.card.learn" level="INFO"/>
-
-        <!-- 关闭 SQL 日志 -->
-        <logger name="com.card.learn.mapper" level="WARN"/>
 
         <!-- Spring 日志 -->
         <logger name="org.springframework.web" level="WARN"/>

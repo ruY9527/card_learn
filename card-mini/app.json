@@ -14,16 +14,17 @@
   ],
   "window": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "考研知识点学习卡片",
-    "navigationBarBackgroundColor": "#F8F8F8",
-    "backgroundColor": "#F8F8F8"
+    "navigationBarTitleText": "考研卡片",
+    "navigationBarBackgroundColor": "#F4F6FA",
+    "backgroundColor": "#F4F6FA",
+    "backgroundTextStyle": "dark"
   },
   "tabBar": {
     "custom": true,
-    "color": "#999999",
-    "selectedColor": "#409EFF",
-    "borderStyle": "black",
-    "backgroundColor": "#F8F8F8",
+    "color": "#8C93A3",
+    "selectedColor": "#4F63F0",
+    "borderStyle": "white",
+    "backgroundColor": "#FFFFFF",
     "list": [
       {
         "pagePath": "pages/index/index",

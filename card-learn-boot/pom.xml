@@ -25,8 +25,6 @@
         <mybatis-plus.version>3.5.3.1</mybatis-plus.version>
         <knife4j.version>3.0.3</knife4j.version>
         <jjwt.version>0.12.3</jjwt.version>
-        <hutool.version>5.8.22</hutool.version>
-        <fastjson.version>2.0.25</fastjson.version>
     </properties>
 
     <profiles>
@@ -126,20 +124,6 @@
             <artifactId>jjwt-jackson</artifactId>
             <version>${jjwt.version}</version>
             <scope>runtime</scope>
-        </dependency>
-
-        <!-- Hutool工具类 -->
-        <dependency>
-            <groupId>cn.hutool</groupId>
-            <artifactId>hutool-all</artifactId>
-            <version>${hutool.version}</version>
-        </dependency>
-
-        <!-- FastJSON -->
-        <dependency>
-            <groupId>com.alibaba.fastjson2</groupId>
-            <artifactId>fastjson2</artifactId>
-            <version>${fastjson.version}</version>
         </dependency>
 
         <!-- Lombok -->

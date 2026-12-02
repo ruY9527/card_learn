@@ -1,65 +1,77 @@
 <!--pages/feedback-list/feedback-list.wxml-->
-<view class="feedback-list-page">
-  <!-- 未登录提示 -->
-  <view class="empty-tip" wx:if="{{!isLoggedIn}}">
-    <text class="empty-icon">🔒</text>
-    <text class="empty-text">请先登录后查看反馈记录</text>
-    <button class="login-btn" bindtap="goLogin">去登录</button>
+<view class="page">
+
+  <!-- 未登录 -->
+  <view class="ds-empty" wx:if="{{!isLoggedIn}}">
+    <view class="ds-empty-icon">
+      <view class="ds-icon ds-icon-user ds-empty-glyph"></view>
+    </view>
+    <text class="ds-empty-title">请先登录</text>
+    <text class="ds-empty-desc">登录后可查看你提交的反馈记录</text>
+    <view class="ds-btn-primary empty-btn" bindtap="goLogin">去登录</view>
   </view>
 
-  <!-- 反馈列表 -->
-  <view class="feedback-list" wx:if="{{isLoggedIn}}">
-    <block wx:for="{{feedbackList}}" wx:key="id">
-      <view class="feedback-item" bindtap="viewDetail" data-id="{{item.id}}">
-        <!-- 类型标签 -->
-        <view class="feedback-header">
-          <view class="type-tag {{item.type}}">
-            {{typeMap[item.type] || item.type}}
+  <!-- 列表 -->
+  <block wx:if="{{isLoggedIn}}">
+    <view class="feedback-list" wx:if="{{feedbackList.length > 0}}">
+      <view class="feedback-item" wx:for="{{feedbackList}}" wx:key="id" bindtap="viewDetail" data-id="{{item.id}}">
+        <view class="item-head">
+          <view class="type-tag type-{{item.type}}">
+            <text class="type-text">{{typeMap[item.type] || item.type}}</text>
           </view>
-          <view class="status-tag {{item.status}}">
-            {{statusMap[item.status] || '待处理'}}
+          <view class="status-tag status-{{item.status}}">
+            <view class="status-dot"></view>
+            <text class="status-text">{{statusMap[item.status] || '待处理'}}</text>
           </view>
         </view>
 
-        <!-- 内容 -->
-        <view class="feedback-content">
-          {{item.content}}
+        <view class="item-content">
+          <text class="content-text">{{item.content}}</text>
         </view>
 
-        <!-- 卡片关联 -->
-        <view class="feedback-card" wx:if="{{item.cardId}}">
-          <text class="card-label">关联卡片:</text>
-          <text class="card-id">#{{item.cardId}}</text>
+        <view class="item-card" wx:if="{{item.cardId}}">
+          <view class="ds-icon ds-icon-book item-card-icon"></view>
+          <text class="item-card-text">关联卡片 #{{item.cardId}}</text>
         </view>
 
-        <!-- 时间和评分 -->
-        <view class="feedback-meta">
-          <text class="feedback-time">{{item.createTime}}</text>
-          <view class="feedback-rating" wx:if="{{item.rating}}">
+        <view class="item-meta">
+          <text class="meta-time">{{item.createTime}}</text>
+          <view class="meta-stars" wx:if="{{item.rating}}">
             <block wx:for="{{[1,2,3,4,5]}}" wx:key="*this">
-              <text class="star {{item.rating >= item ? 'active' : ''}}">★</text>
+              <view class="star {{item.rating >= item ? 'active' : ''}}"></view>
             </block>
           </view>
         </view>
 
-        <!-- 管理员回复 -->
         <view class="admin-reply" wx:if="{{item.adminReply}}">
-          <view class="reply-label">管理员回复:</view>
-          <view class="reply-content">{{item.adminReply}}</view>
+          <view class="reply-head">
+            <view class="reply-mark"></view>
+            <text class="reply-label">管理员回复</text>
+          </view>
+          <text class="reply-text">{{item.adminReply}}</text>
         </view>
       </view>
-    </block>
+    </view>
 
     <!-- 空状态 -->
-    <view class="empty-state" wx:if="{{feedbackList.length === 0 && !loading}}">
-      <text class="empty-icon">📝</text>
-      <text class="empty-text">暂无反馈记录</text>
-      <button class="add-btn" bindtap="goFeedback">提交反馈</button>
+    <view class="ds-empty" wx:if="{{feedbackList.length === 0 && !loading}}">
+      <view class="ds-empty-icon">
+        <view class="ds-icon ds-icon-feedback ds-empty-glyph"></view>
+      </view>
+      <text class="ds-empty-title">暂无反馈记录</text>
+      <text class="ds-empty-desc">遇到问题或有建议，欢迎随时告诉我们</text>
+      <view class="ds-btn-primary empty-btn" bindtap="goFeedback">提交反馈</view>
     </view>
 
     <!-- 加载更多 -->
-    <view class="load-more" wx:if="{{hasMore}}" bindtap="loadMore">
-      <text>{{loading ? '加载中...' : '加载更多'}}</text>
+    <view class="load-more" wx:if="{{hasMore}}">
+      <view class="ds-loading" wx:if="{{loading}}">
+        <view class="ds-spinner"></view>
+        <text class="ds-loading-text">加载中…</text>
+      </view>
+      <text class="load-more-text" wx:else bindtap="loadMore">加载更多</text>
     </view>
-  </view>
+  </block>
+
+  <view class="safe-bottom"></view>
 </view>

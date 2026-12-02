@@ -1,160 +1,182 @@
 <!--pages/study/study.wxml-->
-<view class="container">
-  <!-- 科目标题 -->
-  <view class="header">
-    <view class="header-bg"></view>
-    <view class="header-content">
-      <text class="subject-title">{{subjectName}}</text>
-      <view class="stats-row">
-        <view class="stat-box">
-          <text class="stat-value">{{learnedCount}}</text>
-          <text class="stat-label">已学习</text>
-        </view>
-        <view class="stat-box">
-          <text class="stat-value success">{{masteredCount}}</text>
-          <text class="stat-label">已掌握</text>
-        </view>
-        <view class="stat-box">
-          <text class="stat-value warning">{{reviewCount}}</text>
-          <text class="stat-label">待复习</text>
-        </view>
-        <view class="stat-box">
-          <text class="stat-value muted">{{totalCount}}</text>
-          <text class="stat-label">总卡片</text>
-        </view>
-      </view>
-    </view>
-  </view>
+<view class="page">
 
-  <!-- 错误状态 -->
-  <view class="error-section" wx:if="{{error}}">
-    <view class="error-icon">⚠️</view>
-    <text class="error-text">{{errorMsg}}</text>
-    <view class="error-actions">
-      <view class="retry-btn" bindtap="handleRetry" wx:if="{{subjectId}}">重新加载</view>
-      <view class="home-btn" bindtap="handleGoHome">返回首页</view>
-    </view>
-  </view>
-
-  <!-- 正常内容区域 -->
-  <block wx:if="{{!error}}">
-    <!-- 快速开始区域 -->
-    <view class="quick-start" wx:if="{{cardList.length > 0 && !loading}}">
-      <!-- 正面内容搜索 -->
-      <view class="search-section">
-        <view class="search-input-wrapper">
-          <text class="search-icon">🔍</text>
-          <input
-            class="search-input"
-            type="text"
-            placeholder="搜索正面内容"
-            value="{{searchKeyword}}"
-            bindinput="onSearchInput"
-            bindconfirm="handleSearch"
-            confirm-type="search"
-          />
-          <text class="clear-icon" wx:if="{{searchKeyword}}" bindtap="clearSearch">✕</text>
-        </view>
-        <view class="search-btn" bindtap="handleSearch">
-          <text>搜索</text>
-        </view>
+  <!-- ============ 顶部紧凑学科仪表盘 ============ -->
+  <view class="dash" wx:if="{{!error}}">
+    <view class="dash-head">
+      <view class="dash-title-wrap">
+        <text class="dash-title">{{subjectName}}</text>
+        <text class="dash-sub">{{masteredCount}} / {{totalCount}} 已掌握</text>
       </view>
-      <!-- 开始学习按钮 -->
-      <view class="start-btn" bindtap="handleStartStudy">
-        <text class="start-icon">📖</text>
-        <text class="start-text">开始学习</text>
-        <text class="start-hint">左右滑动切换卡片</text>
+      <view class="dash-percent">
+        <text class="dash-percent-num ds-num">{{totalCount > 0 ? (masteredCount * 100 / totalCount) : 0}}</text>
+        <text class="dash-percent-sign">%</text>
       </view>
     </view>
 
-    <!-- 筛选标签 -->
-    <view class="filter-bar">
-      <view class="tabs">
-        <view
-          class="tab-item {{currentTab === 'all' ? 'active' : ''}}"
-          data-tab="all"
-          bindtap="handleTabChange"
-        >
-          全部({{totalCount}})
-        </view>
-        <view
-          class="tab-item {{currentTab === 'learned' ? 'active' : ''}}"
-          data-tab="learned"
-          bindtap="handleTabChange"
-        >
-          已学({{learnedCount}})
-        </view>
-        <view
-          class="tab-item {{currentTab === 'unlearned' ? 'active' : ''}}"
-          data-tab="unlearned"
-          bindtap="handleTabChange"
-        >
-          未学({{totalCount - learnedCount}})
-        </view>
-      </view>
-    </view>
-
-    <!-- 加载状态 -->
-    <view class="loading-section" wx:if="{{loading && cardList.length === 0}}">
-      <view class="loading-spinner"></view>
-      <text class="loading-text">加载中...</text>
-    </view>
-
-    <!-- 卡片列表 -->
-    <view class="card-section" wx:if="{{!loading || cardList.length > 0}}">
+    <!-- 线性进度条 -->
+    <view class="dash-track">
       <view
-        class="card-item"
+        class="dash-fill"
+        style="width: {{totalCount > 0 ? (masteredCount * 100 / totalCount) : 0}}%"
+      ></view>
+    </view>
+
+    <!-- 4 列紧凑数据条 -->
+    <view class="dash-stats">
+      <view class="dash-stat">
+        <text class="dash-stat-num ds-num">{{learnedCount}}</text>
+        <text class="dash-stat-label">已学习</text>
+      </view>
+      <view class="dash-divider"></view>
+      <view class="dash-stat">
+        <text class="dash-stat-num ds-num is-success">{{masteredCount}}</text>
+        <text class="dash-stat-label">已掌握</text>
+      </view>
+      <view class="dash-divider"></view>
+      <view class="dash-stat">
+        <text class="dash-stat-num ds-num is-warning">{{reviewCount}}</text>
+        <text class="dash-stat-label">待复习</text>
+      </view>
+      <view class="dash-divider"></view>
+      <view class="dash-stat">
+        <text class="dash-stat-num ds-num is-muted">{{totalCount}}</text>
+        <text class="dash-stat-label">总卡片</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ============ 错误状态 ============ -->
+  <view class="ds-empty" wx:if="{{error}}">
+    <view class="ds-empty-icon">
+      <view class="ds-empty-glyph"></view>
+    </view>
+    <text class="ds-empty-title">{{errorMsg}}</text>
+    <view class="error-actions">
+      <view class="ds-btn-ghost error-btn" bindtap="handleRetry" wx:if="{{subjectId}}">重新加载</view>
+      <view class="ds-btn-secondary error-btn" bindtap="handleGoHome">返回首页</view>
+    </view>
+  </view>
+
+  <block wx:if="{{!error}}">
+    <!-- ============ 主操作区 ============ -->
+    <view class="action-area" wx:if="{{cardList.length > 0 && !loading}}">
+      <!-- 渐变主 CTA -->
+      <view class="cta" bindtap="handleStartStudy">
+        <view class="cta-icon"></view>
+        <view class="cta-texts">
+          <text class="cta-title">开始沉浸刷卡</text>
+          <text class="cta-sub">左右滑动切卡 ›</text>
+        </view>
+        <view class="cta-arrow"></view>
+      </view>
+
+      <!-- 胶囊搜索栏 -->
+      <view class="search-bar">
+        <view class="search-icon"></view>
+        <input
+          class="search-input"
+          type="text"
+          placeholder="搜索正面内容"
+          placeholder-class="search-ph"
+          value="{{searchKeyword}}"
+          bindinput="onSearchInput"
+          bindconfirm="handleSearch"
+          confirm-type="search"
+        />
+        <view class="search-clear" wx:if="{{searchKeyword}}" catchtap="clearSearch">
+          <view class="sc-bar sc-a"></view>
+          <view class="sc-bar sc-b"></view>
+        </view>
+        <text class="search-action" catchtap="handleSearch">搜索</text>
+      </view>
+    </view>
+
+    <!-- ============ 分段控制器 ============ -->
+    <view class="ds-segmented seg-wrap">
+      <view
+        class="ds-segmented-item {{currentTab === 'all' ? 'active' : ''}}"
+        data-tab="all"
+        bindtap="handleTabChange"
+      >全部 {{totalCount}}</view>
+      <view
+        class="ds-segmented-item {{currentTab === 'learned' ? 'active' : ''}}"
+        data-tab="learned"
+        bindtap="handleTabChange"
+      >已学 {{learnedCount}}</view>
+      <view
+        class="ds-segmented-item {{currentTab === 'unlearned' ? 'active' : ''}}"
+        data-tab="unlearned"
+        bindtap="handleTabChange"
+      >未学 {{totalCount - learnedCount}}</view>
+    </view>
+
+    <!-- ============ 加载中 ============ -->
+    <view class="ds-loading" wx:if="{{loading && cardList.length === 0}}">
+      <view class="ds-spinner"></view>
+      <text class="ds-loading-text">加载中…</text>
+    </view>
+
+    <!-- ============ 知识点列表 ============ -->
+    <view class="list" wx:if="{{!loading || cardList.length > 0}}">
+      <view
+        class="item"
         wx:for="{{cardList}}"
         wx:key="cardId"
         data-card="{{item}}"
         bindtap="handleCardClick"
       >
-        <view class="card-header">
-          <view class="difficulty-badge {{item.difficultyLevel <= 2 ? 'easy' : (item.difficultyLevel === 3 ? 'medium' : 'hard')}}">
-            <text>难度 {{item.difficultyLevel || 1}}</text>
+        <!-- 左侧状态色条 -->
+        <view class="item-bar {{item.status === 2 ? 'is-mastered' : (item.status === 1 ? 'is-fuzzy' : 'is-unlearned')}}"></view>
+
+        <view class="item-top">
+          <view class="item-top-left">
+            <text class="ds-pill {{item.difficultyLevel <= 2 ? 'ds-badge-success' : (item.difficultyLevel === 3 ? 'ds-badge-warning' : 'ds-badge-danger')}}">难度 {{item.difficultyLevel || 1}}</text>
+            <text class="ds-pill item-tag" wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tag">{{tag}}</text>
           </view>
-          <view class="status-badge {{item.status === 2 ? 'mastered' : (item.status === 1 ? 'fuzzy' : 'unlearned')}}">
-            <text>{{item.status === 2 ? '✓ 掌握' : (item.status === 1 ? '~ 模糊' : '✗ 未学')}}</text>
+          <view class="item-status {{item.status === 2 ? 'is-mastered' : (item.status === 1 ? 'is-fuzzy' : 'is-unlearned')}}">
+            <view class="item-status-dot"></view>
+            <text class="item-status-text">{{item.status === 2 ? '已掌握' : (item.status === 1 ? '待巩固' : '未学习')}}</text>
           </view>
         </view>
-        <view class="card-content">
+
+        <view class="item-body">
           <markdown-render content="{{item.frontContent || '暂无内容'}}"></markdown-render>
         </view>
-        <view class="card-footer">
-          <view class="card-info">
-            <text class="card-subject" wx:if="{{item.subjectName}}">{{item.subjectName}}</text>
-            <text class="card-id">#{{item.cardId}}</text>
+
+        <view class="item-foot">
+          <view class="item-foot-left">
+            <text class="item-subject" wx:if="{{item.subjectName}}">{{item.subjectName}}</text>
+            <text class="item-id ds-num">#{{item.cardId}}</text>
           </view>
-          <text class="view-hint">点击查看 →</text>
-        </view>
-        <!-- 标签显示 -->
-        <view class="card-tags" wx:if="{{item.tags && item.tags.length > 0}}">
-          <text class="tag" wx:for="{{item.tags}}" wx:key="*this" wx:for-item="tag">{{tag}}</text>
+          <text class="item-cta">去背诵 ›</text>
         </view>
       </view>
 
       <!-- 加载更多 -->
       <view class="load-more" wx:if="{{hasMore && !loading}}" bindtap="loadMore">
-        <text class="load-text">加载更多</text>
+        <text class="load-more-text">加载更多</text>
       </view>
       <view class="load-more" wx:if="{{loading && cardList.length > 0}}">
-        <text class="load-text">加载中...</text>
+        <view class="ds-spinner load-spinner"></view>
       </view>
 
-      <!-- 已加载全部 -->
       <view class="all-loaded" wx:if="{{!hasMore && cardList.length > 0}}">
         <text class="all-loaded-text">已加载全部 {{totalCount}} 张卡片</text>
       </view>
     </view>
 
-    <!-- 无数据 -->
-    <view class="empty" wx:if="{{cardList.length === 0 && !loading && !error}}">
-      <view class="empty-icon">📚</view>
-      <text class="empty-text">
-        {{currentTab === 'all' ? '该科目暂无卡片数据' : 
-          (currentTab === 'learned' ? '还没有学习过的卡片' : '所有卡片都已学习')}}
+    <!-- ============ 空状态 ============ -->
+    <view class="ds-empty" wx:if="{{cardList.length === 0 && !loading && !error}}">
+      <view class="ds-empty-icon">
+        <view class="ds-empty-glyph"></view>
+      </view>
+      <text class="ds-empty-title">
+        {{currentTab === 'all' ? '该科目暂无卡片' : (currentTab === 'learned' ? '还没有学习过的卡片' : '所有卡片都已学习')}}
       </text>
-      <text class="empty-hint" wx:if="{{currentTab === 'all'}}">请通过管理后台添加知识点卡片</text>
+      <text class="ds-empty-desc" wx:if="{{currentTab === 'all'}}">请通过管理后台添加知识点卡片</text>
     </view>
   </block>
+
+  <view class="bottom-space"></view>
 </view>

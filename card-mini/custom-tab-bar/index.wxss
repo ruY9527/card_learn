@@ -1,34 +1,92 @@
-/* custom-tab-bar/index.wxss */
+/* custom-tab-bar/index.wxss —— 毛玻璃悬浮底栏 + 线性 SVG 图标 + 药丸选中态 + 安全区适配
+ * 组件样式隔离（默认 isolated），故此处不依赖 app.wxss 的变量与类，全部自包含。
+ */
 
 .tab-bar {
-  display: flex;
   position: fixed;
-  bottom: 0;
   left: 0;
   right: 0;
-  height: 100rpx;
-  background-color: #FFFFFF;
-  border-top: 1rpx solid #E5E5E5;
+  bottom: 0;
+  z-index: 100;
+
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1rpx solid rgba(26, 29, 38, 0.05);
+  box-shadow: 0 -4rpx 24rpx rgba(26, 29, 38, 0.04);
+
+  /* 全面屏底部安全区 */
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: constant(safe-area-inset-bottom);
+}
+
+.tab-bar-inner {
+  display: flex;
+  align-items: center;
+  height: 104rpx;
 }
 
 .tab-bar-item {
   flex: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  height: 100%;
 }
 
+.tab-bar-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 68rpx;
+  padding: 0 32rpx;
+  border-radius: 999rpx;
+  background: transparent;
+  transition: all 0.2s ease;
+}
+
+/* 图标：2px 线性 SVG Data URI，未选中 #8C93A3 */
 .tab-bar-icon {
-  font-size: 40rpx;
+  width: 40rpx;
+  height: 40rpx;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.icon-home {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238C93A3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='2'/%3E%3Crect x='14' y='3' width='7' height='7' rx='2'/%3E%3Crect x='3' y='14' width='7' height='7' rx='2'/%3E%3Crect x='14' y='14' width='7' height='7' rx='2'/%3E%3C/svg%3E");
+}
+
+.icon-user {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238C93A3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5'/%3E%3C/svg%3E");
 }
 
 .tab-bar-text {
   font-size: 24rpx;
-  color: #999999;
-  margin-top: 8rpx;
+  color: #8C93A3;
+  margin-left: 12rpx;
+  line-height: 1;
+  transition: all 0.2s ease;
+}
+
+/* 选中态：柔和药丸浅底 + 品牌靛蓝图标与文字 + 微缩放 */
+.tab-bar-item.selected .tab-bar-pill {
+  background: #EEF1FF;
+  transform: scale(1.02);
 }
 
 .tab-bar-item.selected .tab-bar-text {
-  color: #409EFF;
+  color: #4F63F0;
+  font-weight: 600;
+}
+
+.tab-bar-item.selected .icon-home {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234F63F0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='2'/%3E%3Crect x='14' y='3' width='7' height='7' rx='2'/%3E%3Crect x='3' y='14' width='7' height='7' rx='2'/%3E%3Crect x='14' y='14' width='7' height='7' rx='2'/%3E%3C/svg%3E");
+}
+
+.tab-bar-item.selected .icon-user {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234F63F0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5'/%3E%3C/svg%3E");
 }

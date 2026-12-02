@@ -1,7 +1,7 @@
 package com.card.learn;
 
-import com.card.learn.service.impl.IncentiveServiceImpl;
-import com.card.learn.util.SM2Algorithm;
+import com.card.learn.module.incentive.service.impl.IncentiveServiceImpl;
+import com.card.learn.module.learning.algorithm.SM2Algorithm;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

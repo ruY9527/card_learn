@@ -1,131 +1,151 @@
 <!--pages/index/index.wxml-->
-<view class="container">
-  <!-- 考研倒计时 -->
-  <view class="countdown-bar" wx:if="{{countdownDays > 0 || sprintConfig.enabled}}">
-    <view class="countdown-content">
-      <view class="countdown-left">
-        <text class="countdown-label">{{countdownText}}</text>
-        <text class="countdown-desc">{{sprintConfig.examName || '距离考研还有'}}</text>
+<view class="page">
+
+  <!-- ============ 顶部悬浮 Hero 冲刺倒计时卡 ============ -->
+  <view class="hero" wx:if="{{countdownDays > 0 || sprintConfig.enabled}}">
+    <view class="hero-glow"></view>
+    <view class="hero-body">
+      <view class="hero-left">
+        <view class="hero-badge">{{countdownText || '考研冲刺'}}</view>
+        <text class="hero-exam">{{sprintConfig.examName || '距离考研还有'}}</text>
       </view>
-      <view class="countdown-right">
-        <text class="countdown-days">{{countdownDays}}</text>
-        <text class="countdown-unit">天</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- 专业分类 - 搜索下拉选择 -->
-  <view class="section">
-    <view class="section-title">专业分类</view>
-    <view class="major-select-container">
-      <!-- 选择器触发区域 -->
-      <view class="major-select-box" bindtap="toggleMajorPicker">
-        <view class="select-content">
-          <text class="select-value">{{selectedMajorName || '请选择专业'}}</text>
-          <view class="select-arrow {{showMajorPicker ? 'arrow-up' : 'arrow-down'}}">
-            <text class="arrow-icon">▼</text>
-          </view>
-        </view>
-      </view>
-
-      <!-- 下拉搜索面板 -->
-      <view class="major-picker-panel" wx:if="{{showMajorPicker}}">
-        <!-- 搜索输入框 -->
-        <view class="search-box">
-          <view class="search-input-wrapper">
-            <text class="search-icon">🔍</text>
-            <input
-              class="search-input"
-              type="text"
-              placeholder="搜索专业名称"
-              value="{{majorSearchKeyword}}"
-              bindinput="onMajorSearchInput"
-              confirm-type="search"
-            />
-            <text class="clear-icon" wx:if="{{majorSearchKeyword}}" bindtap="clearMajorSearch">✕</text>
-          </view>
-        </view>
-
-        <!-- 搜索结果列表 -->
-        <scroll-view class="major-options-list" scroll-y="true">
-          <view
-            class="major-option-item {{currentMajor === item.majorId ? 'selected' : ''}}"
-            wx:for="{{filteredMajorList}}"
-            wx:key="majorId"
-            data-major-id="{{item.majorId}}"
-            data-major-name="{{item.majorName}}"
-            bindtap="selectMajor"
-          >
-            <view class="option-content">
-              <text class="option-name">{{item.majorName}}</text>
-              <text class="option-desc" wx:if="{{item.description}}">{{item.description}}</text>
-            </view>
-            <view class="option-check" wx:if="{{currentMajor === item.majorId}}">
-              <text class="check-icon">✓</text>
-            </view>
-          </view>
-
-          <!-- 无搜索结果提示 -->
-          <view class="no-result-tip" wx:if="{{filteredMajorList.length === 0 && majorSearchKeyword}}">
-            <text>未找到匹配的专业</text>
-          </view>
-        </scroll-view>
+      <view class="hero-right">
+        <text class="hero-days ds-num">{{countdownDays}}</text>
+        <text class="hero-unit">天</text>
       </view>
     </view>
   </view>
 
-  <!-- 科目列表 -->
-  <view class="section" wx:if="{{subjectList.length > 0}}">
-    <view class="section-title">科目列表</view>
-    <view class="subject-list">
+  <!-- ============ 专业选择条 ============ -->
+  <view class="major-wrap">
+    <view class="major-bar" bindtap="toggleMajorPicker">
+      <view class="major-icon-tray">
+        <view class="ds-icon major-icon ds-icon-book"></view>
+      </view>
+      <view class="major-texts">
+        <text class="major-caption">当前专业</text>
+        <text class="major-name">{{selectedMajorName || '请选择专业'}}</text>
+      </view>
+      <view class="major-arrow {{showMajorPicker ? 'up' : 'down'}}"></view>
+    </view>
+
+    <!-- 下拉搜索面板 -->
+    <view class="major-panel" wx:if="{{showMajorPicker}}">
+      <view class="major-search">
+        <view class="major-search-icon"></view>
+        <input
+          class="major-search-input"
+          type="text"
+          placeholder="搜索专业名称"
+          placeholder-class="major-search-ph"
+          value="{{majorSearchKeyword}}"
+          bindinput="onMajorSearchInput"
+          confirm-type="search"
+        />
+        <view class="major-search-clear" wx:if="{{majorSearchKeyword}}" catchtap="clearMajorSearch">
+          <view class="clear-bar clear-bar-a"></view>
+          <view class="clear-bar clear-bar-b"></view>
+        </view>
+      </view>
+
+      <scroll-view class="major-list" scroll-y="true">
+        <view
+          class="major-option {{currentMajor === item.majorId ? 'active' : ''}}"
+          wx:for="{{filteredMajorList}}"
+          wx:key="majorId"
+          data-major-id="{{item.majorId}}"
+          data-major-name="{{item.majorName}}"
+          bindtap="selectMajor"
+        >
+          <view class="major-option-texts">
+            <text class="major-option-name">{{item.majorName}}</text>
+            <text class="major-option-desc" wx:if="{{item.description}}">{{item.description}}</text>
+          </view>
+          <view class="major-option-check" wx:if="{{currentMajor === item.majorId}}"></view>
+        </view>
+
+        <view class="major-no-result" wx:if="{{filteredMajorList.length === 0 && majorSearchKeyword}}">
+          <text>未找到匹配的专业</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- ============ 科目网格 ============ -->
+  <block wx:if="{{subjectList.length > 0}}">
+    <view class="ds-section-header">
+      <text class="ds-section-title">科目列表</text>
+      <text class="ds-section-extra">{{subjectList.length}} 个科目</text>
+    </view>
+
+    <view class="subject-grid">
       <view
-        class="subject-item"
+        class="subject-card"
         wx:for="{{subjectList}}"
         wx:key="subjectId"
         data-subject-id="{{item.subjectId}}"
         data-subject-name="{{item.subjectName}}"
         bindtap="handleSubjectClick"
       >
-        <view class="subject-icon bg-primary">
-          <text class="text-white">{{item.subjectName[0]}}</text>
+        <view class="subject-tray">
+          <text class="subject-glyph">{{item.subjectName[0]}}</text>
         </view>
-        <text class="subject-name">{{item.subjectName}}</text>
+        <view class="subject-texts">
+          <text class="subject-name">{{item.subjectName}}</text>
+          <text class="subject-hint">进入刷卡 ›</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 无科目 -->
+  <view class="ds-empty" wx:if="{{subjectList.length === 0 && currentMajor && !loading}}">
+    <view class="ds-empty-icon">
+      <view class="ds-empty-glyph"></view>
+    </view>
+    <text class="ds-empty-title">暂无科目</text>
+    <text class="ds-empty-desc">该专业下还没有科目数据，换个专业试试</text>
+  </view>
+
+  <!-- ============ 今日推荐 ============ -->
+  <view class="ds-section-header">
+    <text class="ds-section-title">今日推荐</text>
+    <text class="ds-pill ds-badge-primary">每日精选</text>
+  </view>
+
+  <view class="recommend-list" wx:if="{{recommendCards.length > 0}}">
+    <view
+      class="recommend-card"
+      wx:for="{{recommendCards}}"
+      wx:key="cardId"
+      data-card-id="{{item.cardId}}"
+      bindtap="handleCardClick"
+    >
+      <view class="recommend-status-bar"></view>
+
+      <view class="recommend-top">
+        <text class="ds-pill ds-badge-primary">{{item.subjectName}}</text>
+        <text class="ds-pill {{item.difficultyLevel >= 4 ? 'ds-badge-danger' : (item.difficultyLevel >= 3 ? 'ds-badge-warning' : 'ds-badge-success')}}">{{item.difficultyLevel >= 4 ? '高频难题' : (item.difficultyLevel >= 3 ? '进阶' : '基础')}}</text>
+      </view>
+
+      <view class="recommend-body">
+        <text class="recommend-front">{{item.frontContent}}</text>
+      </view>
+
+      <view class="recommend-bottom">
+        <text class="recommend-meta">难度 {{item.difficultyLevel}} 级</text>
+        <text class="recommend-cta">查看答案 ›</text>
       </view>
     </view>
   </view>
 
-  <!-- 无科目提示 -->
-  <view class="section" wx:if="{{subjectList.length === 0 && currentMajor && !loading}}">
-    <view class="empty-tip">
-      <text>该专业暂无科目数据</text>
+  <view class="ds-empty" wx:else>
+    <view class="ds-empty-icon">
+      <view class="ds-empty-glyph"></view>
     </view>
+    <text class="ds-empty-title">暂无推荐</text>
+    <text class="ds-empty-desc">该专业暂时还没有推荐卡片</text>
   </view>
 
-  <!-- 推荐卡片 -->
-  <view class="section">
-    <view class="section-title">今日推荐</view>
-    <view class="card-list" wx:if="{{recommendCards.length > 0}}">
-      <view
-        class="recommend-card card"
-        wx:for="{{recommendCards}}"
-        wx:key="cardId"
-        data-card-id="{{item.cardId}}"
-        bindtap="handleCardClick"
-      >
-        <view class="card-header">
-          <text class="subject-tag">{{item.subjectName}}</text>
-        </view>
-        <view class="card-content">
-          <text>{{item.frontContent}}</text>
-        </view>
-        <view class="card-footer">
-          <text class="difficulty">难度: {{item.difficultyLevel}}级</text>
-          <text class="hint text-primary">点击查看答案</text>
-        </view>
-      </view>
-    </view>
-    <view class="empty-tip" wx:else>
-      <text>暂无推荐卡片</text>
-    </view>
-  </view>
+  <view class="bottom-space"></view>
 </view>

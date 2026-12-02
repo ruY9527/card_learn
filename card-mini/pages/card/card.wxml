@@ -1,113 +1,113 @@
 <!--pages/card/card.wxml-->
-<view class="container">
-  <!-- 顶部导航栏 -->
-  <view class="nav-bar">
-    <view class="nav-back" bindtap="handlePrev">
-      <text class="nav-icon">←</text>
+<view class="page">
+
+  <!-- ============ 极简单行顶栏 ============ -->
+  <view class="topbar">
+    <view class="topbar-btn" bindtap="handlePrev" hover-class="topbar-btn-hover">
+      <view class="chev-left"></view>
     </view>
-    <view class="nav-title">
-      <text>{{subjectName || '知识点学习'}}</text>
-    </view>
-    <view class="nav-forward" bindtap="handleNext">
-      <text class="nav-icon">→</text>
+    <text class="topbar-title">{{subjectName || '知识点学习'}}</text>
+    <view class="topbar-btn" bindtap="handleNext" hover-class="topbar-btn-hover">
+      <view class="chev-right"></view>
     </view>
   </view>
 
-  <!-- 进度指示器 -->
-  <view class="progress-indicator">
-    <view class="progress-dots">
-      <view class="dot {{currentIndex >= index ? 'active' : ''}}" wx:for="{{totalCount}}" wx:key="index" wx:if="{{index < 10}}"></view>
-      <text class="more-dots" wx:if="{{totalCount > 10}}">...</text>
-    </view>
-    <view class="progress-text">
-      <text>{{currentIndex + 1}} / {{totalCount}}</text>
-    </view>
+  <!-- ============ 细进度条 ============ -->
+  <view class="thin-track" wx:if="{{currentCard}}">
+    <view class="thin-fill" style="width: {{progress}}%;"></view>
   </view>
 
-  <!-- 加载状态 -->
-  <view class="loading-container" wx:if="{{!currentCard}}">
-    <view class="loading-spinner"></view>
-    <text class="loading-text">加载中...</text>
+  <!-- ============ 加载中 ============ -->
+  <view class="ds-loading" wx:if="{{!currentCard}}">
+    <view class="ds-spinner"></view>
+    <text class="ds-loading-text">加载中…</text>
   </view>
 
-  <!-- 卡片滑动区域 -->
+  <!-- ============ 卡片滑动区 ============ -->
   <view
-    class="card-swipe-area"
+    class="swipe-area"
     wx:if="{{currentCard}}"
     bindtouchstart="onTouchStart"
     bindtouchmove="onTouchMove"
     bindtouchend="onTouchEnd"
   >
-    <!-- 滑动提示 -->
-    <view class="swipe-hint left" wx:if="{{isSwiping && moveX > 50 && currentIndex > 0}}">
-      <text>← 上一张</text>
+    <!-- 滑动方向提示 -->
+    <view class="swipe-tip tip-left" wx:if="{{isSwiping && moveX > 50 && currentIndex > 0}}">
+      <view class="chev-left tip-chev"></view>
     </view>
-    <view class="swipe-hint right" wx:if="{{isSwiping && moveX < -50}}">
-      <text>下一张 →</text>
+    <view class="swipe-tip tip-right" wx:if="{{isSwiping && moveX < -50}}">
+      <view class="chev-right tip-chev"></view>
     </view>
 
-    <!-- 卡片容器 -->
-    <view class="card-container" style="transform: translateX({{moveX}}px);">
-      <!-- 3D翻转卡片 -->
+    <view class="card-stage" style="transform: translateX({{moveX}}px);">
+      <!-- 叠层：营造 3D 纸质堆叠纵深感 -->
+      <view class="stack-layer layer-3"></view>
+      <view class="stack-layer layer-2"></view>
+      <view class="stack-layer layer-1"></view>
+
+      <!-- 翻转卡主体 -->
       <view class="flip-card {{isFlipped ? 'flipped' : ''}}" bindtap="toggleFlip">
-        <!-- 卡片正面 -->
-        <view class="flip-card-front">
-          <view class="card-header">
-            <view class="card-badge">
+
+        <!-- ---------- 正面 ---------- -->
+        <view class="face face-front">
+          <view class="face-head">
+            <view class="face-badge">
+              <view class="badge-dot"></view>
               <text class="badge-text">问题</text>
             </view>
-            <view class="card-difficulty">
-              <text class="difficulty-label">难度</text>
-              <view class="difficulty-stars">
-                <text class="star {{item <= currentCard.difficultyLevel ? 'active' : ''}}" wx:for="{{[1,2,3,4,5]}}" wx:key="*this">★</text>
-              </view>
+            <view class="face-stars">
+              <view
+                class="star {{item <= currentCard.difficultyLevel ? 'on' : ''}}"
+                wx:for="{{[1,2,3,4,5]}}"
+                wx:key="*this"
+              ></view>
             </view>
           </view>
 
-          <!-- 正面内容区域 - 支持滚动 -->
-          <scroll-view class="card-body" scroll-y="true" enhanced="true" show-scrollbar="false">
-            <view class="card-content-wrapper">
+          <scroll-view class="face-body" scroll-y="true" enhanced="true" show-scrollbar="false">
+            <view class="face-inner">
               <markdown-render content="{{currentCard.frontContent}}"></markdown-render>
             </view>
           </scroll-view>
 
-          <view class="card-footer">
-            <view class="flip-hint">
-              <text class="hint-icon">👆</text>
-              <text class="hint-text">点击翻转查看答案</text>
+          <view class="face-foot">
+            <view class="flip-cue">
+              <view class="ds-icon ds-icon-flip flip-cue-icon"></view>
+              <text class="flip-cue-text">轻触卡片翻转看答案</text>
             </view>
           </view>
         </view>
 
-        <!-- 卡片反面 -->
-        <view class="flip-card-back">
-          <view class="card-header">
-            <view class="card-badge success">
+        <!-- ---------- 反面 ---------- -->
+        <view class="face face-back">
+          <view class="face-head">
+            <view class="face-badge is-answer">
+              <view class="badge-dot"></view>
               <text class="badge-text">答案</text>
             </view>
-            <view class="card-difficulty">
-              <text class="difficulty-label">难度</text>
-              <view class="difficulty-stars">
-                <text class="star {{item <= currentCard.difficultyLevel ? 'active' : ''}}" wx:for="{{[1,2,3,4,5]}}" wx:key="*this">★</text>
-              </view>
+            <view class="face-stars">
+              <view
+                class="star {{item <= currentCard.difficultyLevel ? 'on' : ''}}"
+                wx:for="{{[1,2,3,4,5]}}"
+                wx:key="*this"
+              ></view>
             </view>
           </view>
 
-          <!-- 答案内容区域 - 支持滚动 -->
-          <scroll-view class="card-body answer-body" scroll-y="true" enhanced="true" show-scrollbar="false">
-            <view class="card-content-wrapper">
+          <scroll-view class="face-body" scroll-y="true" enhanced="true" show-scrollbar="false">
+            <view class="face-inner">
               <markdown-render content="{{currentCard.backContent}}"></markdown-render>
             </view>
           </scroll-view>
 
-          <view class="card-footer">
-            <view class="flip-hint">
-              <text class="hint-icon">👆</text>
-              <text class="hint-text">点击返回问题</text>
+          <view class="face-foot">
+            <view class="flip-cue">
+              <view class="ds-icon ds-icon-flip flip-cue-icon"></view>
+              <text class="flip-cue-text">轻触返回问题</text>
             </view>
-            <view class="feedback-btn" catchtap="goFeedback">
-              <text class="feedback-icon">📝</text>
-              <text class="feedback-text">纠错反馈</text>
+            <view class="feedback-entry" catchtap="goFeedback">
+              <view class="ds-icon ds-icon-feedback feedback-entry-icon"></view>
+              <text class="feedback-entry-text">纠错</text>
             </view>
           </view>
         </view>
@@ -115,130 +115,157 @@
     </view>
   </view>
 
-  <!-- 标签展示 -->
-  <view class="tags-section" wx:if="{{currentCard && currentCard.tags && currentCard.tags.length > 0}}">
-    <view class="tags-container">
-      <view class="tag-item" wx:for="{{currentCard.tags}}" wx:key="*this">
-        <text>{{item}}</text>
+  <!-- ============ 标签 ============ -->
+  <scroll-view
+    class="tag-strip"
+    scroll-x="true"
+    show-scrollbar="false"
+    wx:if="{{currentCard && currentCard.tags && currentCard.tags.length > 0}}"
+  >
+    <view class="tag-strip-inner">
+      <text class="tag-chip" wx:for="{{currentCard.tags}}" wx:key="*this">{{item}}</text>
+    </view>
+  </scroll-view>
+
+  <!-- ============ 评论入口行 ============ -->
+  <view class="comment-bar" wx:if="{{currentCard}}">
+    <view class="comment-bar-main" bindtap="showComments">
+      <view class="ds-icon ds-icon-comment comment-bar-icon"></view>
+      <text class="comment-bar-count">{{commentStats.totalComments || 0}} 条讨论</text>
+      <view class="comment-bar-badges">
+        <view class="mini-badge is-good" wx:if="{{commentStats.qualityCount > 0}}">
+          <view class="mini-badge-dot"></view>
+          <text class="mini-badge-num ds-num">{{commentStats.qualityCount}}</text>
+        </view>
+        <view class="mini-badge is-poor" wx:if="{{commentStats.poorCount > 0}}">
+          <view class="mini-badge-dot"></view>
+          <text class="mini-badge-num ds-num">{{commentStats.poorCount}}</text>
+        </view>
       </view>
+      <view class="chev-right comment-bar-chev"></view>
+    </view>
+    <view class="comment-bar-add" bindtap="showCommentModal">
+      <view class="ds-icon ds-icon-edit comment-bar-add-icon"></view>
+      <text class="comment-bar-add-text">评价</text>
     </view>
   </view>
 
-  <!-- 评论入口 -->
-  <view class="comment-section" wx:if="{{currentCard}}">
-    <view class="comment-stats" bindtap="showComments">
-      <text class="comment-icon">💬</text>
-      <text class="comment-count">{{commentStats.totalComments || 0}}条评论</text>
-      <view class="quality-badge" wx:if="{{commentStats.qualityCount > 0}}">
-        <text class="quality-icon">👍</text>
-        <text class="quality-count">{{commentStats.qualityCount}}</text>
+  <!-- ============ 底部三态评估 Dock ============ -->
+  <view class="dock-wrap" wx:if="{{currentCard}}">
+    <view class="dock" wx:if="{{isFlipped}}">
+      <view class="dock-btn is-again" data-status="0" bindtap="handleStatus">
+        <view class="dock-glyph">
+          <view class="g-line g-a"></view>
+          <view class="g-line g-b"></view>
+        </view>
+        <text class="dock-label">不熟</text>
       </view>
-      <view class="poor-badge" wx:if="{{commentStats.poorCount > 0}}">
-        <text class="poor-icon">👎</text>
-        <text class="poor-count">{{commentStats.poorCount}}</text>
+
+      <view class="dock-btn is-vague" data-status="1" bindtap="handleStatus">
+        <view class="dock-glyph">
+          <view class="g-wave"></view>
+        </view>
+        <text class="dock-label">模糊</text>
       </view>
-      <text class="comment-arrow">→</text>
+
+      <view class="dock-btn is-mastered" data-status="2" bindtap="handleStatus">
+        <view class="dock-glyph">
+          <view class="g-check"></view>
+        </view>
+        <text class="dock-label">掌握</text>
+      </view>
     </view>
-    <view class="add-comment-btn" bindtap="showCommentModal">
-      <text class="add-icon">✏️</text>
-      <text class="add-text">评价</text>
+
+    <!-- 未翻转时只显示进度摘要，避免误触 -->
+    <view class="dock-hint" wx:else>
+      <text class="dock-hint-text">{{currentIndex + 1}} / {{totalCount}} · 剩余 {{totalCount - currentIndex - 1}} 张</text>
+      <text class="dock-hint-sub">翻转卡片后可评估掌握程度</text>
     </view>
   </view>
 
-  <!-- 学习状态按钮 -->
-  <view class="status-buttons" wx:if="{{isFlipped && currentCard}}">
-    <view class="status-btn unlearned" data-status="0" bindtap="handleStatus">
-      <view class="btn-icon">
-        <text class="icon-text">✗</text>
-      </view>
-      <text class="btn-label">不熟</text>
-    </view>
+  <!-- ============ 评论 Bottom Sheet ============ -->
+  <view class="sheet-root" wx:if="{{showCommentDialog}}">
+    <view class="sheet-mask" bindtap="hideCommentModal"></view>
 
-    <view class="status-btn fuzzy" data-status="1" bindtap="handleStatus">
-      <view class="btn-icon">
-        <text class="icon-text">~</text>
-      </view>
-      <text class="btn-label">模糊</text>
-    </view>
+    <view class="sheet">
+      <view class="sheet-grabber"></view>
 
-    <view class="status-btn mastered" data-status="2" bindtap="handleStatus">
-      <view class="btn-icon">
-        <text class="icon-text">✓</text>
-      </view>
-      <text class="btn-label">掌握</text>
-    </view>
-  </view>
-
-  <!-- 底部进度条 -->
-  <view class="bottom-progress" wx:if="{{currentCard}}">
-    <view class="progress-bar-track">
-      <view class="progress-bar-fill" style="width: {{progress}}%;"></view>
-    </view>
-    <view class="progress-labels">
-      <text class="progress-percent">{{progress}}%</text>
-      <text class="progress-remain">剩余 {{totalCount - currentIndex - 1}} 张</text>
-    </view>
-  </view>
-
-  <!-- 评论弹窗 -->
-  <view class="comment-modal" wx:if="{{showCommentDialog}}">
-    <view class="modal-mask" bindtap="hideCommentModal"></view>
-    <view class="modal-content">
-      <view class="modal-header">
-        <text class="modal-title">评价知识点</text>
-        <text class="modal-close" bindtap="hideCommentModal">✕</text>
+      <view class="sheet-head">
+        <text class="sheet-title">评价知识点</text>
+        <view class="sheet-close" catchtap="hideCommentModal">
+          <view class="x-bar x-a"></view>
+          <view class="x-bar x-b"></view>
+        </view>
       </view>
 
-      <view class="modal-body">
-        <!-- 评论类型 -->
-        <view class="comment-type-section">
-          <text class="section-label">内容质量</text>
-          <view class="type-options">
-            <view class="type-option {{commentType === 'QUALITY' ? 'active quality' : ''}}" data-type="QUALITY" bindtap="selectCommentType">
-              <text class="type-icon">👍</text>
-              <text class="type-text">优质内容</text>
+      <scroll-view class="sheet-body" scroll-y="true">
+        <!-- 内容质量三选 -->
+        <view class="field">
+          <text class="field-label">内容质量</text>
+          <view class="quality-row">
+            <view class="quality-opt {{commentType === 'QUALITY' ? 'active is-good' : ''}}" data-type="QUALITY" bindtap="selectCommentType">
+              <view class="q-dot"></view>
+              <text class="q-text">优质</text>
             </view>
-            <view class="type-option {{commentType === 'NEUTRAL' ? 'active' : ''}}" data-type="NEUTRAL" bindtap="selectCommentType">
-              <text class="type-icon">😐</text>
-              <text class="type-text">一般</text>
+            <view class="quality-opt {{commentType === 'NEUTRAL' ? 'active is-neutral' : ''}}" data-type="NEUTRAL" bindtap="selectCommentType">
+              <view class="q-dot"></view>
+              <text class="q-text">一般</text>
             </view>
-            <view class="type-option {{commentType === 'POOR' ? 'active poor' : ''}}" data-type="POOR" bindtap="selectCommentType">
-              <text class="type-icon">👎</text>
-              <text class="type-text">劣质内容</text>
+            <view class="quality-opt {{commentType === 'POOR' ? 'active is-poor' : ''}}" data-type="POOR" bindtap="selectCommentType">
+              <view class="q-dot"></view>
+              <text class="q-text">待改进</text>
             </view>
           </view>
         </view>
 
         <!-- 评分 -->
-        <view class="rating-section">
-          <text class="section-label">评分</text>
-          <view class="rating-stars">
-            <text class="rating-star {{index < rating ? 'active' : ''}}" wx:for="{{[1,2,3,4,5]}}" wx:key="*this" data-rating="{{item}}" bindtap="setRating">★</text>
+        <view class="field">
+          <view class="field-row">
+            <text class="field-label">评分</text>
+            <text class="field-value ds-num">{{rating}}.0</text>
           </view>
-          <text class="rating-text">{{rating}}星</text>
+          <view class="rate-row">
+            <view
+              class="rate-star {{index < rating ? 'on' : ''}}"
+              wx:for="{{[1,2,3,4,5]}}"
+              wx:key="*this"
+              data-rating="{{item}}"
+              bindtap="setRating"
+            ></view>
+          </view>
         </view>
 
-        <!-- 评论内容 -->
-        <view class="content-section">
-          <text class="section-label">评价内容（可选）</text>
-          <textarea class="comment-input" placeholder="请输入您的评价或建议..." value="{{commentContent}}" bindinput="onCommentInput" maxlength="200"></textarea>
+        <!-- 评价内容 -->
+        <view class="field">
+          <text class="field-label">评价内容<text class="field-optional">（可选）</text></text>
+          <textarea
+            class="sheet-textarea"
+            placeholder="说说哪里有问题，或补充你的理解…"
+            placeholder-class="sheet-ph"
+            value="{{commentContent}}"
+            bindinput="onCommentInput"
+            maxlength="200"
+          ></textarea>
+          <text class="field-counter ds-num">{{commentContent.length || 0}} / 200</text>
         </view>
 
-        <!-- 保存为笔记：checkbox 必须包裹在 checkbox-group 内 -->
-        <view class="note-section">
-          <checkbox-group bindchange="toggleSaveAsNote">
-            <label class="note-label">
-              <checkbox class="note-checkbox" checked="{{saveAsNote}}" color="#409EFF" />
-              <text>同时保存为笔记</text>
-            </label>
-          </checkbox-group>
-        </view>
+        <!-- 保存为笔记 -->
+        <checkbox-group bindchange="toggleSaveAsNote">
+          <label class="note-toggle">
+            <checkbox class="note-toggle-box" checked="{{saveAsNote}}" color="#4F63F0" />
+            <view class="note-toggle-texts">
+              <text class="note-toggle-title">同时保存为笔记</text>
+              <text class="note-toggle-sub">可在「我的笔记」中随时回顾</text>
+            </view>
+          </label>
+        </checkbox-group>
+      </scroll-view>
+
+      <view class="sheet-foot">
+        <view class="ds-btn-ghost sheet-cancel" bindtap="hideCommentModal">取消</view>
+        <view class="ds-btn-primary sheet-submit {{canSubmit ? '' : 'ds-btn-disabled'}}" bindtap="submitComment">提交评价</view>
       </view>
-
-      <view class="modal-footer">
-        <view class="cancel-btn" bindtap="hideCommentModal">取消</view>
-        <view class="submit-btn {{canSubmit ? '' : 'disabled'}}" bindtap="submitComment">提交评价</view>
-      </view>
+      <view class="sheet-safe"></view>
     </view>
   </view>
 </view>
