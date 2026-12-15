@@ -1,5 +1,17 @@
 // pages/index/index.js
-const { getMajorList, getSubjectList, getSprintConfig, getRecommendCards } = require('../../utils/request')
+const {
+  getMajorList,
+  getSubjectList,
+  getSprintConfig,
+  getRecommendCards,
+  getUnreadNotificationCount,
+  getNotificationList,
+  markNotificationRead,
+  markAllNotificationsRead,
+  getSmartReviewQueue,
+  rebalanceSmartReview,
+  updateSmartReviewProfile
+} = require('../../utils/request')
 
 Page({
   data: {
@@ -21,7 +33,16 @@ Page({
       daysRemaining: 0,
       isExpired: false
     },
-    initialized: false // 是否已初始化
+    initialized: false, // 是否已初始化
+    // 通知与智能复习负荷
+    hasToken: false,
+    unreadCount: 0,
+    smartQueue: null,
+    reviewLoadPercent: 0,
+    showNotifySheet: false,
+    notifications: [],
+    showCapEditor: false,
+    capInput: 30
   },
 
   onLoad() {
@@ -36,11 +57,172 @@ Page({
     }
     // 只更新冲刺配置，不重新加载专业数据
     this.fetchSprintConfig()
+    // 同步登录态并刷新通知与复习负荷
+    this.syncAuthAndReviewData()
 
     // 如果已初始化，恢复用户之前选择的专业
     if (this.data.initialized) {
       this.restoreSelectedMajor()
     }
+  },
+
+  // ==================== 通知与智能复习 ====================
+
+  // 同步登录态并拉取未读通知数与今日智能复习队列
+  syncAuthAndReviewData() {
+    const token = wx.getStorageSync('token')
+    const hasToken = !!token
+    this.setData({ hasToken: hasToken })
+    if (!hasToken) {
+      this.setData({
+        unreadCount: 0,
+        smartQueue: null,
+        reviewLoadPercent: 0,
+        notifications: []
+      })
+      return
+    }
+    this.fetchUnreadCount()
+    this.fetchSmartReviewQueue()
+  },
+
+  // 拉取未读通知数
+  fetchUnreadCount() {
+    getUnreadNotificationCount().then(res => {
+      this.setData({ unreadCount: Number(res.data || 0) })
+    }).catch(() => {})
+  },
+
+  // 拉取今日智能复习队列
+  fetchSmartReviewQueue() {
+    getSmartReviewQueue().then(res => {
+      const queue = res.data || null
+      let percent = 0
+      if (queue && queue.dailyCap > 0) {
+        percent = Math.min(100, Math.round((queue.totalDueCount / queue.dailyCap) * 100))
+      }
+      this.setData({ smartQueue: queue, reviewLoadPercent: percent })
+    }).catch(() => {})
+  },
+
+  // 打开通知中心
+  openNotificationSheet() {
+    if (!this.data.hasToken) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      return
+    }
+    this.setData({ showNotifySheet: true })
+    this.loadNotifications()
+  },
+
+  // 关闭通知中心
+  closeNotificationSheet() {
+    this.setData({ showNotifySheet: false })
+  },
+
+  // 加载通知列表
+  loadNotifications() {
+    getNotificationList(1, 20).then(res => {
+      const data = res.data || {}
+      const list = (data.records || []).map(item => ({
+        ...item,
+        isRead: Number(item.isRead || 0)
+      }))
+      this.setData({ notifications: list })
+    }).catch(() => {})
+  },
+
+  // 点击通知标记已读
+  handleNotificationTap(e) {
+    const id = e.currentTarget.dataset.id
+    const list = this.data.notifications || []
+    const target = list.find(item => item.id === id)
+    if (!target || target.isRead === 1) return
+    markNotificationRead(id).then(() => {
+      const updated = list.map(item => (item.id === id ? { ...item, isRead: 1 } : item))
+      this.setData({
+        notifications: updated,
+        unreadCount: Math.max(0, this.data.unreadCount - 1)
+      })
+    }).catch(() => {})
+  },
+
+  // 全部标记已读
+  markAllNotificationsReadHandler() {
+    markAllNotificationsRead().then(() => {
+      const updated = (this.data.notifications || []).map(item => ({ ...item, isRead: 1 }))
+      this.setData({ notifications: updated, unreadCount: 0 })
+      wx.showToast({ title: '已全部已读', icon: 'none' })
+    }).catch(() => {})
+  },
+
+  // 打开每日上限编辑弹窗
+  openCapEditor() {
+    const current = this.data.smartQueue ? this.data.smartQueue.dailyCap : 30
+    this.setData({ showCapEditor: true, capInput: current })
+  },
+
+  // 关闭每日上限编辑弹窗
+  closeCapEditor() {
+    this.setData({ showCapEditor: false })
+  },
+
+  // 减少上限
+  decreaseCap() {
+    this.setData({ capInput: Math.max(10, Number(this.data.capInput || 30) - 5) })
+  },
+
+  // 增加上限
+  increaseCap() {
+    this.setData({ capInput: Math.min(200, Number(this.data.capInput || 30) + 5) })
+  },
+
+  // 输入上限
+  onCapInput(e) {
+    const value = parseInt(e.detail.value, 10)
+    this.setData({ capInput: isNaN(value) ? '' : String(value) })
+  },
+
+  // 选择预设上限
+  selectCapPreset(e) {
+    this.setData({ capInput: Number(e.currentTarget.dataset.cap) })
+  },
+
+  // 保存每日上限
+  saveCapEditor() {
+    const cap = parseInt(this.data.capInput, 10)
+    if (isNaN(cap)) {
+      wx.showToast({ title: '请输入有效上限', icon: 'none' })
+      return
+    }
+    if (cap < 10 || cap > 200) {
+      wx.showToast({ title: '上限需在 10-200 之间', icon: 'none' })
+      return
+    }
+    updateSmartReviewProfile({ dailyReviewCap: cap }).then(() => {
+      this.setData({ showCapEditor: false })
+      wx.showToast({ title: '每日上限已更新', icon: 'none' })
+      this.fetchSmartReviewQueue()
+    }).catch(err => {
+      if (err && err.message) {
+        wx.showToast({ title: err.message, icon: 'none' })
+      }
+    })
+  },
+
+  // 一键顺延分散到未来 5 天
+  handleRebalance() {
+    if (this._rebalancing) return
+    this._rebalancing = true
+    rebalanceSmartReview(5).then(res => {
+      const loads = res.data || []
+      const todayLoad = loads.length > 0 ? loads[0].loadCount : 0
+      this._rebalancing = false
+      wx.showToast({ title: `已分散，今日保留 ${todayLoad} 张`, icon: 'none' })
+      this.fetchSmartReviewQueue()
+    }).catch(() => {
+      this._rebalancing = false
+    })
   },
 
   // 初始化页面（只在onLoad时调用一次）

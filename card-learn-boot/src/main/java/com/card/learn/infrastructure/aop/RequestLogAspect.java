@@ -41,7 +41,7 @@ public class RequestLogAspect {
 
     /** 敏感字段脱敏正则：password/oldPassword/newPassword/token/code/captcha 等 JSON 字段值替换为 ****** */
     private static final Pattern SENSITIVE_FIELD_PATTERN = Pattern.compile(
-            "\"(password|oldPassword|newPassword|token|code|captcha|verifyCode|accessToken|refreshToken)\"\\s*:\\s*\"[^\"]*\"",
+            "\"(password|oldPassword|newPassword|token|code|captcha|verifyCode|accessToken|refreshToken|apiKey|api_key)\"\\s*:\\s*\"[^\"]*\"",
             Pattern.CASE_INSENSITIVE);
 
     /**

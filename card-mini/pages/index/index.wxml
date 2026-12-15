@@ -1,6 +1,39 @@
 <!--pages/index/index.wxml-->
 <view class="page">
 
+  <!-- ============ 顶部通知入口 ============ -->
+  <view class="home-topbar" wx:if="{{hasToken}}">
+    <view class="home-greeting">
+      <text class="home-greeting-title">今日学习</text>
+      <text class="home-greeting-sub">{{smartQueue && smartQueue.totalDueCount > 0 ? '按遗忘曲线优先复习' : '保持节奏，稳步积累'}}</text>
+    </view>
+    <view class="home-bell" bindtap="openNotificationSheet">
+      <view class="ds-icon ds-icon-bell"></view>
+      <view class="home-bell-badge" wx:if="{{unreadCount > 0}}">{{unreadCount > 99 ? '99+' : unreadCount}}</view>
+    </view>
+  </view>
+
+  <!-- ============ 智能复习负荷卡 ============ -->
+  <view class="review-load-card {{smartQueue && smartQueue.overloadCount > 0 ? 'overload' : ''}}" wx:if="{{hasToken && smartQueue}}">
+    <view class="review-load-head">
+      <view class="review-load-title-row">
+        <text class="review-load-title">智能复习负荷</text>
+        <text class="ds-pill {{smartQueue.overloadCount > 0 ? 'ds-badge-warning' : 'ds-badge-success'}}">{{smartQueue.overloadCount > 0 ? '超载' : '轻松'}}</text>
+      </view>
+      <text class="review-load-sub">今日到期 {{smartQueue.totalDueCount}} 张 · 每日上限 {{smartQueue.dailyCap}} 张 · 优先推荐 {{smartQueue.recommendedCards.length}} 张</text>
+    </view>
+    <view class="review-load-bar">
+      <view class="review-load-bar-fill" style="width: {{reviewLoadPercent}}%"></view>
+    </view>
+    <view class="review-load-overload" wx:if="{{smartQueue.overloadCount > 0}}">
+      <text>有 {{smartQueue.overloadCount}} 张积压，建议分散到未来几天</text>
+    </view>
+    <view class="review-load-actions">
+      <view class="ds-btn-secondary review-load-btn" bindtap="openCapEditor">调整上限</view>
+      <view class="ds-btn-primary review-load-btn" wx:if="{{smartQueue.overloadCount > 0}}" bindtap="handleRebalance">一键顺延 5 天</view>
+    </view>
+  </view>
+
   <!-- ============ 顶部悬浮 Hero 冲刺倒计时卡 ============ -->
   <view class="hero" wx:if="{{countdownDays > 0 || sprintConfig.enabled}}">
     <view class="hero-glow"></view>
@@ -148,4 +181,66 @@
   </view>
 
   <view class="bottom-space"></view>
+
+  <!-- ============ 通知中心半屏弹窗 ============ -->
+  <view class="notify-sheet-root" wx:if="{{showNotifySheet}}">
+    <view class="notify-sheet-mask" bindtap="closeNotificationSheet"></view>
+    <view class="notify-sheet">
+      <view class="notify-sheet-head">
+        <text class="notify-sheet-title">通知中心</text>
+        <view class="notify-sheet-actions">
+          <text class="notify-read-all" wx:if="{{unreadCount > 0}}" bindtap="markAllNotificationsReadHandler">全部已读</text>
+          <view class="notify-sheet-close" bindtap="closeNotificationSheet">
+            <view class="clear-bar clear-bar-a"></view>
+            <view class="clear-bar clear-bar-b"></view>
+          </view>
+        </view>
+      </view>
+      <scroll-view class="notify-sheet-body" scroll-y="true">
+        <view class="notify-empty" wx:if="{{notifications.length === 0}}">
+          <text>暂无通知</text>
+        </view>
+        <view
+          class="notify-item {{item.isRead === 0 ? 'unread' : ''}}"
+          wx:for="{{notifications}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="handleNotificationTap"
+        >
+          <view class="notify-item-head">
+            <view class="notify-item-dot" wx:if="{{item.isRead === 0}}"></view>
+            <text class="notify-item-title">{{item.title}}</text>
+          </view>
+          <text class="notify-item-content">{{item.content}}</text>
+          <text class="notify-item-time">{{item.createTime}}</text>
+        </view>
+      </scroll-view>
+      <view class="notify-sheet-safe"></view>
+    </view>
+  </view>
+
+  <!-- ============ 调整每日复习上限弹窗 ============ -->
+  <view class="cap-dialog-root" wx:if="{{showCapEditor}}">
+    <view class="cap-dialog-mask" bindtap="closeCapEditor"></view>
+    <view class="cap-dialog">
+      <text class="cap-dialog-title">调整每日复习上限</text>
+      <text class="cap-dialog-sub">建议控制在 10-200 张，超出上限的卡片可一键顺延分散</text>
+      <view class="cap-stepper">
+        <view class="cap-step-btn {{capInput <= 10 ? 'disabled' : ''}}" bindtap="decreaseCap">-</view>
+        <input class="cap-input" type="number" value="{{capInput}}" bindinput="onCapInput" />
+        <view class="cap-step-btn {{capInput >= 200 ? 'disabled' : ''}}" bindtap="increaseCap">+</view>
+      </view>
+      <view class="cap-presets">
+        <view class="cap-preset {{capInput == 20 ? 'active' : ''}}" data-cap="20" bindtap="selectCapPreset">20</view>
+        <view class="cap-preset {{capInput == 30 ? 'active' : ''}}" data-cap="30" bindtap="selectCapPreset">30</view>
+        <view class="cap-preset {{capInput == 50 ? 'active' : ''}}" data-cap="50" bindtap="selectCapPreset">50</view>
+        <view class="cap-preset {{capInput == 80 ? 'active' : ''}}" data-cap="80" bindtap="selectCapPreset">80</view>
+      </view>
+      <view class="cap-dialog-actions">
+        <view class="ds-btn-ghost cap-dialog-btn" bindtap="closeCapEditor">取消</view>
+        <view class="ds-btn-primary cap-dialog-btn" bindtap="saveCapEditor">保存</view>
+      </view>
+      <view class="cap-dialog-safe"></view>
+    </view>
+  </view>
 </view>

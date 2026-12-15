@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.card.learn.module.learning.mapper.SmartReviewMapper">
+
+    <!-- 查询用户截至 endTime 的待复习卡片（含卡片信息与薄弱点激活标记） -->
+    <select id="selectDueCardsForQueue" resultType="com.card.learn.module.learning.model.vo.SmartReviewCardVO">
+        SELECT
+            p.card_id AS cardId,
+            c.subject_id AS subjectId,
+            c.front_content AS frontContent,
+            c.back_content AS backContent,
+            c.difficulty_level AS difficultyLevel,
+            p.status,
+            p.interval_days AS intervalDays,
+            p.last_review_interval AS lastReviewInterval,
+            p.fail_streak AS failStreak,
+            p.last_quality AS lastQuality,
+            p.ease_factor AS easeFactor,
+            p.next_review_time AS nextReviewTime,
+            p.predicted_forget_date AS predictedForgetDate,
+            CASE WHEN w.id IS NOT NULL THEN 1 ELSE 0 END AS activeWeakPoint
+        FROM biz_user_progress p
+        INNER JOIN biz_card c ON p.card_id = c.card_id AND c.del_flag = '0'
+        LEFT JOIN biz_weak_point w
+               ON w.user_id = p.user_id
+              AND w.card_id = p.card_id
+              AND w.status = 'active'
+        WHERE p.user_id = #{userId}
+          AND p.next_review_time IS NOT NULL
+          AND p.next_review_time <![CDATA[ <= ]]> #{endTime}
+          AND (c.audit_status = '1' OR c.audit_status IS NULL)
+        ORDER BY p.next_review_time ASC, p.card_id ASC
+    </select>
+
+    <!-- 更新用户某卡片的下次复习时间 -->
+    <update id="updateNextReviewTime">
+        UPDATE biz_user_progress
+        SET next_review_time = #{nextReviewTime},
+            update_time = NOW()
+        WHERE user_id = #{userId}
+          AND card_id = #{cardId}
+    </update>
+
+    <!-- 统计用户截至 endTime 的待复习卡片数 -->
+    <select id="countDueByUser" resultType="int">
+        SELECT COUNT(*)
+        FROM biz_user_progress p
+        INNER JOIN biz_card c ON p.card_id = c.card_id AND c.del_flag = '0'
+        WHERE p.user_id = #{userId}
+          AND p.next_review_time IS NOT NULL
+          AND p.next_review_time <![CDATA[ <= ]]> #{endTime}
+          AND (c.audit_status = '1' OR c.audit_status IS NULL)
+    </select>
+
+</mapper>

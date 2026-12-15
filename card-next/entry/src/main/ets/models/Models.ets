@@ -466,3 +466,34 @@ export class SearchResult {
   cards: Card[] = []
   total: number = 0
 }
+
+// ======== AI 伴学（v1.5，字段名与后端 /ai/companion/* 严格一致） ========
+
+export class AiCompanionVO {
+  cardId: number = 0
+  actionType: string = ''
+  resultMarkdown: string = ''
+  modelName: string = ''
+  cacheHit: boolean = false
+  contentHash: string = ''
+  relatedCardIds: number[] = []
+}
+
+export class FeynmanRecordVO {
+  id: number = 0
+  cardId: number = 0
+  userAnswer: string = ''
+  score: number = 0
+  accuracyScore: number = 0
+  completenessScore: number = 0
+  feedbackMarkdown: string = ''
+  suggestedStatus: number = 0
+  createTime: string = ''
+}
+
+export class AiQuotaVO {
+  enabled: boolean = false
+  dailyQuota: number = 0
+  usedToday: number = 0
+  remainingToday: number = 0
+}

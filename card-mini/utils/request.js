@@ -541,6 +541,107 @@ const submitReview = (data) =>
 const deleteAccount = (password) =>
   request({ url: '/auth/account/delete', method: 'POST', data: { password }, needAuth: true })
 
+// ==================== AI 伴学 API ====================
+
+/**
+ * 查询当前用户今日 AI 配额与开关状态
+ */
+const getAiQuota = () =>
+  request({ url: '/ai/companion/quota', needAuth: true, showError: false })
+
+/**
+ * AI 深入讲解
+ * @param {Object} data - { cardId }
+ */
+const explainCard = (data) =>
+  request({ url: '/ai/companion/explain', method: 'POST', data, needAuth: true, showError: false })
+
+/**
+ * AI 易混对比
+ * @param {Object} data - { cardId }
+ */
+const compareCard = (data) =>
+  request({ url: '/ai/companion/compare', method: 'POST', data, needAuth: true, showError: false })
+
+/**
+ * 费曼自测（AI 批改打分）
+ * @param {Object} data - { cardId, userAnswer }
+ */
+const submitFeynman = (data) =>
+  request({ url: '/ai/companion/feynman', method: 'POST', data, needAuth: true, showError: false })
+
+/**
+ * 历史费曼自测记录
+ */
+const getFeynmanHistory = (cardId, limit = 5) =>
+  request({
+    url: `/ai/companion/feynman/history${buildQuery({ cardId, limit })}`,
+    needAuth: true,
+    showError: false
+  })
+
+// ==================== 站内通知中心 API ====================
+
+/**
+ * 当前用户未读通知数
+ */
+const getUnreadNotificationCount = () =>
+  request({ url: '/notification/unread-count', needAuth: true, showError: false })
+
+/**
+ * 当前用户通知列表（分页）
+ */
+const getNotificationList = (pageNum = 1, pageSize = 20) =>
+  request({
+    url: `/notification/list${buildQuery({ pageNum, pageSize })}`,
+    needAuth: true,
+    showError: false
+  })
+
+/**
+ * 标记单条通知已读
+ */
+const markNotificationRead = (id) =>
+  request({ url: `/notification/${id}/read`, method: 'PUT', needAuth: true, showError: false })
+
+/**
+ * 全部标记已读
+ */
+const markAllNotificationsRead = () =>
+  request({ url: '/notification/read-all', method: 'PUT', needAuth: true, showError: false })
+
+// ==================== 智能复习 API ====================
+
+/**
+ * 今日智能复习队列
+ */
+const getSmartReviewQueue = () =>
+  request({ url: '/learning/smart-review/queue', needAuth: true, showError: false })
+
+/**
+ * 一键顺延分散超载卡片
+ */
+const rebalanceSmartReview = (spreadDays = 5) =>
+  request({
+    url: '/learning/smart-review/rebalance',
+    method: 'POST',
+    data: { spreadDays },
+    needAuth: true,
+    showError: false
+  })
+
+/**
+ * 学习画像与提醒偏好
+ */
+const getSmartReviewProfile = () =>
+  request({ url: '/learning/smart-review/profile', needAuth: true, showError: false })
+
+/**
+ * 更新学习画像与提醒偏好
+ */
+const updateSmartReviewProfile = (data) =>
+  request({ url: '/learning/smart-review/profile', method: 'PUT', data, needAuth: true, showError: false })
+
 // 导出API方法
 module.exports = {
   request,
@@ -580,5 +681,18 @@ module.exports = {
   deleteNote,
   exportNotes,
   submitReview,
-  deleteAccount
+  deleteAccount,
+  getAiQuota,
+  explainCard,
+  compareCard,
+  submitFeynman,
+  getFeynmanHistory,
+  getUnreadNotificationCount,
+  getNotificationList,
+  markNotificationRead,
+  markAllNotificationsRead,
+  getSmartReviewQueue,
+  rebalanceSmartReview,
+  getSmartReviewProfile,
+  updateSmartReviewProfile
 }

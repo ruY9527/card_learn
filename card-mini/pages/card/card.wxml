@@ -150,6 +150,23 @@
     </view>
   </view>
 
+  <!-- ============ AI 伴学工具条（翻转后显示，AI 未开启自动隐藏） ============ -->
+  <view class="ds-ai-bar" wx:if="{{currentCard && isFlipped && aiEnabled}}">
+    <view class="ds-ai-bar-btn" data-action="explain" bindtap="openAiPanel">
+      <view class="ds-icon ds-icon-ai-explain ds-ai-bar-icon"></view>
+      <text class="ds-ai-bar-text">深入讲解</text>
+    </view>
+    <view class="ds-ai-bar-btn" data-action="compare" bindtap="openAiPanel">
+      <view class="ds-icon ds-icon-ai-compare ds-ai-bar-icon"></view>
+      <text class="ds-ai-bar-text">易混对比</text>
+    </view>
+    <view class="ds-ai-bar-btn" data-action="feynman" bindtap="openAiPanel">
+      <view class="ds-icon ds-icon-ai-feynman ds-ai-bar-icon"></view>
+      <text class="ds-ai-bar-text">费曼自测</text>
+    </view>
+    <text class="ds-ai-bar-quota" wx:if="{{aiQuotaText}}">{{aiQuotaText}}</text>
+  </view>
+
   <!-- ============ 底部三态评估 Dock ============ -->
   <view class="dock-wrap" wx:if="{{currentCard}}">
     <view class="dock" wx:if="{{isFlipped}}">
@@ -265,6 +282,104 @@
         <view class="ds-btn-ghost sheet-cancel" bindtap="hideCommentModal">取消</view>
         <view class="ds-btn-primary sheet-submit {{canSubmit ? '' : 'ds-btn-disabled'}}" bindtap="submitComment">提交评价</view>
       </view>
+      <view class="sheet-safe"></view>
+    </view>
+  </view>
+
+  <!-- ============ AI 伴学 Bottom Sheet ============ -->
+  <view class="sheet-root" wx:if="{{showAiSheet}}">
+    <view class="sheet-mask" bindtap="closeAiSheet"></view>
+
+    <view class="sheet ai-sheet">
+      <view class="sheet-grabber"></view>
+
+      <view class="sheet-head">
+        <text class="sheet-title">{{aiPanelTitle}}</text>
+        <view class="sheet-close" catchtap="closeAiSheet">
+          <view class="x-bar x-a"></view>
+          <view class="x-bar x-b"></view>
+        </view>
+      </view>
+
+      <scroll-view class="sheet-body ai-sheet-body" scroll-y="true" enhanced="true">
+        <!-- 深入讲解 / 易混对比 -->
+        <block wx:if="{{aiAction === 'explain' || aiAction === 'compare'}}">
+          <view class="ai-state" wx:if="{{aiLoading}}">
+            <view class="ds-spinner"></view>
+            <text class="ds-loading-text">AI 正在生成，请稍候…</text>
+          </view>
+          <block wx:elif="{{aiResultMarkdown}}">
+            <view class="ai-meta">
+              <text class="ai-cache-tag" wx:if="{{aiCacheHit}}">全站缓存命中</text>
+              <text class="ai-model" wx:if="{{aiModelName}}">{{aiModelName}}</text>
+            </view>
+            <view class="ai-markdown">
+              <markdown-render content="{{aiResultMarkdown}}"></markdown-render>
+            </view>
+          </block>
+          <view class="ai-state" wx:else>
+            <text class="ai-error-text">{{aiError || 'AI 生成失败，请稍后重试'}}</text>
+          </view>
+        </block>
+
+        <!-- 费曼自测 -->
+        <block wx:else>
+          <view class="ai-feynman-form">
+            <text class="ai-field-label">用你自己的话复述这个知识点（10-1000 字）</text>
+            <textarea
+              class="ai-textarea"
+              placeholder="不看答案，尝试用自己的语言把原理讲清楚…"
+              placeholder-class="sheet-ph"
+              value="{{feynmanAnswer}}"
+              bindinput="onFeynmanInput"
+              maxlength="1000"
+            ></textarea>
+            <text class="ai-counter ds-num">{{feynmanAnswer.length || 0}} / 1000</text>
+            <view class="ds-btn-primary ai-submit {{canSubmitFeynman && !aiLoading ? '' : 'ds-btn-disabled'}}" bindtap="submitFeynmanAnswer">
+              {{aiLoading ? 'AI 批改中…' : '提交 AI 批改'}}
+            </view>
+          </view>
+
+          <view class="ai-scores" wx:if="{{feynmanResult}}">
+            <view class="ai-score-row">
+              <text class="ai-score-label">综合评分</text>
+              <view class="ai-score-track">
+                <view class="ai-score-fill" style="width: {{feynmanResult.score}}%;"></view>
+              </view>
+              <text class="ai-score-num ds-num">{{feynmanResult.score}}</text>
+            </view>
+            <view class="ai-score-row">
+              <text class="ai-score-label">准确性</text>
+              <view class="ai-score-track">
+                <view class="ai-score-fill" style="width: {{feynmanResult.accuracyScore}}%;"></view>
+              </view>
+              <text class="ai-score-num ds-num">{{feynmanResult.accuracyScore}}</text>
+            </view>
+            <view class="ai-score-row">
+              <text class="ai-score-label">完整性</text>
+              <view class="ai-score-track">
+                <view class="ai-score-fill" style="width: {{feynmanResult.completenessScore}}%;"></view>
+              </view>
+              <text class="ai-score-num ds-num">{{feynmanResult.completenessScore}}</text>
+            </view>
+            <view class="ai-adopt">
+              <text class="ai-adopt-text">AI 建议掌握度：{{feynmanStatusText}}</text>
+              <view class="ai-adopt-btn" bindtap="adoptFeynmanStatus">采纳并评定</view>
+            </view>
+            <view class="ai-markdown">
+              <markdown-render content="{{feynmanResult.feedbackMarkdown}}"></markdown-render>
+            </view>
+          </view>
+
+          <view class="ai-history" wx:if="{{feynmanHistory.length > 0}}">
+            <text class="ai-field-label">历史自测记录</text>
+            <view class="ai-history-item" wx:for="{{feynmanHistory}}" wx:key="id">
+              <text class="ai-history-score ds-num">综合 {{item.score}} 分 · 准确性 {{item.accuracyScore}} · 完整性 {{item.completenessScore}}</text>
+              <text class="ai-history-answer">{{item.userAnswer}}</text>
+            </view>
+          </view>
+        </block>
+      </scroll-view>
       <view class="sheet-safe"></view>
     </view>
   </view>

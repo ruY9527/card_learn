@@ -30,4 +30,14 @@ public class AiCardDTO {
      */
     private List<String> tags;
 
+    /**
+     * 规则质检得分（0-100）
+     */
+    private Integer qualityScore;
+
+    /**
+     * 规则质检告警列表
+     */
+    private List<String> warnings;
+
 }

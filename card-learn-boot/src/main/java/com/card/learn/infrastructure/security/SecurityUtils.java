@@ -41,4 +41,28 @@ public class SecurityUtils {
         }
         return authUserProvider.findUserIdByUsername(username);
     }
+
+    /** 当前登录用户是否拥有任一指定权限标识（如 ROLE_admin / ROLE_system_admin） */
+    public boolean hasAnyAuthority(String... authorities) {
+        if (authorities == null || authorities.length == 0) {
+            return false;
+        }
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getAuthorities() == null) {
+            return false;
+        }
+        for (String required : authorities) {
+            for (org.springframework.security.core.GrantedAuthority granted : auth.getAuthorities()) {
+                if (required.equals(granted.getAuthority())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** 当前登录用户是否为管理员 */
+    public boolean isAdmin() {
+        return hasAnyAuthority("ROLE_admin", "ROLE_system_admin");
+    }
 }

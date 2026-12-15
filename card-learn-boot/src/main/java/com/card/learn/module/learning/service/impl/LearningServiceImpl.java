@@ -20,6 +20,7 @@ import com.card.learn.module.learning.service.ILearningService;
 import com.card.learn.module.learning.service.IWeakPointService;
 import com.card.learn.module.learning.service.ReviewPlanService;
 import com.card.learn.module.learning.algorithm.SM2Algorithm;
+import com.card.learn.module.learning.algorithm.SmartReviewProgressUtil;
 import com.card.learn.module.learning.model.vo.AdminReviewPlanVO;
 import com.card.learn.module.learning.model.vo.ReviewPlanVO;
 import com.card.learn.module.learning.model.vo.ReviewResultVO;
@@ -149,6 +150,7 @@ public class LearningServiceImpl implements ILearningService {
             progress.setEaseFactor(dto.getEaseFactor());
             progress.setRepetitions(dto.getRepetitions());
             progress.setIntervalDays(dto.getInterval());
+            SmartReviewProgressUtil.apply(progress, dto.getQuality(), dto.getInterval(), LocalDate.now());
             progressMapper.insert(progress);
         } else {
             progress.setStatus(status);
@@ -156,6 +158,7 @@ public class LearningServiceImpl implements ILearningService {
             progress.setEaseFactor(dto.getEaseFactor());
             progress.setRepetitions(dto.getRepetitions());
             progress.setIntervalDays(dto.getInterval());
+            SmartReviewProgressUtil.apply(progress, dto.getQuality(), dto.getInterval(), LocalDate.now());
             progressMapper.updateById(progress);
         }
 
@@ -234,6 +237,7 @@ public class LearningServiceImpl implements ILearningService {
             progress.setEaseFactor(sm2Result.getEaseFactor());
             progress.setRepetitions(sm2Result.getRepetitions());
             progress.setIntervalDays(sm2Result.getInterval());
+            SmartReviewProgressUtil.apply(progress, quality, sm2Result.getInterval(), LocalDate.now());
             progressMapper.insert(progress);
         } else {
             progress.setStatus(dto.getStatus());
@@ -241,6 +245,7 @@ public class LearningServiceImpl implements ILearningService {
             progress.setEaseFactor(sm2Result.getEaseFactor());
             progress.setRepetitions(sm2Result.getRepetitions());
             progress.setIntervalDays(sm2Result.getInterval());
+            SmartReviewProgressUtil.apply(progress, quality, sm2Result.getInterval(), LocalDate.now());
             progressMapper.updateById(progress);
         }
 

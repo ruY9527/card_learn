@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import java.time.LocalDateTime;
 
@@ -40,6 +41,19 @@ public class BizUserProgress implements Serializable {
     /** 建议下次复习时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime nextReviewTime;
+
+    /** 连续重来/不熟次数（v1.5） */
+    private Integer failStreak;
+
+    /** 上次 SM-2 质量评分 0-5（v1.5） */
+    private Integer lastQuality;
+
+    /** 预测遗忘日期（v1.5） */
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private LocalDate predictedForgetDate;
+
+    /** 上次复习间隔天数（v1.5） */
+    private Integer lastReviewInterval;
 
     @TableField(fill = FieldFill.INSERT_UPDATE)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

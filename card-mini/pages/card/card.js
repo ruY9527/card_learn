@@ -1,5 +1,17 @@
 // pages/card/card.js
-const { getCardById, getCardPage, updateProgress, getCommentStats, submitComment, submitReview } = require('../../utils/request')
+const {
+  getCardById,
+  getCardPage,
+  updateProgress,
+  getCommentStats,
+  submitComment,
+  submitReview,
+  getAiQuota,
+  explainCard,
+  compareCard,
+  submitFeynman,
+  getFeynmanHistory
+} = require('../../utils/request')
 
 Page({
   data: {
@@ -32,7 +44,25 @@ Page({
     rating: 5,
     commentContent: '',
     canSubmit: true,
-    saveAsNote: false
+    saveAsNote: false,
+
+    // AI 伴学相关
+    aiEnabled: false,
+    aiQuota: null,
+    aiQuotaText: '',
+    showAiSheet: false,
+    aiAction: 'explain',
+    aiPanelTitle: 'AI 深入讲解',
+    aiLoading: false,
+    aiResultMarkdown: '',
+    aiCacheHit: false,
+    aiModelName: '',
+    aiError: '',
+    feynmanAnswer: '',
+    canSubmitFeynman: false,
+    feynmanResult: null,
+    feynmanStatusText: '',
+    feynmanHistory: []
   },
 
   onLoad(options) {
@@ -55,6 +85,7 @@ Page({
     }
 
     this.setData({ userId })
+    this.loadAiQuota()
 
     if (!subjectId && cardId) {
       this.setData({ isSingleMode: true })
@@ -368,6 +399,7 @@ Page({
       currentIndex: newIndex,
       currentCard: newCard,
       isFlipped: false,
+      showAiSheet: false,
       progress: Math.round(((newIndex + 1) / this.data.totalCount) * 100)
     })
     console.log('切换到上一张:', newIndex, newCard)
@@ -413,6 +445,7 @@ Page({
       currentIndex: newIndex,
       currentCard: newCard,
       isFlipped: false,
+      showAiSheet: false,
       progress: Math.round(((newIndex + 1) / totalCount) * 100)
     })
     console.log('切换到下一张:', newIndex, newCard)
@@ -556,6 +589,140 @@ Page({
     wx.navigateTo({
       url: `/pages/comment-list/comment-list?cardId=${card.cardId}`
     })
+  },
+
+  // ==================== AI 伴学 ====================
+
+  // 查询 AI 开关与今日配额（未开启或未登录时静默隐藏入口）
+  loadAiQuota() {
+    getAiQuota().then(res => {
+      const quota = res.data || null
+      const enabled = !!(quota && quota.enabled)
+      let text = ''
+      if (quota) {
+        text = quota.dailyQuota <= 0
+          ? '今日不限次'
+          : `今日剩余 ${quota.remainingToday} 次`
+      }
+      this.setData({ aiQuota: quota, aiEnabled: enabled, aiQuotaText: text })
+    }).catch(() => {
+      this.setData({ aiEnabled: false, aiQuota: null, aiQuotaText: '' })
+    })
+  },
+
+  // 打开 AI 伴学弹窗
+  openAiPanel(e) {
+    const action = e.currentTarget.dataset.action
+    if (!action) return
+    const titleMap = { explain: 'AI 深入讲解', compare: 'AI 易混对比', feynman: '费曼自测' }
+    const isFeynman = action === 'feynman'
+    this.setData({
+      showAiSheet: true,
+      aiAction: action,
+      aiPanelTitle: titleMap[action] || 'AI 伴学',
+      aiLoading: !isFeynman,
+      aiResultMarkdown: '',
+      aiCacheHit: false,
+      aiModelName: '',
+      aiError: '',
+      feynmanAnswer: '',
+      canSubmitFeynman: false,
+      feynmanResult: null,
+      feynmanStatusText: '',
+      feynmanHistory: isFeynman ? this.data.feynmanHistory : []
+    })
+    if (isFeynman) {
+      this.loadFeynmanHistory()
+    } else {
+      this.requestAiContent(action)
+    }
+  },
+
+  // 请求深入讲解 / 易混对比
+  requestAiContent(action) {
+    const card = this.data.currentCard
+    if (!card) return
+    const api = action === 'explain' ? explainCard : compareCard
+    api({ cardId: card.cardId }).then(res => {
+      const data = res.data || {}
+      this.setData({
+        aiLoading: false,
+        aiResultMarkdown: data.resultMarkdown || '',
+        aiCacheHit: !!data.cacheHit,
+        aiModelName: data.modelName || '',
+        aiError: ''
+      })
+    }).catch(err => {
+      this.setData({
+        aiLoading: false,
+        aiError: (err && err.message) || 'AI 生成失败，请稍后重试'
+      })
+    })
+  },
+
+  // 关闭 AI 弹窗并刷新配额
+  closeAiSheet() {
+    this.setData({ showAiSheet: false })
+    this.loadAiQuota()
+  },
+
+  // 加载当前卡片历史费曼记录
+  loadFeynmanHistory() {
+    const card = this.data.currentCard
+    if (!card) return
+    getFeynmanHistory(card.cardId, 5).then(res => {
+      this.setData({ feynmanHistory: res.data || [] })
+    }).catch(() => {
+      this.setData({ feynmanHistory: [] })
+    })
+  },
+
+  // 费曼复述输入
+  onFeynmanInput(e) {
+    const value = (e && e.detail && e.detail.value) || ''
+    this.setData({
+      feynmanAnswer: value,
+      canSubmitFeynman: value.trim().length >= 10
+    })
+  },
+
+  // 提交费曼自测
+  submitFeynmanAnswer() {
+    if (this.data.aiLoading || !this.data.canSubmitFeynman) return
+    const card = this.data.currentCard
+    if (!card) return
+    const statusMap = { 0: '不熟', 1: '模糊', 2: '掌握' }
+    this.setData({ aiLoading: true })
+    submitFeynman({
+      cardId: card.cardId,
+      userAnswer: this.data.feynmanAnswer.trim()
+    }).then(res => {
+      const result = res.data || null
+      const status = result ? result.suggestedStatus : 0
+      this.setData({
+        aiLoading: false,
+        feynmanResult: result,
+        feynmanStatusText: statusMap[status] || '不熟',
+        feynmanHistory: result ? [result].concat(this.data.feynmanHistory) : this.data.feynmanHistory,
+        feynmanAnswer: '',
+        canSubmitFeynman: false
+      })
+    }).catch(err => {
+      this.setData({ aiLoading: false })
+      wx.showToast({
+        title: (err && err.message) || 'AI 批改失败',
+        icon: 'none'
+      })
+    })
+  },
+
+  // 采纳 AI 建议的掌握度评分
+  adoptFeynmanStatus() {
+    const result = this.data.feynmanResult
+    if (!result) return
+    const status = result.suggestedStatus
+    this.setData({ showAiSheet: false })
+    this.handleStatus({ currentTarget: { dataset: { status: String(status) } } })
   },
 
   // 分享功能

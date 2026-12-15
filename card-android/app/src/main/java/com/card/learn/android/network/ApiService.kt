@@ -371,4 +371,36 @@ interface ApiService {
 
     @POST("learning/device/register")
     suspend fun registerDevice(@Body body: Map<String, Any>): APIResponse<String>
+
+    // MARK: - AI Companion (v1.5)
+
+    @GET("ai/companion/quota")
+    suspend fun getAiQuota(
+        @Header("Authorization") token: String
+    ): APIResponse<AiQuotaVO>
+
+    @POST("ai/companion/explain")
+    suspend fun explainCard(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<AiCompanionVO>
+
+    @POST("ai/companion/compare")
+    suspend fun compareCard(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<AiCompanionVO>
+
+    @POST("ai/companion/feynman")
+    suspend fun submitFeynman(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<FeynmanRecordVO>
+
+    @GET("ai/companion/feynman/history")
+    suspend fun getFeynmanHistory(
+        @Query("cardId") cardId: Int,
+        @Query("limit") limit: Int = 10,
+        @Header("Authorization") token: String
+    ): APIResponse<List<FeynmanRecordVO>>
 }

@@ -67,7 +67,11 @@ public class SecurityConfig {
                 "/feedback/**",
                 "/learning/admin/**",
                 "/dashboard/stats",
-                "/dashboard/user-ranking"
+                "/dashboard/user-ranking",
+                "/ai/config",
+                "/ai/config/**",
+                "/ai/convert/v2",
+                "/ai/usage/**"
             ).hasAnyAuthority("ROLE_admin", "ROLE_system_admin")
             // 放行接口 - 认证相关
             .antMatchers(

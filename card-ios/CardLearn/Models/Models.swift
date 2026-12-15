@@ -726,3 +726,34 @@ struct WeakPointResponse: Codable {
     let records: [WeakPoint]
     let total: Int
 }
+
+// MARK: - AI 伴学（v1.5，字段名与后端 /ai/companion/* 严格一致）
+
+struct AiCompanionVO: Codable {
+    let cardId: Int
+    let actionType: String
+    let resultMarkdown: String
+    let modelName: String?
+    let cacheHit: Bool?
+    let contentHash: String?
+    let relatedCardIds: [Int]?
+}
+
+struct FeynmanRecordVO: Codable {
+    let id: Int?
+    let cardId: Int
+    let userAnswer: String
+    let score: Int
+    let accuracyScore: Int?
+    let completenessScore: Int?
+    let feedbackMarkdown: String
+    let suggestedStatus: Int?
+    let createTime: String?
+}
+
+struct AiQuotaVO: Codable {
+    let enabled: Bool
+    let dailyQuota: Int
+    let usedToday: Int
+    let remainingToday: Int
+}

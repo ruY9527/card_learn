@@ -533,3 +533,34 @@ data class WeakPointResponse(
     @SerializedName("records") val records: List<WeakPoint>,
     @SerializedName("total") val total: Int
 )
+
+// MARK: - AI 伴学（v1.5，字段名与后端 /ai/companion/* 严格一致）
+
+data class AiCompanionVO(
+    @SerializedName("cardId") val cardId: Int,
+    @SerializedName("actionType") val actionType: String,
+    @SerializedName("resultMarkdown") val resultMarkdown: String,
+    @SerializedName("modelName") val modelName: String?,
+    @SerializedName("cacheHit") val cacheHit: Boolean?,
+    @SerializedName("contentHash") val contentHash: String?,
+    @SerializedName("relatedCardIds") val relatedCardIds: List<Int>?
+)
+
+data class FeynmanRecordVO(
+    @SerializedName("id") val id: Int?,
+    @SerializedName("cardId") val cardId: Int,
+    @SerializedName("userAnswer") val userAnswer: String,
+    @SerializedName("score") val score: Int,
+    @SerializedName("accuracyScore") val accuracyScore: Int?,
+    @SerializedName("completenessScore") val completenessScore: Int?,
+    @SerializedName("feedbackMarkdown") val feedbackMarkdown: String,
+    @SerializedName("suggestedStatus") val suggestedStatus: Int?,
+    @SerializedName("createTime") val createTime: String?
+)
+
+data class AiQuotaVO(
+    @SerializedName("enabled") val enabled: Boolean,
+    @SerializedName("dailyQuota") val dailyQuota: Int,
+    @SerializedName("usedToday") val usedToday: Int,
+    @SerializedName("remainingToday") val remainingToday: Int
+)

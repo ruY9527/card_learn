@@ -75,3 +75,103 @@ export const getDayLearnDetail = (date: string, userId: number) => {
 export const deleteAccount = (password: string) => {
   return request.post<any, any>('/auth/account/delete', { password })
 }
+
+// ==================== 站内通知中心 ====================
+
+export interface NotificationVO {
+  id: number
+  type: string
+  title: string
+  content: string
+  extraJson?: string | null
+  isRead: number
+  readTime?: string | null
+  createTime: string
+}
+
+export const getUnreadNotificationCount = () => {
+  return request.get<any, { data: number }>('/notification/unread-count')
+}
+
+export const getNotificationList = (pageNum = 1, pageSize = 20) => {
+  return request.get<any, { data: { records: NotificationVO[]; total: number } }>('/notification/list', {
+    params: { pageNum, pageSize }
+  })
+}
+
+export const markNotificationRead = (id: number) => {
+  return request.put<any, any>(`/notification/${id}/read`)
+}
+
+export const markAllNotificationsRead = () => {
+  return request.put<any, { data: number }>('/notification/read-all')
+}
+
+// ==================== 智能复习 ====================
+
+export interface SmartReviewCardVO {
+  cardId: number
+  subjectId?: number
+  frontContent?: string
+  backContent?: string
+  difficultyLevel?: number
+  status?: number
+  intervalDays?: number
+  lastReviewInterval?: number
+  failStreak?: number
+  lastQuality?: number | null
+  easeFactor?: number
+  nextReviewTime?: string
+  predictedForgetDate?: string | null
+  activeWeakPoint?: number
+  priorityScore?: number
+  overdueScore?: number
+  weakScore?: number
+  difficultyScore?: number
+  sprintScore?: number
+  overdueDays?: number
+  riskLevel?: string
+}
+
+export interface SmartReviewQueueVO {
+  totalDueCount: number
+  dailyCap: number
+  overloadCount: number
+  recommendedCards: SmartReviewCardVO[]
+}
+
+export interface DailyLoadVO {
+  date: string
+  dayOffset: number
+  loadCount: number
+}
+
+export interface LearningProfileVO {
+  userId?: number
+  activeHourStart?: number
+  activeHourEnd?: number
+  dailyReviewCap: number
+  reminderEnabled: number
+  reminderHour: number
+  quietHourStart: number
+  quietHourEnd: number
+  emailReminderEnabled: number
+  pushReminderEnabled: number
+  lastProfiledTime?: string | null
+}
+
+export const getSmartReviewQueue = () => {
+  return request.get<any, { data: SmartReviewQueueVO }>('/learning/smart-review/queue')
+}
+
+export const rebalanceSmartReview = (spreadDays = 5) => {
+  return request.post<any, { data: DailyLoadVO[] }>('/learning/smart-review/rebalance', { spreadDays })
+}
+
+export const getSmartReviewProfile = () => {
+  return request.get<any, { data: LearningProfileVO }>('/learning/smart-review/profile')
+}
+
+export const updateSmartReviewProfile = (data: Partial<LearningProfileVO>) => {
+  return request.put<any, { data: LearningProfileVO }>('/learning/smart-review/profile', data)
+}

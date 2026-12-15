@@ -105,4 +105,14 @@
         WHERE user_id = #{userId} AND card_id = #{cardId} AND status = '0'
     </update>
 
+    <!-- 更新用户某卡片待复习计划的计划日期（一键顺延分散） -->
+    <update id="updateScheduledDateByUserAndCard">
+        UPDATE biz_review_plan
+        SET scheduled_date = #{scheduledDate},
+            update_time = NOW()
+        WHERE user_id = #{userId}
+          AND card_id = #{cardId}
+          AND status = '0'
+    </update>
+
 </mapper>

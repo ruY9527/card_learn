@@ -8,6 +8,7 @@
           <span class="brand-text">Card Learn</span>
         </div>
         <div class="nav-user">
+          <NotificationBell />
           <el-dropdown trigger="click" @command="handleUserCommand">
             <div class="user-dropdown-trigger">
               <span class="user-name">{{ userStore.userInfo?.nickname || '同学' }}</span>
@@ -184,6 +185,7 @@ import { useUserStore } from '@/store/user'
 import { getLearnStats, getSprintConfigData, getRecommendCards, deleteAccount } from '@/api/learn'
 import { updateProfile } from '@/api/auth'
 import { ElMessageBox, ElMessage } from 'element-plus'
+import NotificationBell from '@/components/NotificationBell.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -311,6 +313,7 @@ onMounted(async () => {
 .nav-user {
   display: flex;
   align-items: center;
+  gap: 10px;
 
   .user-dropdown-trigger {
     display: flex;

@@ -89,6 +89,22 @@ public final class AppMessages {
     // ==================== AI ====================
     public static final String AI_REFER_TEXTBOOK = "请参考教材解析";
     public static final String AI_GENERATED = "AI生成";
+    public static final String AI_DISABLED = "AI 功能未开启，请联系管理员配置";
+    public static final String AI_NOT_CONFIGURED = "AI 服务尚未配置完成";
+    public static final String AI_QUOTA_EXCEEDED = "今日 AI 伴学次数已用完，请明天再试";
+    public static final String AI_CONTENT_REQUIRED = "请输入需要转换的知识内容";
+    public static final String AI_CONTENT_TOO_LONG = "知识内容长度不能超过 20000 字";
+    public static final String AI_USER_ANSWER_INVALID = "复述内容长度需在 10-1000 字之间";
+    public static final String AI_CALL_FAILED = "AI 服务调用失败，请稍后重试";
+    public static final String AI_BATCH_TARGET_INVALID = "入库模式仅支持 PUBLISHED / AUDIT";
+
+    // ==================== 智能复习 ====================
+    public static final String SMART_REVIEW_CAP_INVALID = "每日复习上限需在 10-200 之间";
+    public static final String SMART_REVIEW_SPREAD_INVALID = "分散天数需在 3-7 天之间";
+    public static final String SMART_REVIEW_HOUR_INVALID = "小时需在 0-23 之间";
+    public static final String SMART_REVIEW_SWITCH_INVALID = "开关值仅支持 0 或 1";
+    public static final String NOTIFICATION_NOT_FOUND = "通知不存在";
+    public static final String NOTIFICATION_NO_PERMISSION = "无权操作该通知";
 
     // ==================== 冲刺 ====================
     public static final String DEFAULT_EXAM_NAME = "考研冲刺";
@@ -134,6 +150,8 @@ public final class AppMessages {
     public static final String EMAIL_SUBJECT_REGISTER = "【考研学习卡片】注册验证码";
     public static final String EMAIL_SUBJECT_ACTIVATE = "【考研学习卡片】邮箱激活 - 请在24小时内完成";
     public static final String EMAIL_SUBJECT_RESET = "【考研学习卡片】重置密码验证码";
+    public static final String EMAIL_SUBJECT_REVIEW_REMINDER = "【考研学习卡片】今日复习提醒";
+    public static final String EMAIL_SEND_FAILED = "邮件发送失败";
 
     public static final String EMAIL_BODY_REGISTER_TEMPLATE =
         "您好！\n\n您的注册验证码为: %s\n验证码5分钟内有效，请勿泄露给他人。\n\n如果不是您本人操作，请忽略此邮件。";

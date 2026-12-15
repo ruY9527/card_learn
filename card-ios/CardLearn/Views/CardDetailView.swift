@@ -18,6 +18,11 @@ struct CardDetailView: View {
     @State private var showError: Bool = false
     @State private var errorMessage: String = ""
 
+    // AI 伴学（v1.5）
+    @State private var showAiSheet: Bool = false
+    @State private var aiAction: String = "explain"
+    @State private var aiEnabled: Bool = false
+
     private let apiService = LearningApiService.shared
 
     private var currentCard: Card? {
@@ -128,7 +133,18 @@ struct CardDetailView: View {
                     }
                 )
                 .padding(.horizontal, AppSpacing.lg)
-                .padding(.bottom, AppSpacing.lg)
+                .padding(.bottom, isFlipped && aiEnabled ? AppSpacing.sm : AppSpacing.lg)
+
+                // AI 伴学入口：翻转后且服务端开启 AI 时展示
+                if isFlipped && aiEnabled {
+                    HStack(spacing: AppSpacing.sm) {
+                        aiBarButton(title: "深入讲解", action: "explain")
+                        aiBarButton(title: "易混对比", action: "compare")
+                        aiBarButton(title: "费曼自测", action: "feynman")
+                    }
+                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.bottom, AppSpacing.lg)
+                }
             } else {
                 VStack(spacing: 12) {
                     ProgressView()
@@ -154,13 +170,27 @@ struct CardDetailView: View {
                 CommentSheetView(cardId: card.cardId, userId: appState.userInfo?.userId)
             }
         }
+        .sheet(isPresented: $showAiSheet) {
+            if let card = currentCard {
+                AiCompanionSheetView(
+                    cardId: card.cardId,
+                    action: aiAction,
+                    token: appState.token,
+                    onAdopt: { status in
+                        handleStatus(status)
+                    }
+                )
+            }
+        }
         .onAppear {
             currentCardIndex = currentIndex
             updateProgress()
             fetchCommentCount()
+            loadAiQuota()
         }
         .onChange(of: currentCardIndex) { _ in
             commentCount = 0
+            showAiSheet = false
             fetchCommentCount()
         }
         .alert("提交失败", isPresented: $showError) {
@@ -284,6 +314,43 @@ struct CardDetailView: View {
                 }
             } catch {
                 // Silent fail
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func aiBarButton(title: String, action: String) -> some View {
+        Button(action: {
+            aiAction = action
+            showAiSheet = true
+        }) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(AppColor.primary)
+                .frame(maxWidth: .infinity)
+                .frame(height: 38)
+                .background(AppColor.primarySoft)
+                .cornerRadius(999)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func loadAiQuota() {
+        let token = appState.token
+        guard !token.isEmpty else {
+            aiEnabled = false
+            return
+        }
+        Task {
+            do {
+                let quota = try await AiCompanionApiService.shared.getQuota(token: token)
+                await MainActor.run {
+                    self.aiEnabled = quota.enabled
+                }
+            } catch {
+                await MainActor.run {
+                    self.aiEnabled = false
+                }
             }
         }
     }

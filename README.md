@@ -218,6 +218,15 @@ Android 额外支持：
 
 ## 版本历史
 
+### v1.5 (2026-12-15)
+
+**新功能：**
+- AI 伴学与智能制卡：管理后台「系统管理 > AI 配置」动态配置模型/开关/配额与连通性测试；`/ai/convert/v2` 两阶段（考点提纲 + 结构化闪卡）生成、规则质检评分与可编辑预览批量入库（发布/审批）；`/ai/usage/stats` Token 消耗统计
+- AI 伴学助教：`/ai/companion/*` 提供深入讲解、易混对比（共享标签关联卡片）、费曼自测批改与历史记录、配额查询；卡片共享缓存（`content_hash` 变更自动失效）、Redis 每日配额限流与调用审计；Web 学习端、微信小程序及 iOS/Android/鸿蒙 API 层接入
+- 智能复习引擎：四维优先级评分（遗忘超期/薄弱连续重来/难度/冲刺紧迫度）、SM-2 进度联动维护 `fail_streak`/`last_quality`/`predicted_forget_date`/`last_review_interval`、`/learning/smart-review/*` 今日队列/上限/一键顺延分散（Load Balancer）/学习画像与提醒偏好，活跃时段画像定时聚合
+- 多通道复习提醒：站内通知中心 `/notification/*`、HTML 复习摘要邮件、推送通道预留；`ReviewReminderScheduler` 按用户偏好小时触发，支持免打扰时段与按日按渠道幂等防重
+- 数据库迁移：`sql/V1.5_20261215_ai_and_smart_review.sql` 幂等新增 6 张表、9 项 `sys_config`、`biz_user_progress` 4 个扩展字段与「AI 配置」菜单
+
 ### v1.4 (2026-05-25)
 
 **新功能：**

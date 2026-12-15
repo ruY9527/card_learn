@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.card.learn.module.learning.mapper.BizUserLearningProfileMapper">
+
+    <!-- 按用户ID查询画像 -->
+    <select id="selectByUserId" resultType="com.card.learn.module.learning.model.entity.BizUserLearningProfile">
+        SELECT
+            id,
+            user_id,
+            active_hour_start,
+            active_hour_end,
+            daily_review_cap,
+            reminder_enabled,
+            reminder_hour,
+            quiet_hour_start,
+            quiet_hour_end,
+            email_reminder_enabled,
+            push_reminder_enabled,
+            last_profiled_time,
+            create_time,
+            update_time
+        FROM biz_user_learning_profile
+        WHERE user_id = #{userId}
+        LIMIT 1
+    </select>
+
+    <!-- 查询指定提醒小时且开启提醒的用户画像 -->
+    <select id="selectByReminderHour" resultType="com.card.learn.module.learning.model.entity.BizUserLearningProfile">
+        SELECT
+            id,
+            user_id,
+            active_hour_start,
+            active_hour_end,
+            daily_review_cap,
+            reminder_enabled,
+            reminder_hour,
+            quiet_hour_start,
+            quiet_hour_end,
+            email_reminder_enabled,
+            push_reminder_enabled,
+            last_profiled_time,
+            create_time,
+            update_time
+        FROM biz_user_learning_profile
+        WHERE reminder_enabled = 1
+          AND reminder_hour = #{hour}
+        ORDER BY user_id ASC
+    </select>
+
+</mapper>

@@ -34,9 +34,41 @@
               :value="s.subjectId"
             />
           </el-select>
+          <NotificationBell />
+          <el-button size="default" plain @click="openProfileDialog">
+            <el-icon><Setting /></el-icon>
+            <span>复习设置</span>
+          </el-button>
         </div>
       </div>
     </header>
+
+    <!-- 智能复习负荷提示条 -->
+    <div class="smart-review-wrap" v-if="smartQueue">
+      <div class="smart-review-banner" :class="{ overload: smartQueue.overloadCount > 0 }">
+        <div class="smart-review-info">
+          <span class="smart-review-title">今日智能复习</span>
+          <span class="smart-review-desc">
+            共到期 {{ smartQueue.totalDueCount }} 张 · 每日上限 {{ smartQueue.dailyCap }} 张 · 已优先推荐 {{ smartQueue.recommendedCards.length }} 张
+          </span>
+          <span class="smart-review-overload" v-if="smartQueue.overloadCount > 0">
+            仍有 {{ smartQueue.overloadCount }} 张积压，建议分散到未来几天避免堆积
+          </span>
+        </div>
+        <div class="smart-review-actions">
+          <span class="risk-legend" v-if="highRiskCount > 0">高危 {{ highRiskCount }} 张</span>
+          <el-button
+            v-if="smartQueue.overloadCount > 0"
+            type="primary"
+            size="small"
+            :loading="rebalancing"
+            @click="handleRebalance"
+          >
+            一键分散到未来 5 天
+          </el-button>
+        </div>
+      </div>
+    </div>
 
     <!-- 主体区域 -->
     <div class="study-body" v-if="cards.length > 0">
@@ -57,8 +89,18 @@
           <div class="card-front">
             <div class="card-header-row">
               <div class="card-subject">{{ currentCard.subjectName }}</div>
-              <div v-if="currentCard.status != null" class="status-badge" :class="`status-${currentCard.status}`">
-                {{ currentCard.status === 2 ? '✓ 掌握' : currentCard.status === 1 ? '~ 模糊' : '✗ 未学' }}
+              <div class="card-badges">
+                <div
+                  v-if="currentRisk"
+                  class="risk-badge"
+                  :class="`risk-${(currentRisk.riskLevel || 'LOW').toLowerCase()}`"
+                  :title="`遗忘风险优先级 ${currentRisk.priorityScore ?? 0}`"
+                >
+                  {{ riskLevelText(currentRisk.riskLevel) }} · {{ Math.round(currentRisk.priorityScore || 0) }} 分
+                </div>
+                <div v-if="currentCard.status != null" class="status-badge" :class="`status-${currentCard.status}`">
+                  {{ currentCard.status === 2 ? '✓ 掌握' : currentCard.status === 1 ? '~ 模糊' : '✗ 未学' }}
+                </div>
               </div>
             </div>
             <div class="card-content" v-html="renderSafeMarkdown(currentCard.frontContent)"></div>
@@ -95,6 +137,27 @@
         </button>
       </div>
 
+      <!-- AI 伴学工具条（翻转到背面且 AI 已开启时显示） -->
+      <div class="ai-companion-bar" v-if="flipped && aiEnabled && currentCard.cardId">
+        <div class="ai-companion-actions">
+          <button class="ai-companion-btn" @click="openAi('explain')">
+            <span class="ai-dot"></span>
+            <span>深入讲解</span>
+          </button>
+          <button class="ai-companion-btn" @click="openAi('compare')">
+            <span class="ai-dot"></span>
+            <span>易混对比</span>
+          </button>
+          <button class="ai-companion-btn" @click="openAi('feynman')">
+            <span class="ai-dot"></span>
+            <span>费曼自测</span>
+          </button>
+        </div>
+        <span class="ai-quota" v-if="aiQuota">
+          {{ aiQuota.dailyQuota <= 0 ? '今日 AI 不限次' : `今日剩余 ${aiQuota.remainingToday} / ${aiQuota.dailyQuota} 次` }}
+        </span>
+      </div>
+
       <!-- 底部导航 -->
       <div class="bottom-nav">
         <el-button :disabled="currentIndex <= 0" @click="goPrev">
@@ -119,14 +182,74 @@
       <div class="loading-spinner"></div>
       <p>加载中...</p>
     </div>
+
+    <!-- AI 伴学抽屉 -->
+    <AiCompanionDrawer
+      v-model="aiDrawerVisible"
+      :card-id="currentCard.cardId || null"
+      :action="aiAction"
+      @adopt-status="handleAdoptStatus"
+    />
+
+    <!-- 复习设置弹窗 -->
+    <el-dialog v-model="profileDialogVisible" title="复习设置" width="480px" :close-on-click-modal="false">
+      <el-form label-width="112px" class="profile-form">
+        <el-form-item label="每日复习上限">
+          <el-input-number v-model="profileForm.dailyReviewCap" :min="10" :max="200" :step="5" />
+          <span class="form-hint">超出上限的卡片可一键顺延分散</span>
+        </el-form-item>
+        <el-form-item label="复习提醒">
+          <el-switch v-model="profileForm.reminderEnabled" :active-value="1" :inactive-value="0" />
+        </el-form-item>
+        <el-form-item label="提醒时间">
+          <el-select v-model="profileForm.reminderHour" style="width: 130px">
+            <el-option v-for="h in hourOptions" :key="h" :label="`${h}:00`" :value="h" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="免打扰时段">
+          <el-select v-model="profileForm.quietHourStart" style="width: 118px">
+            <el-option v-for="h in hourOptions" :key="`qs-${h}`" :label="`${h}:00`" :value="h" />
+          </el-select>
+          <span class="quiet-sep">至</span>
+          <el-select v-model="profileForm.quietHourEnd" style="width: 118px">
+            <el-option v-for="h in hourOptions" :key="`qe-${h}`" :label="`${h}:00`" :value="h" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="邮件提醒">
+          <el-switch v-model="profileForm.emailReminderEnabled" :active-value="1" :inactive-value="0" />
+          <span class="form-hint form-hint-block">开启后将发送 HTML 复习摘要邮件</span>
+        </el-form-item>
+        <el-form-item label="站内/推送提醒">
+          <el-switch v-model="profileForm.pushReminderEnabled" :active-value="1" :inactive-value="0" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="profileDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="profileSaving" @click="saveProfile">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
-import { getSubjectList, getCardList, submitSimpleReview } from '@/api/learn'
+import { ArrowLeft, ArrowRight, Setting } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import {
+  getSubjectList,
+  getCardList,
+  submitSimpleReview,
+  getSmartReviewQueue,
+  rebalanceSmartReview,
+  getSmartReviewProfile,
+  updateSmartReviewProfile
+} from '@/api/learn'
+import type { SmartReviewQueueVO, SmartReviewCardVO, LearningProfileVO } from '@/api/learn'
+import { getAiQuota } from '@/api/ai'
+import type { AiQuotaVO } from '@/api/ai'
+import AiCompanionDrawer from '@/components/AiCompanionDrawer.vue'
+import NotificationBell from '@/components/NotificationBell.vue'
 import { useUserStore } from '@/store/user'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 
@@ -146,7 +269,142 @@ const currentStatus = ref<string | undefined>(
   route.query.status as string | undefined
 )
 
+// AI 伴学状态
+const aiQuota = ref<AiQuotaVO | null>(null)
+const aiDrawerVisible = ref(false)
+const aiAction = ref<'explain' | 'compare' | 'feynman'>('explain')
+const aiEnabled = computed(() => !!aiQuota.value?.enabled)
+
 const currentCard = computed(() => cards.value[currentIndex.value] || {})
+
+// 智能复习队列状态
+const smartQueue = ref<SmartReviewQueueVO | null>(null)
+const rebalancing = ref(false)
+const profileDialogVisible = ref(false)
+const profileSaving = ref(false)
+const hourOptions = Array.from({ length: 24 }, (_, index) => index)
+const profileForm = ref<LearningProfileVO>({
+  dailyReviewCap: 30,
+  reminderEnabled: 1,
+  reminderHour: 20,
+  quietHourStart: 23,
+  quietHourEnd: 7,
+  emailReminderEnabled: 0,
+  pushReminderEnabled: 1
+})
+
+const riskMap = computed<Record<number, SmartReviewCardVO>>(() => {
+  const map: Record<number, SmartReviewCardVO> = {}
+  const recommended = smartQueue.value?.recommendedCards || []
+  recommended.forEach((card) => {
+    map[card.cardId] = card
+  })
+  return map
+})
+
+const currentRisk = computed(() => {
+  const cardId = currentCard.value.cardId
+  return cardId ? riskMap.value[cardId] : undefined
+})
+
+const highRiskCount = computed(() => {
+  const recommended = smartQueue.value?.recommendedCards || []
+  return recommended.filter((card) => card.riskLevel === 'HIGH').length
+})
+
+const riskLevelText = (level?: string) => {
+  if (level === 'HIGH') return '高危'
+  if (level === 'MEDIUM') return '中危'
+  return '常规'
+}
+
+const fetchSmartQueue = async () => {
+  if (!userStore.token) {
+    smartQueue.value = null
+    return
+  }
+  try {
+    const res = await getSmartReviewQueue()
+    smartQueue.value = res.data
+  } catch {
+    smartQueue.value = null
+  }
+}
+
+const handleRebalance = async () => {
+  if (rebalancing.value) return
+  rebalancing.value = true
+  try {
+    const res = await rebalanceSmartReview(5)
+    const loads = res.data || []
+    const todayLoad = loads.length > 0 ? loads[0].loadCount : 0
+    ElMessage.success(`已顺延分散到未来 5 天，今日剩余 ${todayLoad} 张`)
+    await fetchSmartQueue()
+  } catch {
+    // 错误已由拦截器提示
+  } finally {
+    rebalancing.value = false
+  }
+}
+
+const openProfileDialog = async () => {
+  try {
+    const res = await getSmartReviewProfile()
+    if (res.data) {
+      profileForm.value = { ...profileForm.value, ...res.data }
+    }
+  } catch {
+    // 读取失败时保留默认值
+  }
+  profileDialogVisible.value = true
+}
+
+const saveProfile = async () => {
+  if (profileSaving.value) return
+  profileSaving.value = true
+  try {
+    const res = await updateSmartReviewProfile(profileForm.value)
+    if (res.data) {
+      profileForm.value = { ...profileForm.value, ...res.data }
+    }
+    ElMessage.success('复习设置已保存')
+    profileDialogVisible.value = false
+    await fetchSmartQueue()
+  } catch {
+    // 错误已由拦截器提示
+  } finally {
+    profileSaving.value = false
+  }
+}
+
+const fetchAiQuota = async () => {
+  if (!userStore.token) {
+    aiQuota.value = null
+    return
+  }
+  try {
+    const res = await getAiQuota()
+    aiQuota.value = res.data
+  } catch {
+    aiQuota.value = null
+  }
+}
+
+const openAi = (action: 'explain' | 'compare' | 'feynman') => {
+  if (!currentCard.value.cardId) return
+  aiAction.value = action
+  aiDrawerVisible.value = true
+}
+
+const handleAdoptStatus = (status: number) => {
+  markStatus(status)
+}
+
+watch(aiDrawerVisible, (visible) => {
+  if (!visible) {
+    fetchAiQuota()
+  }
+})
 
 const statusLabelMap: Record<string, string> = {
   learned: '已学习',
@@ -220,6 +478,7 @@ const markStatus = async (status: number) => {
     })
     // 更新本地卡片状态
     cards.value[currentIndex.value].status = status
+    fetchSmartQueue()
     // 自动下一张
     if (currentIndex.value < cards.value.length - 1) {
       currentIndex.value++
@@ -261,7 +520,7 @@ const handleKeydown = (e: KeyboardEvent) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
-  await Promise.all([loadSubjects(), loadCards()])
+  await Promise.all([loadSubjects(), loadCards(), fetchAiQuota(), fetchSmartQueue()])
 })
 
 onUnmounted(() => {
@@ -456,7 +715,6 @@ onUnmounted(() => {
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 10px;
-
   &.status-0 {
     color: #9e9e9e;
     background: #9e9e9e15;
@@ -470,6 +728,34 @@ onUnmounted(() => {
   &.status-2 {
     color: #67c23a;
     background: #67c23a15;
+  }
+}
+
+.card-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.risk-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 10px;
+
+  &.risk-high {
+    color: #f56c6c;
+    background: #f56c6c15;
+  }
+
+  &.risk-medium {
+    color: #e6a23c;
+    background: #e6a23c15;
+  }
+
+  &.risk-low {
+    color: #4f63f0;
+    background: #4f63f015;
   }
 }
 
@@ -566,6 +852,139 @@ onUnmounted(() => {
   &.mastered {
     border-color: #67c23a30;
     &:hover { border-color: #67c23a60; background: #67c23a08; }
+  }
+}
+
+// ========== AI 伴学工具条 ==========
+.ai-companion-bar {
+  max-width: 600px;
+  margin: 0 auto 8px;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  .ai-companion-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ai-companion-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid #d9def0;
+    background: #fff;
+    color: #4f63f0;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: #eef1ff;
+      border-color: #4f63f0;
+    }
+
+    .ai-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4f63f0;
+    }
+  }
+
+  .ai-quota {
+    font-size: 12px;
+    color: #909399;
+  }
+}
+
+// ========== 智能复习负荷提示条 ==========
+.smart-review-wrap {
+  max-width: 600px;
+  margin: 16px auto 0;
+  padding: 0 32px;
+}
+
+.smart-review-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e8ebf5;
+  box-shadow: 0 4px 16px rgba(26, 29, 38, 0.04);
+
+  &.overload {
+    border-color: #f3d19e;
+    background: #fdf6ec;
+  }
+
+  .smart-review-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .smart-review-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1d26;
+  }
+
+  .smart-review-desc {
+    font-size: 12px;
+    color: #606266;
+  }
+
+  .smart-review-overload {
+    font-size: 12px;
+    color: #b8741a;
+  }
+
+  .smart-review-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .risk-legend {
+    font-size: 12px;
+    font-weight: 600;
+    color: #f56c6c;
+  }
+}
+
+// ========== 复习设置弹窗 ==========
+.profile-form {
+  .form-hint {
+    margin-left: 10px;
+    font-size: 12px;
+    color: #909399;
+  }
+
+  .form-hint-block {
+    display: block;
+    margin-left: 10px;
+    line-height: 1.5;
+  }
+
+  .quiet-sep {
+    margin: 0 8px;
+    font-size: 12px;
+    color: #909399;
   }
 }
 

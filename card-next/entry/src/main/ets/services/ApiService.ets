@@ -5,7 +5,8 @@ import {
   Comment, Reply, Note, MyCard, SM2Progress, SM2ReviewRequest, ReviewPlanResponse,
   SimpleReviewRequest, ReviewResultVO,
   Achievement, UserLevel, ExpLog, LearningGoal, GoalProgress,
-  RankItem, RankPosition, FeedbackType, Feedback, SearchResult, PageResponse
+  RankItem, RankPosition, FeedbackType, Feedback, SearchResult, PageResponse,
+  AiCompanionVO, FeynmanRecordVO, AiQuotaVO
 } from '../models/Models'
 
 // ======== 认证服务 ========
@@ -458,6 +459,39 @@ export class RankApiService {
   static async getUserRank(userId: number): Promise<RankItem | null> {
     const res = await HttpService.get<RankItem>(`/incentive/rank/user/${userId}`)
     return res.data
+  }
+}
+
+// ======== AI 伴学（v1.5） ========
+export class AiCompanionApiService {
+  // 后端 GET /ai/companion/quota
+  static async getQuota(): Promise<AiQuotaVO | null> {
+    const res = await HttpService.get<AiQuotaVO>('/ai/companion/quota')
+    return res.data
+  }
+
+  // 后端 POST /ai/companion/explain
+  static async explain(cardId: number, forceRefresh: boolean = false): Promise<AiCompanionVO | null> {
+    const res = await HttpService.post<AiCompanionVO>('/ai/companion/explain', { cardId, forceRefresh })
+    return res.data
+  }
+
+  // 后端 POST /ai/companion/compare
+  static async compare(cardId: number): Promise<AiCompanionVO | null> {
+    const res = await HttpService.post<AiCompanionVO>('/ai/companion/compare', { cardId })
+    return res.data
+  }
+
+  // 后端 POST /ai/companion/feynman
+  static async feynman(cardId: number, userAnswer: string): Promise<FeynmanRecordVO | null> {
+    const res = await HttpService.post<FeynmanRecordVO>('/ai/companion/feynman', { cardId, userAnswer })
+    return res.data
+  }
+
+  // 后端 GET /ai/companion/feynman/history?cardId=&limit=
+  static async feynmanHistory(cardId: number, limit: number = 10): Promise<FeynmanRecordVO[]> {
+    const res = await HttpService.get<FeynmanRecordVO[]>('/ai/companion/feynman/history', { cardId, limit })
+    return res.data || []
   }
 }
 

@@ -20,4 +20,9 @@ public interface IEmailService {
      */
     void sendResetCode(String to, String code);
 
+    /**
+     * 发送 HTML 内容邮件（复习提醒摘要等富文本场景）
+     */
+    void sendHtml(String to, String subject, String htmlContent);
+
 }

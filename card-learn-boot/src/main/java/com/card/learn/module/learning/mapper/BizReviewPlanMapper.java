@@ -54,4 +54,10 @@ public interface BizReviewPlanMapper extends BaseMapper<BizReviewPlan> {
      */
     int completePendingByUserAndCard(@Param("userId") Long userId, @Param("cardId") Long cardId,
                                      @Param("now") LocalDateTime now, @Param("quality") Integer quality);
+
+    /**
+     * 更新用户某卡片待复习计划的计划日期（一键顺延分散）
+     */
+    int updateScheduledDateByUserAndCard(@Param("userId") Long userId, @Param("cardId") Long cardId,
+                                         @Param("scheduledDate") LocalDate scheduledDate);
 }

@@ -25,4 +25,16 @@
         ORDER BY create_time ASC
     </select>
 
+    <!-- 统计 startTime 以来所有用户按小时桶的学习次数（学习习惯画像聚合） -->
+    <select id="selectHourBucketsSince" resultType="com.card.learn.module.learning.model.vo.HourBucketVO">
+        SELECT
+            h.user_id AS userId,
+            HOUR(h.create_time) AS hour,
+            COUNT(*) AS studyCount
+        FROM biz_study_history h
+        WHERE h.create_time <![CDATA[ >= ]]> #{startTime}
+          AND h.user_id IS NOT NULL
+        GROUP BY h.user_id, HOUR(h.create_time)
+    </select>
+
 </mapper>

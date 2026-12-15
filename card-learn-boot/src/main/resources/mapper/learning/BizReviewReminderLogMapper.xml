@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.card.learn.module.learning.mapper.BizReviewReminderLogMapper">
+
+    <!-- 统计某用户某日某渠道已发送记录数（幂等防重） -->
+    <select id="countByUserDateChannel" resultType="int">
+        SELECT COUNT(*)
+        FROM biz_review_reminder_log
+        WHERE user_id = #{userId}
+          AND remind_date = #{remindDate}
+          AND channel = #{channel}
+    </select>
+
+</mapper>

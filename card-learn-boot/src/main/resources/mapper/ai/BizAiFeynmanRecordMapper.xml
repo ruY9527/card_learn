@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.card.learn.module.ai.mapper.BizAiFeynmanRecordMapper">
+
+    <select id="selectHistory" resultType="com.card.learn.module.ai.model.entity.BizAiFeynmanRecord">
+        SELECT
+            id,
+            user_id,
+            card_id,
+            user_answer,
+            score,
+            accuracy_score,
+            completeness_score,
+            feedback_markdown,
+            suggested_status,
+            create_time
+        FROM biz_ai_feynman_record
+        WHERE user_id = #{userId} AND card_id = #{cardId}
+        ORDER BY create_time DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

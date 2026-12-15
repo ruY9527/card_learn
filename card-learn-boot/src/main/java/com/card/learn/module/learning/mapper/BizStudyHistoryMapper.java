@@ -3,6 +3,7 @@ package com.card.learn.module.learning.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.card.learn.module.learning.model.entity.BizStudyHistory;
 import com.card.learn.module.learning.model.vo.DailyLearnTrendVO;
+import com.card.learn.module.learning.model.vo.HourBucketVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -26,5 +27,10 @@ public interface BizStudyHistoryMapper extends BaseMapper<BizStudyHistory> {
     List<BizStudyHistory> selectByUserAndDateRange(@Param("userId") Long userId,
                                                     @Param("startTime") LocalDateTime startTime,
                                                     @Param("endTime") LocalDateTime endTime);
+
+    /**
+     * 统计 startTime 以来所有用户按小时桶的学习次数（学习习惯画像聚合）
+     */
+    List<HourBucketVO> selectHourBucketsSince(@Param("startTime") LocalDateTime startTime);
 
 }
