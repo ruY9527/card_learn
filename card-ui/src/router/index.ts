@@ -94,6 +94,24 @@ const routes: RouteRecordRaw[] = [
         name: 'AdminChapter',
         component: () => import('@/views/content/chapter/index.vue'),
         meta: { title: '章节管理' }
+      },
+      {
+        path: 'pipeline',
+        name: 'AdminPipeline',
+        component: () => import('@/views/content/pipeline/index.vue'),
+        meta: { title: '教材抽卡流水线' }
+      },
+      {
+        path: 'transfer',
+        name: 'AdminTransfer',
+        component: () => import('@/views/content/transfer/index.vue'),
+        meta: { title: '导入导出中心' }
+      },
+      {
+        path: 'quality',
+        name: 'AdminQuality',
+        component: () => import('@/views/content/quality/index.vue'),
+        meta: { title: '题库健康度巡检' }
       }
     ]
   },

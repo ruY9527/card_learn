@@ -71,7 +71,10 @@ public class SecurityConfig {
                 "/ai/config",
                 "/ai/config/**",
                 "/ai/convert/v2",
-                "/ai/usage/**"
+                "/ai/usage/**",
+                "/content/pipeline/**",
+                "/content/transfer/**",
+                "/content/quality/**"
             ).hasAnyAuthority("ROLE_admin", "ROLE_system_admin")
             // 放行接口 - 认证相关
             .antMatchers(

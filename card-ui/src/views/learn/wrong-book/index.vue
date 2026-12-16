@@ -74,6 +74,8 @@
               <div v-if="deck.shareCode" class="deck-share">分享码 {{ deck.shareCode }}</div>
               <div class="deck-actions">
                 <el-button link type="primary" @click="openDeckCards(deck)">查看卡片</el-button>
+                <el-button link type="success" @click="handleExportDeck(deck, 'MARKDOWN')">导出MD</el-button>
+                <el-button link type="warning" @click="handleExportDeck(deck, 'ANKI_TSV')">导出Anki</el-button>
                 <el-button link type="danger" @click="handleDeleteDeck(deck)">删除</el-button>
               </div>
             </el-card>
@@ -154,6 +156,7 @@ import {
   getDeckList, createDeck, deleteDeck, getDeckCards, addDeckCards,
   previewDeckShare, cloneDeck, getFavoriteList
 } from '@/api/deepStudy'
+import { downloadUserDeckExport } from '@/api/contentPipeline'
 import type {
   WrongBookSummaryVO, WrongCardVO, UserDeckVO, DeckCardVO, DeckShareVO, FavoriteCardVO
 } from '@/api/deepStudy'
@@ -247,6 +250,11 @@ const handleDeleteDeck = async (deck: UserDeckVO) => {
   await deleteDeck(deck.deckId)
   ElMessage.success('已删除')
   loadDecks()
+}
+
+const handleExportDeck = async (deck: UserDeckVO, format: 'MARKDOWN' | 'ANKI_TSV' | 'JSON') => {
+  await downloadUserDeckExport(deck.deckId, format)
+  ElMessage.success('卡组导出已开始下载')
 }
 
 const openDeckPicker = (cardId: number) => {

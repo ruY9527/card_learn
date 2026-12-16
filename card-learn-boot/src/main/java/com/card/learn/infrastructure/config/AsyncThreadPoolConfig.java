@@ -66,6 +66,24 @@ public class AsyncThreadPoolConfig implements AsyncConfigurer {
     }
 
     /**
+     * 教材抽卡流水线专用异步线程池（与日志线程池物理隔离）
+     */
+    @Bean("pipelineAsyncExecutor")
+    public ThreadPoolTaskExecutor pipelineAsyncExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(2);
+        executor.setQueueCapacity(20);
+        executor.setThreadNamePrefix("pipeline-async-");
+        executor.setKeepAliveSeconds(120);
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
+        executor.setWaitForTasksToCompleteOnShutdown(false);
+        executor.initialize();
+        log.info("教材抽卡流水线线程池初始化完成：核心线程数=2, 最大线程数=2, 队列容量=20");
+        return executor;
+    }
+
+    /**
      * 设置默认异步线程池（可选，用于没有指定线程池的@Async方法）
      */
     @Override

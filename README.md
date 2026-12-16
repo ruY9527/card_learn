@@ -218,6 +218,15 @@ Android 额外支持：
 
 ## 版本历史
 
+### v1.7 (2026-12-16)
+
+**新功能：多学科内容生产与导入导出闭环**
+- Phase 1 教材异步抽卡引擎：隔离线程池 `pipelineAsyncExecutor` + `BookPipelineRunner` 安全子进程（参数数组防注入、路径穿越校验、环境变量透传 LLM Key），`/content/pipeline/jobs*` 支持上传 PDF/EPUB/Markdown/TXT、分阶段进度追踪、断点续跑与任务取消
+- Phase 2 质检分档审阅与审批/章节打通：`/content/pipeline/jobs/{jobId}/cards` 与 `/commit` 支持可视化审阅 `passed`/`review`/`rejected` 候选卡与 `qa_report.md`，公共组件 `CardBatchImportSupport` 支持正面指纹去重（SKIP/UPDATE）、按章节面包屑自动建树并支持直发或推送至 `biz_card_draft` 审批流
+- Phase 3 多格式批量导入导出中心：`CardFileParser`（JSON / 标题式与 QA 式 Markdown / Anki TSV，自动识别 Cloze）与 `CardFileExporter`（JSON / 按章节分组 Markdown 讲义 / Anki 2.1+ 标准头 TSV / 纯 JDK ZIP 打包），`/content/transfer/*` 支持 Dry-Run 预演缓存 → 确认落库与流式下载，学习端 `/learning/deck/{deckId}/export` 支持个人卡组导出（归属校验 + Redis 每日频控）
+- Phase 4 存量题库健康度巡检：`CardHealthScanner` 毫秒级扫描乱码、正反面长度、LaTeX 闭合、Cloze 语法、同科目重复标题与未归章节，`/content/quality/*` 提供报告、问题分页与事务合并重复卡；`card-ui` 新增「教材抽卡流水线」「导入导出中心」「题库健康度」管理页，并在「我的卡组」增加导出入口
+- 数据库迁移：`sql/V1.7_20261216_content_pipeline_and_transfer.sql` 幂等新增 `pipeline.*` 7 项配置及 `biz_pipeline_job` / `biz_pipeline_stage_log` / `biz_transfer_log` 三张表
+
 ### v1.6 (2026-12-15)
 
 **新功能：深度备考内容增强（章节树 + 挖空卡 + 收藏/错题/卡组 + 冲刺快测）**
