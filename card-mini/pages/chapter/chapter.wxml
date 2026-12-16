@@ -1,0 +1,72 @@
+<!--pages/chapter/chapter.wxml-->
+<view class="page ds-page">
+
+  <!-- 科目选择 -->
+  <picker mode="selector" range="{{subjects}}" range-key="subjectName" value="{{subjectIndex}}" bindchange="onSubjectChange">
+    <view class="subject-picker ds-card">
+      <view class="ds-icon ds-icon-chapter picker-icon"></view>
+      <text class="picker-label">{{subjectName || '请选择科目'}}</text>
+      <view class="ds-chevron"></view>
+    </view>
+  </picker>
+
+  <view class="ds-loading" wx:if="{{loading && subjectId}}">
+    <view class="ds-spinner"></view>
+    <text class="ds-loading-text">加载章节目录…</text>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="ds-empty" wx:if="{{subjectId && !loading && !hasChapters}}">
+    <view class="ds-empty-icon"><view class="ds-empty-glyph"></view></view>
+    <text class="ds-empty-title">该科目暂无章节</text>
+    <text class="ds-empty-desc">章节目录由管理员在后台维护</text>
+  </view>
+
+  <view class="ds-empty" wx:if="{{!subjectId && subjects.length === 0 && !loading}}">
+    <view class="ds-empty-icon"><view class="ds-empty-glyph"></view></view>
+    <text class="ds-empty-title">暂无科目</text>
+  </view>
+
+  <!-- 章节树 -->
+  <view class="tree" wx:if="{{tree.length > 0}}">
+    <template is="chapterNode" data="{{nodes: tree, expanded: expanded, level: 0}}" />
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>
+
+<!-- ============ 递归章节节点模板 ============ -->
+<template name="chapterNode">
+  <view class="chapter-group">
+    <view
+      class="chapter-item ds-card"
+      wx:for="{{nodes}}"
+      wx:key="chapterId"
+      style="margin-left: {{level * 24}}rpx"
+    >
+      <view class="chapter-main" data-chapterid="{{item.chapterId}}" bindtap="toggleExpand">
+        <view class="chapter-arrow {{expanded[item.chapterId] ? 'is-open' : ''}}" wx:if="{{item.children.length > 0}}"></view>
+        <view class="chapter-arrow-placeholder" wx:else></view>
+        <view class="chapter-texts">
+          <text class="chapter-name">{{item.chapterName}}</text>
+          <view class="chapter-progress">
+            <view class="chapter-track">
+              <view class="chapter-fill" style="width: {{item.masteryRate}}%"></view>
+            </view>
+            <text class="chapter-rate ds-num">{{item.masteryRate}}%</text>
+          </view>
+          <text class="chapter-meta">{{item.masteredCards}} / {{item.totalCards}} 已掌握 · {{item.dueCards}} 待复习</text>
+        </view>
+      </view>
+      <view class="chapter-actions">
+        <view class="chapter-btn" data-chapter="{{item}}" bindtap="studyChapter">刷卡</view>
+        <view class="chapter-btn is-primary" data-chapter="{{item}}" bindtap="startChapter">快测</view>
+      </view>
+    </view>
+
+    <!-- 子节点递归 -->
+    <block wx:if="{{expanded[item.chapterId] && item.children.length > 0}}">
+      <template is="chapterNode" data="{{nodes: item.children, expanded: expanded, level: level + 1}}" />
+    </block>
+  </view>
+</template>

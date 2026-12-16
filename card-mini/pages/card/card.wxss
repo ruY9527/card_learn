@@ -51,6 +51,26 @@
   transform: rotate(45deg);
 }
 
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  flex-shrink: 0;
+}
+
+.topbar-action {
+  width: 60rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topbar-action-icon {
+  width: 38rpx;
+  height: 38rpx;
+}
+
 .topbar-title {
   flex: 1;
   min-width: 0;
@@ -1179,4 +1199,75 @@
   font-size: 23rpx;
   color: #525866;
   line-height: 1.5;
+}
+
+/* ================================================================
+ * v1.6 挖空卡揭晓 + 加入卡组弹窗
+ * ================================================================ */
+.cloze-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  margin: 0 32rpx 12rpx;
+  padding: 14rpx 0;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+}
+
+.cloze-toggle-icon {
+  width: 32rpx;
+  height: 32rpx;
+}
+
+.cloze-toggle-text {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.deck-sheet {
+  max-height: 76vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.deck-pick-list {
+  padding: 8rpx 0;
+}
+
+.deck-pick-row {
+  display: flex;
+  align-items: center;
+  min-height: 100rpx;
+  border-bottom: 1rpx solid var(--color-border);
+}
+
+.deck-pick-icon {
+  width: 40rpx;
+  height: 40rpx;
+  margin-right: 16rpx;
+}
+
+.deck-pick-name {
+  flex: 1;
+  font-size: 28rpx;
+  color: var(--color-text-primary);
+}
+
+.deck-pick-count {
+  font-size: 22rpx;
+  color: var(--color-text-muted);
+  margin-right: 12rpx;
+}
+
+.deck-pick-create {
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--color-primary);
+  border-top: 1rpx solid var(--color-border);
 }

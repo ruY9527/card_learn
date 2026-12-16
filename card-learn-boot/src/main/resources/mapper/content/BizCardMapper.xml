@@ -6,6 +6,9 @@
         <id property="cardId" column="card_id"/>
         <result property="subjectId" column="subject_id"/>
         <result property="subjectName" column="subject_name"/>
+        <result property="chapterId" column="chapter_id"/>
+        <result property="cardType" column="card_type"/>
+        <result property="clozeCount" column="cloze_count"/>
         <result property="frontContent" column="front_content"/>
         <result property="backContent" column="back_content"/>
         <result property="difficultyLevel" column="difficulty_level"/>
@@ -54,6 +57,9 @@
             c.card_id,
             c.subject_id,
             s.subject_name,
+            c.chapter_id,
+            c.card_type,
+            0 AS cloze_count,
             c.front_content,
             c.back_content,
             c.difficulty_level,
@@ -74,6 +80,10 @@
         WHERE c.del_flag = '0'
         <if test="subjectId != null">
             AND c.subject_id = #{subjectId}
+        </if>
+        <if test="chapterIds != null and chapterIds.size() > 0">
+            AND c.chapter_id IN
+            <foreach collection="chapterIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
         </if>
         <if test="frontContent != null and frontContent != ''">
             AND c.front_content LIKE CONCAT('%', #{frontContent}, '%')
@@ -151,6 +161,10 @@
             <if test="subjectId != null">
                 AND subject_id = #{subjectId}
             </if>
+            <if test="chapterIds != null and chapterIds.size() > 0">
+                AND chapter_id IN
+                <foreach collection="chapterIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+            </if>
             <if test="frontContent != null and frontContent != ''">
                 AND front_content LIKE CONCAT('%', #{frontContent}, '%')
             </if>
@@ -166,6 +180,10 @@
             AND <include refid="auditStatusCondition"/>
             <if test="subjectId != null">
                 AND c.subject_id = #{subjectId}
+            </if>
+            <if test="chapterIds != null and chapterIds.size() > 0">
+                AND c.chapter_id IN
+                <foreach collection="chapterIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
             </if>
             <if test="frontContent != null and frontContent != ''">
                 AND c.front_content LIKE CONCAT('%', #{frontContent}, '%')

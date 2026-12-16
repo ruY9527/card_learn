@@ -34,6 +34,17 @@
               :value="s.subjectId"
             />
           </el-select>
+          <el-select
+            v-if="chapterOptions.length > 0"
+            v-model="currentChapterId"
+            placeholder="全部章节"
+            clearable
+            size="default"
+            class="chapter-filter"
+            @change="loadCards"
+          >
+            <el-option v-for="c in chapterOptions" :key="c.chapterId" :label="c.chapterName" :value="c.chapterId" />
+          </el-select>
           <NotificationBell />
           <el-button size="default" plain @click="openProfileDialog">
             <el-icon><Setting /></el-icon>
@@ -101,9 +112,15 @@
                 <div v-if="currentCard.status != null" class="status-badge" :class="`status-${currentCard.status}`">
                   {{ currentCard.status === 2 ? '✓ 掌握' : currentCard.status === 1 ? '~ 模糊' : '✗ 未学' }}
                 </div>
+                <el-button link type="primary" size="small" :disabled="!currentCard.cardId" @click.stop="handleFavorite">
+                  {{ favoritedIds[currentCard.cardId] ? '取消收藏' : '收藏' }}
+                </el-button>
+                <el-button link type="primary" size="small" :disabled="!currentCard.cardId" @click.stop="openDeckPicker">
+                  加卡组
+                </el-button>
               </div>
             </div>
-            <div class="card-content" v-html="renderSafeMarkdown(currentCard.frontContent)"></div>
+            <div class="card-content" @click="handleClozeClick" v-html="renderFrontContent()"></div>
             <div class="flip-hint">
               <span>点击卡片或按空格键查看答案</span>
             </div>
@@ -228,11 +245,22 @@
         <el-button type="primary" :loading="profileSaving" @click="saveProfile">保存</el-button>
       </template>
     </el-dialog>
+
+    <!-- 加入卡组弹窗 -->
+    <el-dialog v-model="deckPickerVisible" title="加入卡组" width="420px">
+      <el-select v-model="targetDeckId" placeholder="请选择卡组" style="width: 100%">
+        <el-option v-for="deck in deckList" :key="deck.deckId" :label="deck.deckName" :value="deck.deckId" />
+      </el-select>
+      <template #footer>
+        <el-button @click="deckPickerVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleAddToDeck">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft, ArrowRight, Setting } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -251,7 +279,11 @@ import type { AiQuotaVO } from '@/api/ai'
 import AiCompanionDrawer from '@/components/AiCompanionDrawer.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import { useUserStore } from '@/store/user'
-import { renderSafeMarkdown } from '@/utils/safeMarkdown'
+import { renderSafeMarkdown, renderClozeMarkdown } from '@/utils/safeMarkdown'
+import {
+  toggleFavorite, checkFavorites, getDeckList, addDeckCards, getChapterTree
+} from '@/api/deepStudy'
+import type { UserDeckVO, ChapterTreeVO } from '@/api/deepStudy'
 
 const route = useRoute()
 const userStore = useUserStore()
@@ -268,6 +300,19 @@ const currentSubjectId = ref<number | undefined>(
 const currentStatus = ref<string | undefined>(
   route.query.status as string | undefined
 )
+const currentChapterId = ref<number | undefined>(
+  route.query.chapterId && Number(route.query.chapterId) > 0
+    ? Number(route.query.chapterId) : undefined
+)
+const chapterOptions = ref<ChapterTreeVO[]>([])
+
+// v1.6 收藏 / 卡组 / 挖空揭晓状态
+const favoritedIds = reactive<Record<number, boolean>>({})
+const deckList = ref<UserDeckVO[]>([])
+const deckPickerVisible = ref(false)
+const targetDeckId = ref<number | undefined>(undefined)
+const revealedBlankIndexes = ref<Set<number>>(new Set<number>())
+const revealAllBlanks = ref(false)
 
 // AI 伴学状态
 const aiQuota = ref<AiQuotaVO | null>(null)
@@ -437,10 +482,15 @@ const loadCards = async () => {
     if (currentStatus.value) {
       params.status = currentStatus.value
     }
+    if (currentChapterId.value) {
+      params.chapterId = currentChapterId.value
+    }
     const res = await getCardList(params)
     cards.value = res.data?.records || res.data || []
     currentIndex.value = 0
     flipped.value = false
+    resetClozeState()
+    loadFavoriteStates()
   } catch {
     cards.value = []
   } finally {
@@ -448,7 +498,97 @@ const loadCards = async () => {
   }
 }
 
+const resetClozeState = () => {
+  revealedBlankIndexes.value = new Set<number>()
+  revealAllBlanks.value = false
+}
+
+const isClozeCard = () => String(currentCard.value.cardType || '').toUpperCase() === 'CLOZE'
+
+const renderFrontContent = () => {
+  if (isClozeCard()) {
+    return renderClozeMarkdown(currentCard.value.frontContent, revealedBlankIndexes.value, revealAllBlanks.value)
+  }
+  return renderSafeMarkdown(currentCard.value.frontContent)
+}
+
+const handleClozeClick = (event: MouseEvent) => {
+  if (!isClozeCard()) return
+  const target = event.target as HTMLElement
+  if (!target || !target.classList.contains('cloze-blank')) return
+  const idx = Number(target.getAttribute('data-cloze-idx'))
+  if (Number.isNaN(idx)) return
+  const next = new Set(revealedBlankIndexes.value)
+  if (next.has(idx)) next.delete(idx)
+  else next.add(idx)
+  revealedBlankIndexes.value = next
+}
+
+const loadFavoriteStates = async () => {
+  if (!userStore.token || cards.value.length === 0) return
+  const ids = cards.value.map((c) => c.cardId).filter((id) => id != null).slice(0, 200)
+  try {
+    const res = await checkFavorites(ids)
+    res.data.forEach((item) => { favoritedIds[item.cardId] = item.favorited })
+  } catch {
+    // 静默：收藏状态不影响刷卡主流程
+  }
+}
+
+const handleFavorite = async () => {
+  const cardId = currentCard.value.cardId
+  if (!cardId || !userStore.token) return
+  const res = await toggleFavorite({ cardId })
+  favoritedIds[cardId] = res.data.favorited
+  ElMessage.success(res.data.favorited ? '已加入收藏' : '已取消收藏')
+}
+
+const loadDeckList = async () => {
+  if (!userStore.token) return
+  try {
+    const res = await getDeckList()
+    deckList.value = res.data || []
+  } catch {
+    deckList.value = []
+  }
+}
+
+const openDeckPicker = () => {
+  targetDeckId.value = deckList.value.length > 0 ? deckList.value[0].deckId : undefined
+  deckPickerVisible.value = true
+}
+
+const handleAddToDeck = async () => {
+  const cardId = currentCard.value.cardId
+  if (!cardId || !targetDeckId.value) return
+  const res = await addDeckCards(targetDeckId.value, [cardId])
+  ElMessage.success(`已加入卡组（本次 ${res.data} 张）`)
+  deckPickerVisible.value = false
+}
+
+const loadChapters = async () => {
+  if (!currentSubjectId.value) {
+    chapterOptions.value = []
+    return
+  }
+  try {
+    const res = await getChapterTree(currentSubjectId.value)
+    const flatten = (nodes: ChapterTreeVO[]): ChapterTreeVO[] => {
+      const result: ChapterTreeVO[] = []
+      nodes.forEach((n) => {
+        result.push(n)
+        if (n.children) result.push(...flatten(n.children))
+      })
+      return result
+    }
+    chapterOptions.value = flatten(res.data || [])
+  } catch {
+    chapterOptions.value = []
+  }
+}
+
 const handleSubjectChange = () => {
+  loadChapters()
   loadCards()
 }
 
@@ -456,6 +596,7 @@ const goNext = () => {
   if (currentIndex.value < cards.value.length - 1) {
     currentIndex.value++
     flipped.value = false
+    resetClozeState()
   }
 }
 
@@ -463,6 +604,7 @@ const goPrev = () => {
   if (currentIndex.value > 0) {
     currentIndex.value--
     flipped.value = false
+    resetClozeState()
   }
 }
 
@@ -483,6 +625,7 @@ const markStatus = async (status: number) => {
     if (currentIndex.value < cards.value.length - 1) {
       currentIndex.value++
       flipped.value = false
+      resetClozeState()
     }
   } catch {
     // 错误已由拦截器处理
@@ -499,6 +642,7 @@ const handleKeydown = (e: KeyboardEvent) => {
     case ' ':
       e.preventDefault()
       flipped.value = !flipped.value
+      if (isClozeCard()) revealAllBlanks.value = true
       break
     case '1':
       markStatus(0)
@@ -520,7 +664,10 @@ const handleKeydown = (e: KeyboardEvent) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
-  await Promise.all([loadSubjects(), loadCards(), fetchAiQuota(), fetchSmartQueue()])
+  await Promise.all([
+    loadSubjects(), loadCards(), fetchAiQuota(), fetchSmartQueue(),
+    loadChapters(), loadDeckList()
+  ])
 })
 
 onUnmounted(() => {
@@ -586,6 +733,10 @@ onUnmounted(() => {
 
 .subject-filter {
   width: 200px;
+}
+
+.chapter-filter {
+  width: 160px;
 }
 
 // ========== 进度条 ==========

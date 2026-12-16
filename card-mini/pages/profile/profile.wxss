@@ -867,3 +867,39 @@
     height: calc(24rpx + env(safe-area-inset-bottom));
     height: calc(24rpx + constant(safe-area-inset-bottom));
 }
+
+/* ================================================================
+ * v1.6 深度备考工具卡
+ * ================================================================ */
+.study-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16rpx;
+    padding: 0 var(--space-page);
+}
+
+.tool-card {
+    width: calc(50% - 8rpx);
+    box-sizing: border-box;
+    padding: 24rpx;
+    display: flex;
+    flex-direction: column;
+}
+
+.tool-card-icon {
+    width: 52rpx;
+    height: 52rpx;
+    margin-bottom: 14rpx;
+}
+
+.tool-card-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.tool-card-sub {
+    font-size: 22rpx;
+    color: var(--color-text-muted);
+    margin-top: 6rpx;
+}

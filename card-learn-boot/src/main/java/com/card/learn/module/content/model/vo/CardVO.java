@@ -22,6 +22,15 @@ public class CardVO implements Serializable {
     /** 科目名称 */
     private String subjectName;
 
+    /** 所属章节ID(可选, v1.6) */
+    private Long chapterId;
+
+    /** 卡片类型: QA/CLOZE */
+    private String cardType;
+
+    /** 挖空数量（挖空卡有效） */
+    private Integer clozeCount;
+
     /** 卡片正面(支持Markdown/LaTeX) */
     private String frontContent;
 

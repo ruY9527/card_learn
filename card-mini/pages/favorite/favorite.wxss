@@ -1,0 +1,65 @@
+/* pages/favorite/favorite.wxss */
+.fav-list {
+  padding: 24rpx 0;
+}
+
+.fav-item {
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.fav-item-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 16rpx;
+}
+
+.fav-time {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: var(--color-text-muted);
+}
+
+.fav-item-body {
+  font-size: 28rpx;
+  color: var(--color-text-primary);
+  line-height: 1.7;
+}
+
+.fav-item-foot {
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--color-border);
+}
+
+.fav-remark {
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+}
+
+.empty-btn {
+  margin-top: 32rpx;
+  width: 260rpx;
+}
+
+.load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+}
+
+.load-more-text {
+  font-size: 26rpx;
+  color: var(--color-primary);
+}
+
+.load-spinner {
+  width: 36rpx;
+  height: 36rpx;
+}
+
+.safe-bottom {
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+}

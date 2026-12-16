@@ -218,6 +218,17 @@ Android 额外支持：
 
 ## 版本历史
 
+### v1.6 (2026-12-15)
+
+**新功能：深度备考内容增强（章节树 + 挖空卡 + 收藏/错题/卡组 + 冲刺快测）**
+- Phase 1 章节目录树：`/chapter/*` 多级章节 CRUD/树形查询/批量归类/标签自动匹配(dryRun)；登录态聚合每章 `totalCards`/`masteredCards`/`dueCards`/`masteryRate`（父节点汇总子节点）；`biz_card` 扩展 `chapter_id`，查卡接口支持按章节（含子章节）过滤；card-ui 新增章节管理与学习端章节视图，card-mini 新增按章节学习页
+- Phase 2 挖空卡片：`CardType`(QA/CLOZE) 枚举与 `ClozeSyntaxUtil`（`{{c1::答案::提示}}`/`{{答案}}`，跳过 LaTeX 单大括号）；卡片新增/编辑/审批/草稿全流程 `cardType` 校验；Web `renderClozeMarkdown` 与小程序 markdown-render 逐空揭晓交互；编辑器「一键设为挖空」与双态实时预览
+- Phase 3 收藏夹/自动错题本/自定义卡组：`/learning/favorite/*` 幂等收藏；`/learning/wrong-book/*` 动态归集（不熟/连续失败/薄弱点）与掌握后自动移出；`/learning/deck/*` 卡组 CRUD（单用户≤30、单组≤500）、8 位分享码预览与一键克隆（仅公开卡组且仅已审核卡片）；全部接口身份取自 `SecurityUtils`，改删严格校验归属防 IDOR
+- Phase 4 冲刺快测：`QuizMode` 枚举与 `SprintQuizGenerator`（WEAK_FIRST/CHAPTER/DECK/RANDOM 四种组卷、题池不足降级）；`/learning/quiz/*` 开考落表→单题自评→交卷诊断报告（综合得分/分章节科目正确率/最慢 Top3/错题列表），支持 `syncToSm2=true` 错题回流 SM-2 复习计划；Web/小程序快测页与历史成绩趋势，iOS/Android/鸿蒙同步补齐 API Service/Model 契约
+- 数据库迁移：`sql/V1.6_20261215_deep_study_features.sql` 幂等扩展 `biz_card` 2 字段并新建 6 张表（`biz_chapter`/`biz_user_favorite`/`biz_user_deck`/`biz_user_deck_card`/`biz_quiz_session`/`biz_quiz_item`）
+
+**质量门禁：** 后端 `mvn clean test` 全绿，`check_jdk8.py`/`verify-architecture.ps1`（7 项全 0）/`npm run build`/`verify_mini_ui.py`（5 项全绿）均通过；新增 `ClozeSyntaxUtilTest`/`BizChapterServiceTest`/`UserDeckServiceTest`/`WrongBookServiceTest`/`SprintQuizGeneratorTest` 五个单元测试。
+
 ### v1.5 (2026-12-15)
 
 **新功能：**

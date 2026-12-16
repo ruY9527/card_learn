@@ -30,6 +30,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import com.card.learn.common.constant.CardAuditStatus;
+import com.card.learn.common.constant.CardType;
+import com.card.learn.module.content.util.ClozeSyntaxUtil;
+import com.card.learn.module.content.support.ChapterQuerySupport;
 
 /**
  * 知识点卡片Service实现
@@ -44,24 +47,62 @@ public class BizCardServiceImpl extends ServiceImpl<BizCardMapper, BizCard> impl
 
     private final IBizTagService tagService;
 
+    private final ChapterQuerySupport chapterQuerySupport;
+
     @Override
     public Page<BizCard> pageCards(CardQueryDTO queryDTO) {
         Page<BizCard> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        return cardMapper.selectPageCardList(page, queryDTO.getSubjectId(), queryDTO.getFrontContent());
+        return cardMapper.selectPageCardList(page, queryDTO.getSubjectId(), queryDTO.getFrontContent(),
+                chapterQuerySupport.descendantIds(queryDTO.getSubjectId(), queryDTO.getChapterId()));
     }
 
     @Override
     public Page<BizCard> selectMiniCards(Long subjectId, String frontContent, Long userId,
                                          String status, LocalDateTime startDate, LocalDateTime endDate,
-                                         Integer pageNum, Integer pageSize) {
+                                         Integer pageNum, Integer pageSize, Long chapterId) {
         Page<BizCard> page = new Page<>(pageNum, pageSize);
-        return cardMapper.selectMiniCards(page, subjectId, frontContent, userId, status, startDate, endDate);
+        return cardMapper.selectMiniCards(page, subjectId, frontContent, userId, status, startDate, endDate,
+                chapterQuerySupport.descendantIds(subjectId, chapterId));
     }
 
     @Override
     public Page<CardVO> pageCardsWithSubjectName(CardQueryDTO queryDTO) {
         Page<CardVO> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
-        return cardMapper.selectCardsWithSubjectName(page, queryDTO.getSubjectId(), queryDTO.getFrontContent());
+        Page<CardVO> result = cardMapper.selectCardsWithSubjectName(page, queryDTO.getSubjectId(),
+                queryDTO.getFrontContent(),
+                chapterQuerySupport.descendantIds(queryDTO.getSubjectId(), queryDTO.getChapterId()));
+        if (result != null && result.getRecords() != null) {
+            for (CardVO vo : result.getRecords()) {
+                vo.setClozeCount(ClozeSyntaxUtil.countBlanks(vo.getFrontContent()));
+            }
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long validateAndSave(BizCard card) {
+        normalizeCard(card);
+        save(card);
+        return card.getCardId();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void validateAndUpdate(BizCard card) {
+        normalizeCard(card);
+        updateById(card);
+    }
+
+    /** 卡片类型默认值与挖空语法校验（QA/CLOZE 统一入口） */
+    private void normalizeCard(BizCard card) {
+        if (card == null) {
+            throw new BusinessException(AppMessages.CARD_NOT_FOUND);
+        }
+        String type = card.getCardType() == null || card.getCardType().trim().length() == 0
+                ? CardType.QA.getCode() : CardType.fromCode(card.getCardType()).getCode();
+        card.setCardType(type);
+        ClozeSyntaxUtil.validateClozeContent(card.getFrontContent(), type);
     }
 
     @Override
@@ -70,10 +111,13 @@ public class BizCardServiceImpl extends ServiceImpl<BizCardMapper, BizCard> impl
         // 创建卡片，设置为待审批状态
         BizCard card = new BizCard();
         card.setSubjectId(dto.getSubjectId());
+        card.setChapterId(dto.getChapterId());
+        card.setCardType(CardType.fromCode(dto.getCardType()).getCode());
         card.setFrontContent(dto.getFrontContent());
         card.setBackContent(dto.getBackContent());
         card.setDifficultyLevel(dto.getDifficultyLevel() != null ? dto.getDifficultyLevel() : 2);
         card.setAuditStatus("0"); // 待审批
+        ClozeSyntaxUtil.validateClozeContent(card.getFrontContent(), card.getCardType());
         card.setCreateBy(dto.getCreateBy());
         card.setCreateTime(LocalDateTime.now());
         
@@ -141,6 +185,8 @@ public class BizCardServiceImpl extends ServiceImpl<BizCardMapper, BizCard> impl
             throw new BusinessException(AppMessages.CARD_ALREADY_AUDITED);
         }
         
+        card.setCardType(CardType.fromCode(card.getCardType()).getCode());
+        ClozeSyntaxUtil.validateClozeContent(card.getFrontContent(), card.getCardType());
         card.setAuditStatus(dto.getAuditStatus());
         card.setAuditUserId(dto.getAuditUserId());
         card.setAuditTime(LocalDateTime.now());
@@ -218,11 +264,16 @@ public class BizCardServiceImpl extends ServiceImpl<BizCardMapper, BizCard> impl
         }
         
         card.setSubjectId(dto.getSubjectId());
+        if (dto.getChapterId() != null) {
+            card.setChapterId(dto.getChapterId());
+        }
+        card.setCardType(CardType.fromCode(dto.getCardType() == null ? card.getCardType() : dto.getCardType()).getCode());
         card.setFrontContent(dto.getFrontContent());
         card.setBackContent(dto.getBackContent());
         card.setDifficultyLevel(dto.getDifficultyLevel());
         card.setUpdateTime(LocalDateTime.now());
-        
+        ClozeSyntaxUtil.validateClozeContent(card.getFrontContent(), card.getCardType());
+
         updateById(card);
         
         // 更新标签
@@ -259,7 +310,11 @@ public class BizCardServiceImpl extends ServiceImpl<BizCardMapper, BizCard> impl
 
     @Override
     public BizCardVO getCardVOById(Long cardId) {
-        return BeanConvertUtil.convert(getById(cardId), BizCardVO.class);
+        BizCardVO vo = BeanConvertUtil.convert(getById(cardId), BizCardVO.class);
+        if (vo != null) {
+            vo.setClozeCount(ClozeSyntaxUtil.countBlanks(vo.getFrontContent()));
+        }
+        return vo;
     }
 
 }

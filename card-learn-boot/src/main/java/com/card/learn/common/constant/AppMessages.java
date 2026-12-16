@@ -109,6 +109,21 @@ public final class AppMessages {
     // ==================== 冲刺 ====================
     public static final String DEFAULT_EXAM_NAME = "考研冲刺";
 
+    // ==================== v1.6 深度备考 ====================
+    public static final String CHAPTER_NOT_FOUND = "章节不存在";
+    public static final String CHAPTER_HAS_CHILDREN = "该章节下仍有子章节，请先删除子章节";
+    public static final String DECK_NOT_FOUND = "卡组不存在";
+    public static final String DECK_NO_PERMISSION = "无权操作该卡组";
+    public static final String DECK_LIMIT_EXCEEDED = "个人卡组最多创建30个";
+    public static final String DECK_CARD_LIMIT_EXCEEDED = "单个卡组最多添加500张卡片";
+    public static final String DECK_NOT_PUBLIC = "该卡组未公开分享";
+    public static final String SHARE_CODE_INVALID = "分享码无效";
+    public static final String QUIZ_SESSION_NOT_FOUND = "测验会话不存在";
+    public static final String QUIZ_NO_PERMISSION = "无权访问该测验会话";
+    public static final String QUIZ_SESSION_FINISHED = "该测验已结束";
+    public static final String QUIZ_NO_CANDIDATES = "暂无可用卡片，无法组卷";
+    public static final String QUIZ_ANSWER_SEQ_INVALID = "题号无效";
+
     // ==================== 审批 ====================
     public static final String AUDIT_APPROVED = "审批通过，已添加到知识库";
     public static final String AUDIT_REJECTED = "审批拒绝";

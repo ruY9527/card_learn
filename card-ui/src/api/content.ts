@@ -44,7 +44,7 @@ export const deleteSubject = (id: number) => {
 }
 
 // 卡片相关
-export const getCardPage = (params: { subjectId?: number; frontContent?: string; pageNum: number; pageSize: number }) => {
+export const getCardPage = (params: { subjectId?: number; chapterId?: number; frontContent?: string; pageNum: number; pageSize: number }) => {
   return request.get<any, PageResult<Card>>('/card/page', { params })
 }
 

@@ -18,6 +18,9 @@ public class MiniCardDTO implements Serializable {
     private Long cardId;
     private Long subjectId;
     private String subjectName;
+    private Long chapterId;
+    private String cardType;
+    private Integer clozeCount;
     private String frontContent;
     private String backContent;
     private Integer difficultyLevel;

@@ -7,8 +7,16 @@
       <view class="chev-left"></view>
     </view>
     <text class="topbar-title">{{subjectName || '知识点学习'}}</text>
-    <view class="topbar-btn" bindtap="handleNext" hover-class="topbar-btn-hover">
-      <view class="chev-right"></view>
+    <view class="topbar-actions">
+      <view class="topbar-action" catchtap="toggleFav">
+        <view class="ds-icon {{isFavorited ? 'ds-icon-star-on' : 'ds-icon-star'}} topbar-action-icon"></view>
+      </view>
+      <view class="topbar-action" catchtap="openDeckPicker">
+        <view class="ds-icon ds-icon-deck topbar-action-icon"></view>
+      </view>
+      <view class="topbar-btn" bindtap="handleNext" hover-class="topbar-btn-hover">
+        <view class="chev-right"></view>
+      </view>
     </view>
   </view>
 
@@ -66,9 +74,19 @@
 
           <scroll-view class="face-body" scroll-y="true" enhanced="true" show-scrollbar="false">
             <view class="face-inner">
-              <markdown-render content="{{currentCard.frontContent}}"></markdown-render>
+              <markdown-render
+                content="{{currentCard.frontContent}}"
+                clozeMode="{{currentCard.cardType === 'CLOZE'}}"
+                revealed="{{clozeRevealed}}"
+              ></markdown-render>
             </view>
           </scroll-view>
+
+          <!-- 挖空卡揭晓按钮（阻止冒泡，避免触发翻转） -->
+          <view class="cloze-toggle" wx:if="{{currentCard.cardType === 'CLOZE'}}" catchtap="toggleClozeReveal">
+            <view class="ds-icon {{clozeRevealed ? 'ds-icon-eye-off' : 'ds-icon-eye'}} cloze-toggle-icon"></view>
+            <text class="cloze-toggle-text">{{clozeRevealed ? '收起答案' : '揭晓挖空'}}</text>
+          </view>
 
           <view class="face-foot">
             <view class="flip-cue">
@@ -380,6 +398,47 @@
           </view>
         </block>
       </scroll-view>
+      <view class="sheet-safe"></view>
+    </view>
+  </view>
+
+  <!-- ============ 加入卡组 Bottom Sheet（v1.6） ============ -->
+  <view class="sheet-root" wx:if="{{showDeckPicker}}">
+    <view class="sheet-mask" bindtap="closeDeckPicker"></view>
+    <view class="sheet deck-sheet">
+      <view class="sheet-grabber"></view>
+      <view class="sheet-head">
+        <text class="sheet-title">加入卡组</text>
+        <view class="sheet-close" catchtap="closeDeckPicker">
+          <view class="x-bar x-a"></view>
+          <view class="x-bar x-b"></view>
+        </view>
+      </view>
+      <scroll-view class="sheet-body" scroll-y="true">
+        <view class="ds-loading" wx:if="{{deckLoading}}">
+          <view class="ds-spinner"></view>
+          <text class="ds-loading-text">加载卡组…</text>
+        </view>
+        <view class="deck-pick-list" wx:if="{{!deckLoading && deckList.length > 0}}">
+          <view
+            class="deck-pick-row"
+            wx:for="{{deckList}}"
+            wx:key="deckId"
+            data-deckid="{{item.deckId}}"
+            bindtap="addToDeck"
+          >
+            <view class="ds-icon ds-icon-deck deck-pick-icon"></view>
+            <text class="deck-pick-name">{{item.deckName}}</text>
+            <text class="deck-pick-count">{{item.cardCount || 0}} 张</text>
+            <view class="ds-chevron"></view>
+          </view>
+        </view>
+        <view class="ds-empty" wx:if="{{!deckLoading && deckList.length === 0}}">
+          <text class="ds-empty-title">还没有卡组</text>
+          <text class="ds-empty-desc">先创建一个卡组吧</text>
+        </view>
+      </scroll-view>
+      <view class="deck-pick-create" bindtap="createNewDeck">新建卡组</view>
       <view class="sheet-safe"></view>
     </view>
   </view>

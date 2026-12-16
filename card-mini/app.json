@@ -10,7 +10,15 @@
     "pages/progress-cards/progress-cards",
     "pages/add-card/add-card",
     "pages/comment-list/comment-list",
-    "pages/note-list/note-list"
+    "pages/note-list/note-list",
+    "pages/favorite/favorite",
+    "pages/wrong-book/wrong-book",
+    "pages/deck/deck",
+    "pages/deck-cards/deck-cards",
+    "pages/deck-share/deck-share",
+    "pages/quiz/quiz",
+    "pages/quiz-result/quiz-result",
+    "pages/chapter/chapter"
   ],
   "window": {
     "navigationBarTextStyle": "black",

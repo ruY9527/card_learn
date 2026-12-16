@@ -19,4 +19,7 @@ public class CardQueryDTO extends PageQueryDTO {
 
     @ApiModelProperty("卡片正面内容")
     private String frontContent;
+
+    @ApiModelProperty("所属章节ID（自动包含子章节）")
+    private Long chapterId;
 }

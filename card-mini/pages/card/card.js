@@ -10,7 +10,11 @@ const {
   explainCard,
   compareCard,
   submitFeynman,
-  getFeynmanHistory
+  getFeynmanHistory,
+  toggleFavorite,
+  checkFavorite,
+  getDeckList,
+  addDeckCards
 } = require('../../utils/request')
 
 Page({
@@ -45,6 +49,15 @@ Page({
     commentContent: '',
     canSubmit: true,
     saveAsNote: false,
+
+    // v1.6 收藏 / 卡组 / Cloze
+    clozeRevealed: false,
+    isFavorited: false,
+    favoriteChecking: false,
+    showDeckPicker: false,
+    deckList: [],
+    deckLoading: false,
+    addingDeckId: null,
 
     // AI 伴学相关
     aiEnabled: false,
@@ -111,9 +124,11 @@ Page({
           totalCount: 1,
           progress: 100,
           loading: false,
-          subjectName: res.data.subjectName || '知识点卡片'
+          subjectName: res.data.subjectName || '知识点卡片',
+          clozeRevealed: false
         })
         this.loadCommentStats()
+        this.checkCurrentFavorite()
       } else {
         this.setData({ loading: false })
         wx.showToast({
@@ -169,9 +184,11 @@ Page({
         currentCard: cards[startIndex] || null,
         hasMore: cards.length < total,
         loading: false,
+        clozeRevealed: false,
         progress: total > 0 ? Math.round(((startIndex + 1) / total) * 100) : 0
       })
       this.loadCommentStats()
+      this.checkCurrentFavorite()
     }).catch(error => {
       console.error('获取卡片失败:', error)
       this.setData({ loading: false })
@@ -227,6 +244,90 @@ Page({
     this.setData({ isFlipped: !this.data.isFlipped })
     console.log('翻转卡片:', this.data.isFlipped)
   },
+
+  // ==================== v1.6 挖空卡逐空揭晓 ====================
+
+  // 揭晓/收起全部挖空
+  toggleClozeReveal() {
+    this.setData({ clozeRevealed: !this.data.clozeRevealed })
+  },
+
+  // ==================== v1.6 收藏 ====================
+
+  // 检查当前卡片收藏状态（登录后）
+  checkCurrentFavorite() {
+    const card = this.data.currentCard
+    if (!card || !card.cardId || !this.data.userId) return
+    checkFavorite(String(card.cardId)).then(res => {
+      const list = res.data || []
+      const hit = list.find(x => x.cardId === card.cardId)
+      this.setData({ isFavorited: !!(hit && hit.favorited) })
+    }).catch(() => {})
+  },
+
+  // 切换收藏
+  toggleFav() {
+    const card = this.data.currentCard
+    if (!card || !card.cardId) return
+    if (!this.data.userId) {
+      wx.showToast({ title: '请先登录后再收藏', icon: 'none' })
+      return
+    }
+    if (this.data.favoriteChecking) return
+    this.setData({ favoriteChecking: true })
+    toggleFavorite({ cardId: card.cardId }).then(res => {
+      const data = res.data || {}
+      this.setData({ isFavorited: !!data.favorited, favoriteChecking: false })
+      wx.showToast({
+        title: data.favorited ? '已收藏' : '已取消收藏',
+        icon: 'success',
+        duration: 800
+      })
+    }).catch(err => {
+      this.setData({ favoriteChecking: false })
+      wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
+    })
+  },
+
+  // ==================== v1.6 加入卡组 ====================
+
+  openDeckPicker() {
+    const card = this.data.currentCard
+    if (!card || !card.cardId) return
+    if (!this.data.userId) {
+      wx.showToast({ title: '请先登录后再操作', icon: 'none' })
+      return
+    }
+    this.setData({ showDeckPicker: true, deckLoading: true })
+    getDeckList().then(res => {
+      this.setData({ deckList: res.data || [], deckLoading: false })
+    }).catch(() => {
+      this.setData({ deckList: [], deckLoading: false })
+    })
+  },
+
+  closeDeckPicker() {
+    this.setData({ showDeckPicker: false })
+  },
+
+  addToDeck(e) {
+    const deckId = e.currentTarget.dataset.deckid
+    const card = this.data.currentCard
+    if (!deckId || !card) return
+    this.setData({ addingDeckId: deckId })
+    addDeckCards(deckId, [card.cardId]).then(() => {
+      this.setData({ addingDeckId: null, showDeckPicker: false })
+      wx.showToast({ title: '已加入卡组', icon: 'success' })
+    }).catch(err => {
+      this.setData({ addingDeckId: null })
+      wx.showToast({ title: (err && err.message) || '加入失败', icon: 'none' })
+    })
+  },
+
+  createNewDeck() {
+    this.setData({ showDeckPicker: false })
+    wx.navigateTo({ url: '/pages/deck/deck' })
+  }
 
   // 处理学习状态
   handleStatus(e) {
@@ -399,12 +500,14 @@ Page({
       currentIndex: newIndex,
       currentCard: newCard,
       isFlipped: false,
+      clozeRevealed: false,
       showAiSheet: false,
       progress: Math.round(((newIndex + 1) / this.data.totalCount) * 100)
     })
     console.log('切换到上一张:', newIndex, newCard)
-    // 切卡后刷新当前卡片评论数
+    // 切卡后刷新当前卡片评论数与收藏态
     this.loadCommentStats()
+    this.checkCurrentFavorite()
   },
 
   // 下一张
@@ -445,12 +548,14 @@ Page({
       currentIndex: newIndex,
       currentCard: newCard,
       isFlipped: false,
+      clozeRevealed: false,
       showAiSheet: false,
       progress: Math.round(((newIndex + 1) / totalCount) * 100)
     })
     console.log('切换到下一张:', newIndex, newCard)
-    // 切卡后刷新当前卡片评论数
+    // 切卡后刷新当前卡片评论数与收藏态
     this.loadCommentStats()
+    this.checkCurrentFavorite()
   },
 
   // 按钮点击上一张

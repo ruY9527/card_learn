@@ -1,0 +1,145 @@
+<!--pages/deck/deck.wxml-->
+<view class="page ds-page">
+
+  <view class="ds-empty" wx:if="{{!isLoggedIn}}">
+    <view class="ds-empty-icon"><view class="ds-empty-glyph"></view></view>
+    <text class="ds-empty-title">登录后管理卡组</text>
+    <text class="ds-empty-desc">组建你的考前必背卡片组</text>
+    <view class="ds-btn-primary empty-btn" bindtap="goLogin">去登录</view>
+  </view>
+
+  <block wx:if="{{isLoggedIn}}">
+    <!-- 顶部操作 -->
+    <view class="deck-actions">
+      <view class="ds-btn-primary action-btn" bindtap="openCreate">新建卡组</view>
+      <view class="ds-btn-secondary action-btn" bindtap="openImport">分享码导入</view>
+    </view>
+
+    <!-- 卡组列表 -->
+    <view class="deck-list" wx:if="{{decks.length > 0}}">
+      <view class="deck-item ds-card" wx:for="{{decks}}" wx:key="deckId">
+        <view class="deck-main" data-deck="{{item}}" bindtap="openDeck">
+          <view class="deck-cover cover-{{item.coverTheme}}">
+            <view class="ds-icon ds-icon-deck cover-icon"></view>
+          </view>
+          <view class="deck-info">
+            <view class="deck-title-row">
+              <text class="deck-name">{{item.deckName}}</text>
+              <text class="ds-pill ds-badge-success" wx:if="{{item.isPublic === 1}}">公开</text>
+            </view>
+            <text class="deck-desc" wx:if="{{item.description}}">{{item.description}}</text>
+            <view class="deck-meta">
+              <text class="deck-count">{{item.cardCount || 0}} 张</text>
+              <text class="deck-count">已掌握 {{item.masteredCount || 0}}</text>
+            </view>
+          </view>
+          <view class="ds-chevron"></view>
+        </view>
+        <view class="deck-foot">
+          <view class="share-code" wx:if="{{item.shareCode}}" data-code="{{item.shareCode}}" bindtap="copyShareCode">
+            <view class="ds-icon ds-icon-share foot-icon"></view>
+            <text class="foot-text">分享码 {{item.shareCode}}</text>
+          </view>
+          <view class="foot-right">
+            <view class="foot-btn" data-deck="{{item}}" bindtap="openEdit">编辑</view>
+            <view class="foot-btn is-danger" data-deck="{{item}}" bindtap="handleDelete">删除</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="ds-empty" wx:if="{{decks.length === 0 && !loading}}">
+      <view class="ds-empty-icon"><view class="ds-empty-glyph"></view></view>
+      <text class="ds-empty-title">还没有卡组</text>
+      <text class="ds-empty-desc">点击「新建卡组」开始整理重点卡片</text>
+    </view>
+  </block>
+
+  <!-- ============ 新建/编辑弹窗 ============ -->
+  <view class="sheet-root" wx:if="{{showEditor}}">
+    <view class="sheet-mask" bindtap="closeEditor"></view>
+    <view class="sheet">
+      <view class="sheet-grabber"></view>
+      <view class="sheet-head">
+        <text class="sheet-title">{{editing ? '编辑卡组' : '新建卡组'}}</text>
+        <view class="sheet-close" catchtap="closeEditor">
+          <view class="x-bar x-a"></view>
+          <view class="x-bar x-b"></view>
+        </view>
+      </view>
+      <scroll-view class="sheet-body" scroll-y="true">
+        <view class="field">
+          <text class="field-label">卡组名称</text>
+          <input class="ds-input" placeholder="例如：考前必背 50 题" placeholder-class="ph" value="{{form.deckName}}" data-field="deckName" bindinput="onFormInput" maxlength="64" />
+        </view>
+        <view class="field">
+          <text class="field-label">简介（可选）</text>
+          <textarea class="ds-textarea" placeholder="这个卡组用来复习什么？" placeholder-class="ph" value="{{form.description}}" data-field="description" bindinput="onFormInput" maxlength="255" />
+        </view>
+        <view class="field">
+          <text class="field-label">封面主题</text>
+          <view class="theme-row">
+            <view
+              class="theme-dot theme-{{item}} {{form.coverTheme === item ? 'active' : ''}}"
+              wx:for="{{themes}}"
+              wx:key="*this"
+              data-theme="{{item}}"
+              bindtap="selectTheme"
+            ></view>
+          </view>
+        </view>
+        <checkbox-group bindchange="togglePublic">
+          <label class="public-toggle">
+            <checkbox color="#4F63F0" checked="{{form.isPublic === 1}}" />
+            <text class="public-toggle-text">公开分享（生成分享码供他人克隆）</text>
+          </label>
+        </checkbox-group>
+      </scroll-view>
+      <view class="sheet-foot">
+        <view class="ds-btn-ghost sheet-cancel" bindtap="closeEditor">取消</view>
+        <view class="ds-btn-primary sheet-submit" bindtap="submitEditor">保存</view>
+      </view>
+      <view class="sheet-safe"></view>
+    </view>
+  </view>
+
+  <!-- ============ 分享码导入弹窗 ============ -->
+  <view class="sheet-root" wx:if="{{showImport}}">
+    <view class="sheet-mask" bindtap="closeImport"></view>
+    <view class="sheet">
+      <view class="sheet-grabber"></view>
+      <view class="sheet-head">
+        <text class="sheet-title">分享码导入</text>
+        <view class="sheet-close" catchtap="closeImport">
+          <view class="x-bar x-a"></view>
+          <view class="x-bar x-b"></view>
+        </view>
+      </view>
+      <scroll-view class="sheet-body" scroll-y="true">
+        <text class="import-hint">输入他人公开卡组的分享码，预览后可一键克隆到我的卡组。</text>
+        <view class="import-row">
+          <input class="ds-input import-input" placeholder="请输入 8 位分享码" placeholder-class="ph" value="{{shareCode}}" bindinput="onShareCodeInput" maxlength="16" />
+          <view class="ds-btn-secondary import-preview" bindtap="previewShare">预览</view>
+        </view>
+        <view class="share-preview ds-card" wx:if="{{sharePreview}}">
+          <text class="preview-name">{{sharePreview.deckName}}</text>
+          <text class="preview-desc" wx:if="{{sharePreview.description}}">{{sharePreview.description}}</text>
+          <view class="preview-meta">
+            <text class="preview-count">{{sharePreview.cardCount}} 张卡片</text>
+            <text class="preview-count">被克隆 {{sharePreview.cloneCount}} 次</text>
+          </view>
+          <view class="sample-list">
+            <text class="sample-item" wx:for="{{sharePreview.sampleCards}}" wx:key="cardId">{{item.frontContent}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="sheet-foot">
+        <view class="ds-btn-ghost sheet-cancel" bindtap="closeImport">取消</view>
+        <view class="ds-btn-primary sheet-submit {{sharePreview ? '' : 'ds-btn-disabled'}}" bindtap="confirmClone">克隆卡组</view>
+      </view>
+      <view class="sheet-safe"></view>
+    </view>
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>

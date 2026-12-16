@@ -551,6 +551,23 @@ Page({
     })
   },
 
+  // ==================== v1.6 深度备考入口 ====================
+  goFavorite() {
+    wx.navigateTo({ url: '/pages/favorite/favorite' })
+  },
+
+  goWrongBook() {
+    wx.navigateTo({ url: '/pages/wrong-book/wrong-book' })
+  },
+
+  goDeck() {
+    wx.navigateTo({ url: '/pages/deck/deck' })
+  },
+
+  goQuiz() {
+    wx.navigateTo({ url: '/pages/quiz/quiz' })
+  },
+
   // 下拉刷新
   onPullDownRefresh() {
     this.checkLoginStatus()

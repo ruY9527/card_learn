@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 知识点卡片Mapper
@@ -20,7 +21,9 @@ public interface BizCardMapper extends BaseMapper<BizCard> {
     /**
      * 分页查询卡片（关联科目名称）
      */
-    Page<CardVO> selectCardsWithSubjectName(Page<CardVO> page, @Param("subjectId") Long subjectId, @Param("frontContent") String frontContent);
+    Page<CardVO> selectCardsWithSubjectName(Page<CardVO> page, @Param("subjectId") Long subjectId,
+                                            @Param("frontContent") String frontContent,
+                                            @Param("chapterIds") List<Long> chapterIds);
 
     /**
      * 分页查询待审批卡片（关联科目名称、创建用户昵称）
@@ -32,7 +35,9 @@ public interface BizCardMapper extends BaseMapper<BizCard> {
      */
     Page<MyCardVO> selectMyCards(Page<MyCardVO> page, @Param("createBy") Long createBy);
 
-    Page<BizCard> selectPageCardList(Page<BizCard> page, @Param("subjectId") Long subjectId, @Param("frontContent") String frontContent);
+    Page<BizCard> selectPageCardList(Page<BizCard> page, @Param("subjectId") Long subjectId,
+                                     @Param("frontContent") String frontContent,
+                                     @Param("chapterIds") List<Long> chapterIds);
 
     /** 小程序卡片分页：将学习状态/日期筛选下推到 SQL，保证分页 total 正确 */
     Page<BizCard> selectMiniCards(Page<BizCard> page,
@@ -41,6 +46,7 @@ public interface BizCardMapper extends BaseMapper<BizCard> {
                                   @Param("userId") Long userId,
                                   @Param("status") String status,
                                   @Param("startDate") LocalDateTime startDate,
-                                  @Param("endDate") LocalDateTime endDate);
+                                  @Param("endDate") LocalDateTime endDate,
+                                  @Param("chapterIds") List<Long> chapterIds);
 
 }

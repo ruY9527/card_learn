@@ -19,6 +19,12 @@ public class CardCreateDTO implements Serializable {
     @NotNull(message = "科目ID不能为空")
     private Long subjectId;
 
+    /** 所属章节ID(可选, v1.6) */
+    private Long chapterId;
+
+    /** 卡片类型: QA/CLOZE，空值按 QA 兼容老客户端 */
+    private String cardType;
+
     /** 卡片正面(支持Markdown/LaTeX) */
     @NotBlank(message = "卡片正面内容不能为空")
     private String frontContent;

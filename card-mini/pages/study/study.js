@@ -275,5 +275,28 @@ Page({
     this.fetchCards()
     this.fetchSubjectStats()
     wx.stopPullDownRefresh()
+  },
+
+  // ==================== v1.6 学习工具入口 ====================
+  goChapter() {
+    wx.navigateTo({
+      url: `/pages/chapter/chapter?subjectId=${this.data.subjectId}&subjectName=${encodeURIComponent(this.data.subjectName)}`
+    })
+  },
+
+  goFavorite() {
+    wx.navigateTo({ url: '/pages/favorite/favorite' })
+  },
+
+  goWrongBook() {
+    wx.navigateTo({ url: '/pages/wrong-book/wrong-book' })
+  },
+
+  goDeck() {
+    wx.navigateTo({ url: '/pages/deck/deck' })
+  },
+
+  goQuiz() {
+    wx.navigateTo({ url: `/pages/quiz/quiz?mode=CHAPTER&subjectId=${this.data.subjectId}&count=10` })
   }
 })

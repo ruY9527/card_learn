@@ -33,3 +33,57 @@ export function renderSafeMarkdown(source: string | null | undefined): string {
 export function sanitizeHtml(html: string): string {
   return DOMPurify.sanitize(html)
 }
+
+/**
+ * v1.6 挖空卡渲染：
+ * 1) 先用占位符保护 $$...$$ / $...$ 公式，避免 LaTeX 中的双大括号被误伤；
+ * 2) 将 {{cN::答案::提示}} / {{答案}} 转为可点击的 span.cloze-blank；
+ * 3) 统一走 renderSafeMarkdown 的 marked → KaTeX → DOMPurify 链路，保持 XSS 防护。
+ */
+export function renderClozeMarkdown(
+  markdown: string | null | undefined,
+  revealedIndexes: Set<number> = new Set<number>(),
+  revealAll = false
+): string {
+  if (!markdown) return ''
+
+  const formulas: string[] = []
+  let text = String(markdown)
+  text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_m, expr: string) => {
+    formulas.push(`$$${expr}$$`)
+    return `\u0000CZMF${formulas.length - 1}\u0000`
+  })
+  text = text.replace(/\$([^$\n]+?)\$/g, (_m, expr: string) => {
+    formulas.push(`$${expr}$`)
+    return `\u0000CZMF${formulas.length - 1}\u0000`
+  })
+
+  let blankIndex = 0
+  text = text.replace(
+    /\{\{\s*(?:(c\d+)\s*::\s*)?([^{}]+?)(?:\s*::\s*([^{}]*?))?\s*\}\}/g,
+    (_m, _key: string | undefined, answer: string, hint: string | undefined) => {
+      const idx = blankIndex++
+      const shown = revealAll || revealedIndexes.has(idx)
+      const label = shown ? escapeInline(answer.trim()) : hint?.trim()
+        ? `[${escapeInline(hint.trim())}]`
+        : '[___]'
+      const state = shown ? ' revealed' : ''
+      return `<span class="cloze-blank${state}" data-cloze-idx="${idx}">${label}</span>`
+    }
+  )
+
+  text = text.replace(/\u0000CZMF(\d+)\u0000/g, (_m, idx: string) => formulas[Number(idx)] || '')
+  return renderSafeMarkdown(text)
+}
+
+/** 判断内容是否包含挖空语法（LaTeX 区间之外的） */
+export function hasCloze(markdown: string | null | undefined): boolean {
+  if (!markdown) return false
+  const masked = String(markdown).replace(/\$\$[\s\S]+?\$\$/g, '').replace(/\$[^$\n]+?\$/g, '')
+  return /\{\{[^{}]+\}\}/.test(masked)
+}
+
+/** 挖空答案/提示的轻量转义，防止尖括号破坏 span 结构 */
+function escapeInline(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}

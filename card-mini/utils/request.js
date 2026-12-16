@@ -642,6 +642,172 @@ const getSmartReviewProfile = () =>
 const updateSmartReviewProfile = (data) =>
   request({ url: '/learning/smart-review/profile', method: 'PUT', data, needAuth: true, showError: false })
 
+// ==================== v1.6 章节目录树 API ====================
+
+/**
+ * 科目章节树（登录态自动聚合掌握率，未登录返回基础树）
+ * @param {number} subjectId - 科目ID
+ */
+const getChapterTree = (subjectId) =>
+  request({ url: '/chapter/tree', data: { subjectId }, showError: false })
+
+// ==================== v1.6 收藏夹 API ====================
+
+/**
+ * 切换收藏状态（幂等）
+ * @param {Object} data - { cardId, remark? }
+ */
+const toggleFavorite = (data) =>
+  request({ url: '/learning/favorite/toggle', method: 'POST', data, needAuth: true })
+
+/**
+ * 批量检查收藏状态
+ * @param {string} cardIds - 逗号分隔的卡片ID，如 '1,2,3'
+ */
+const checkFavorite = (cardIds) =>
+  request({ url: '/learning/favorite/check', data: { cardIds }, needAuth: true, showError: false })
+
+/**
+ * 分页查询收藏夹
+ * @param {Object} params - { subjectId?, pageNum, pageSize }
+ */
+const getFavoriteList = (params) =>
+  request({ url: '/learning/favorite/list', data: params, needAuth: true })
+
+// ==================== v1.6 错题本 API ====================
+
+/**
+ * 错题本概览（总数 / 科目分布 / 今日消灭）
+ */
+const getWrongBookSummary = () =>
+  request({ url: '/learning/wrong-book/summary', needAuth: true })
+
+/**
+ * 错题列表（分页）
+ * @param {Object} params - { subjectId?, chapterId?, sortBy?, pageNum, pageSize }
+ */
+const getWrongBookList = (params) =>
+  request({ url: '/learning/wrong-book/list', data: params, needAuth: true })
+
+/**
+ * 手动移出错题本
+ * @param {number} cardId - 卡片ID
+ */
+const dismissWrongCard = (cardId) =>
+  request({ url: `/learning/wrong-book/dismiss/${cardId}`, method: 'POST', needAuth: true })
+
+// ==================== v1.6 自定义卡组 API ====================
+
+/**
+ * 我的卡组列表
+ */
+const getDeckList = () =>
+  request({ url: '/learning/deck/list', needAuth: true })
+
+/**
+ * 创建卡组
+ * @param {Object} data - { deckName, description?, coverTheme?, isPublic? }
+ */
+const createDeck = (data) =>
+  request({ url: '/learning/deck', method: 'POST', data, needAuth: true })
+
+/**
+ * 修改卡组
+ * @param {number} deckId - 卡组ID
+ * @param {Object} data - { deckName, description?, coverTheme?, isPublic? }
+ */
+const updateDeck = (deckId, data) =>
+  request({ url: `/learning/deck/${deckId}`, method: 'PUT', data, needAuth: true })
+
+/**
+ * 删除卡组
+ * @param {number} deckId - 卡组ID
+ */
+const deleteDeck = (deckId) =>
+  request({ url: `/learning/deck/${deckId}`, method: 'DELETE', needAuth: true })
+
+/**
+ * 卡组内卡片列表
+ * @param {number} deckId - 卡组ID
+ */
+const getDeckCards = (deckId) =>
+  request({ url: `/learning/deck/${deckId}/cards`, needAuth: true })
+
+/**
+ * 批量加入卡片
+ * @param {number} deckId - 卡组ID
+ * @param {number[]} cardIds - 卡片ID数组
+ */
+const addDeckCards = (deckId, cardIds) =>
+  request({ url: `/learning/deck/${deckId}/cards`, method: 'POST', data: cardIds, needAuth: true })
+
+/**
+ * 批量移出卡片
+ * @param {number} deckId - 卡组ID
+ * @param {number[]} cardIds - 卡片ID数组
+ */
+const removeDeckCards = (deckId, cardIds) =>
+  request({ url: `/learning/deck/${deckId}/cards`, method: 'DELETE', data: cardIds, needAuth: true })
+
+/**
+ * 分享码预览（仅公开卡组）
+ * @param {string} shareCode - 分享码
+ */
+const previewDeckShare = (shareCode) =>
+  request({ url: `/learning/deck/share/${shareCode}`, needAuth: true })
+
+/**
+ * 一键克隆公开卡组
+ * @param {string} shareCode - 分享码
+ */
+const cloneDeck = (shareCode) =>
+  request({ url: `/learning/deck/clone/${shareCode}`, method: 'POST', needAuth: true })
+
+// ==================== v1.6 冲刺快测 API ====================
+
+/**
+ * 开始测验
+ * @param {Object} data - { mode, subjectId?, chapterId?, deckId?, count, timeLimitSec? }
+ */
+const startQuiz = (data) =>
+  request({ url: '/learning/quiz/start', method: 'POST', data, needAuth: true })
+
+/**
+ * 提交单题自评
+ * @param {number} sessionId - 会话ID
+ * @param {Object} data - { seqNo, resultStatus, timeSpentSec }
+ */
+const answerQuiz = (sessionId, data) =>
+  request({ url: `/learning/quiz/${sessionId}/answer`, method: 'POST', data, needAuth: true })
+
+/**
+ * 交卷并生成诊断报告
+ * @param {number} sessionId - 会话ID
+ * @param {boolean} syncToSm2 - 是否同步错题至SM-2复习计划
+ */
+const finishQuiz = (sessionId, syncToSm2 = false) =>
+  request({
+    url: `/learning/quiz/${sessionId}/finish`,
+    method: 'POST',
+    data: { syncToSm2 },
+    needAuth: true
+  })
+
+/**
+ * 历史快测记录（分页）
+ * @param {number} pageNum - 页码
+ * @param {number} pageSize - 每页数量
+ */
+const getQuizHistory = (pageNum = 1, pageSize = 20) =>
+  request({ url: '/learning/quiz/history', data: { pageNum, pageSize }, needAuth: true })
+
+/**
+ * 复盘查看诊断报告
+ * @param {number} sessionId - 会话ID
+ */
+const getQuizReport = (sessionId) =>
+  request({ url: `/learning/quiz/${sessionId}/report`, needAuth: true })
+
 // 导出API方法
 module.exports = {
   request,
@@ -694,5 +860,26 @@ module.exports = {
   getSmartReviewQueue,
   rebalanceSmartReview,
   getSmartReviewProfile,
-  updateSmartReviewProfile
+  updateSmartReviewProfile,
+  getChapterTree,
+  toggleFavorite,
+  checkFavorite,
+  getFavoriteList,
+  getWrongBookSummary,
+  getWrongBookList,
+  dismissWrongCard,
+  getDeckList,
+  createDeck,
+  updateDeck,
+  deleteDeck,
+  getDeckCards,
+  addDeckCards,
+  removeDeckCards,
+  previewDeckShare,
+  cloneDeck,
+  startQuiz,
+  answerQuiz,
+  finishQuiz,
+  getQuizHistory,
+  getQuizReport
 }

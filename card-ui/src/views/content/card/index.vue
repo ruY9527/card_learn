@@ -24,6 +24,17 @@
             />
           </el-select>
         </el-form-item>
+        <el-form-item label="章节">
+          <el-cascader
+            v-model="queryChapterPath"
+            :options="chapterCascaderOptions"
+            :props="{ checkStrictly: true, value: 'chapterId', label: 'chapterName', emitPath: true }"
+            clearable
+            placeholder="全部章节"
+            style="width: 220px"
+            popper-class="chapter-select-popper"
+          />
+        </el-form-item>
         <el-form-item label="正面内容">
           <el-input
             v-model="queryParams.frontContent"
@@ -60,6 +71,13 @@
                 配置
               </el-button>
             </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="题型" width="90">
+          <template #default="{ row }">
+            <el-tag :type="row.cardType === 'CLOZE' ? 'warning' : 'info'" size="small">
+              {{ row.cardType === 'CLOZE' ? '挖空卡' : '问答卡' }}
+            </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="difficultyLevel" label="难度" width="80">
@@ -106,13 +124,52 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="正面内容" prop="frontContent">
-          <el-input
-            v-model="formData.frontContent"
-            type="textarea"
-            :rows="5"
-            placeholder="支持Markdown/LaTeX格式"
+        <el-form-item label="卡片类型">
+          <el-radio-group v-model="formData.cardType">
+            <el-radio-button value="QA">问答卡</el-radio-button>
+            <el-radio-button value="CLOZE">挖空卡</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="所属章节">
+          <el-cascader
+            v-model="formChapterPath"
+            :options="chapterCascaderOptions"
+            :props="{ checkStrictly: true, value: 'chapterId', label: 'chapterName', emitPath: true }"
+            clearable
+            placeholder="不归类"
+            style="width: 100%"
+            popper-class="chapter-select-popper"
           />
+        </el-form-item>
+        <el-form-item label="正面内容" prop="frontContent">
+          <div class="front-editor">
+            <div class="editor-toolbar">
+              <el-button
+                v-if="formData.cardType === 'CLOZE'"
+                size="small"
+                type="primary"
+                plain
+                @click="handleWrapCloze"
+              >
+                一键设为挖空
+              </el-button>
+              <span class="editor-hint">语法 {{ clozeSyntaxHint }}</span>
+            </div>
+            <el-input
+              ref="frontInputRef"
+              v-model="formData.frontContent"
+              type="textarea"
+              :rows="5"
+              placeholder="支持Markdown/LaTeX格式；挖空卡至少一个 {{c1::答案}}"
+            />
+          </div>
+        </el-form-item>
+        <el-form-item v-if="formData.cardType === 'CLOZE'" label="实时预览">
+          <div class="cloze-preview">
+            <div class="preview-block" v-html="renderClozeMarkdown(formData.frontContent, emptyRevealed, false)" />
+            <div class="preview-block revealed" v-html="renderClozeMarkdown(formData.frontContent, emptyRevealed, true)" />
+            <span class="preview-legend">左：遮罩态　右：揭晓态</span>
+          </div>
         </el-form-item>
         <el-form-item label="反面内容" prop="backContent">
           <el-input
@@ -181,7 +238,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import {
@@ -196,6 +253,9 @@ import {
   getTagList
 } from '@/api/content'
 import type { Card, Subject, Tag } from '@/api/types'
+import { getChapterTree } from '@/api/deepStudy'
+import type { ChapterTreeVO } from '@/api/deepStudy'
+import { renderClozeMarkdown } from '@/utils/safeMarkdown'
 
 interface CardWithTags extends Card {
   tags: Tag[]
@@ -223,6 +283,34 @@ const queryParams = reactive({
   pageSize: 10
 })
 
+const queryChapterPath = ref<number[]>([])
+const formChapterPath = ref<number[]>([])
+const chapterTrees = ref<ChapterTreeVO[]>([])
+const frontInputRef = ref<any>(null)
+const clozeSyntaxHint = ref('{{c1::答案::提示}} 或 {{答案}}')
+const emptyRevealed = new Set<number>()
+
+const chapterCascaderOptions = computed(() => chapterTrees.value)
+const flattenChapters = (nodes: ChapterTreeVO[]): ChapterTreeVO[] => {
+  const result: ChapterTreeVO[] = []
+  nodes.forEach((node) => {
+    result.push(node)
+    if (node.children) result.push(...flattenChapters(node.children))
+  })
+  return result
+}
+
+const loadChapters = async (subjectId?: number) => {
+  chapterTrees.value = []
+  if (!subjectId) return
+  try {
+    const res = await getChapterTree(subjectId)
+    chapterTrees.value = res.data || []
+  } catch {
+    chapterTrees.value = []
+  }
+}
+
 interface CardFormData extends Card {
   tagIds: number[]
 }
@@ -230,6 +318,8 @@ interface CardFormData extends Card {
 const formData = reactive<CardFormData>({
   cardId: undefined,
   subjectId: undefined as unknown as number,
+  chapterId: undefined,
+  cardType: 'QA',
   frontContent: '',
   backContent: '',
   difficultyLevel: 1,
@@ -250,6 +340,8 @@ const getDifficultyType = (level: number) => {
 
 const fetchData = async () => {
   try {
+    queryParams.chapterId = queryChapterPath.value.length > 0
+      ? queryChapterPath.value[queryChapterPath.value.length - 1] : undefined
     const res = await getCardPage(queryParams)
     // 为每张卡片加载标签
     const cards = res.data.records
@@ -294,6 +386,9 @@ const handleAdd = () => {
   formData.subjectId = undefined as unknown as number
   formData.frontContent = ''
   formData.backContent = ''
+  formData.cardType = 'QA'
+  formData.chapterId = undefined
+  formChapterPath.value = []
   formData.difficultyLevel = 1
   formData.tagIds = []
   dialogVisible.value = true
@@ -307,6 +402,13 @@ const handleEdit = async (row: Card) => {
     formData.subjectId = res.data.subjectId
     formData.frontContent = res.data.frontContent
     formData.backContent = res.data.backContent
+    formData.cardType = res.data.cardType || 'QA'
+    formData.chapterId = res.data.chapterId
+    formChapterPath.value = []
+    if (res.data.chapterId) {
+      const chain = flattenChapters(chapterTrees.value).find((c) => c.chapterId === res.data.chapterId)
+      if (chain) formChapterPath.value = [chain.chapterId]
+    }
     formData.difficultyLevel = res.data.difficultyLevel || 1
     // 获取卡片关联的标签
     try {
@@ -358,7 +460,34 @@ const handleDelete = async (row: Card) => {
   }
 }
 
+const handleWrapCloze = () => {
+  const textarea = frontInputRef.value?.$el?.querySelector('textarea') as HTMLTextAreaElement | null
+  const value = formData.frontContent || ''
+  const start = textarea ? textarea.selectionStart : value.length
+  const end = textarea ? textarea.selectionEnd : value.length
+  const selected = value.slice(start, end).trim()
+  if (!selected) {
+    ElMessage.warning('请先在正面内容中选中要挖空的文本')
+    return
+  }
+  formData.frontContent = `${value.slice(0, start)}{{c1::${selected}}}${value.slice(end)}`
+  ElMessage.success('已设为挖空，可修改答案与提示词')
+}
+
+watch(() => queryParams.subjectId, (subjectId) => {
+  queryChapterPath.value = []
+  loadChapters(subjectId)
+  fetchData()
+})
+
+watch(() => formData.subjectId, (subjectId) => {
+  formChapterPath.value = []
+  loadChapters(subjectId)
+})
+
 const handleSubmit = async () => {
+  formData.chapterId = formChapterPath.value.length > 0
+    ? formChapterPath.value[formChapterPath.value.length - 1] : undefined
   await formRef.value?.validate()
   loading.value = true
   try {
@@ -416,6 +545,49 @@ onMounted(() => {
 
     .tag-item {
       margin: 2px;
+    }
+  }
+
+  .front-editor {
+    width: 100%;
+
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .editor-hint {
+      font-size: 12px;
+      color: #909399;
+    }
+  }
+
+  .cloze-preview {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+
+    .preview-block {
+      flex: 1;
+      min-width: 240px;
+      padding: 12px;
+      border: 1px dashed #dcdfe6;
+      border-radius: 8px;
+      background: #fafbff;
+      font-size: 13px;
+
+      &.revealed {
+        background: #f0fbf4;
+      }
+    }
+
+    .preview-legend {
+      width: 100%;
+      font-size: 12px;
+      color: #909399;
     }
   }
 }

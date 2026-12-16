@@ -126,21 +126,29 @@
           </div>
           <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
         </div>
-        <div class="shortcut-card disabled">
-          <div class="shortcut-icon">📅</div>
+        <div class="shortcut-card" @click="$router.push('/learn/chapters')">
+          <div class="shortcut-icon">🌳</div>
           <div class="shortcut-info">
-            <div class="shortcut-title">复习计划</div>
-            <div class="shortcut-desc">基于遗忘曲线的智能安排</div>
+            <div class="shortcut-title">按章节学习</div>
+            <div class="shortcut-desc">沿教材目录推进，查看章节掌握率</div>
           </div>
-          <div class="coming-soon">即将上线</div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
         </div>
-        <div class="shortcut-card disabled">
-          <div class="shortcut-icon">📊</div>
+        <div class="shortcut-card" @click="$router.push('/learn/wrong-book')">
+          <div class="shortcut-icon">📕</div>
           <div class="shortcut-info">
-            <div class="shortcut-title">学习历史</div>
-            <div class="shortcut-desc">查看过往学习记录</div>
+            <div class="shortcut-title">错题本与卡组</div>
+            <div class="shortcut-desc">错题清零、收藏与自建卡组</div>
           </div>
-          <div class="coming-soon">即将上线</div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
+        </div>
+        <div class="shortcut-card" @click="$router.push('/learn/quiz')">
+          <div class="shortcut-icon">⏱️</div>
+          <div class="shortcut-info">
+            <div class="shortcut-title">考前冲刺快测</div>
+            <div class="shortcut-desc">限时组卷，生成薄弱诊断报告</div>
+          </div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
         </div>
       </div>
     </section>

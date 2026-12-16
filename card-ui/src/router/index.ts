@@ -60,6 +60,24 @@ const routes: RouteRecordRaw[] = [
         name: 'LearnHeatmap',
         component: () => import('@/views/learn/heatmap/index.vue'),
         meta: { title: '学习天数' }
+      },
+      {
+        path: 'chapters',
+        name: 'LearnChapters',
+        component: () => import('@/views/learn/chapter/index.vue'),
+        meta: { title: '按章节学习' }
+      },
+      {
+        path: 'wrong-book',
+        name: 'LearnWrongBook',
+        component: () => import('@/views/learn/wrong-book/index.vue'),
+        meta: { title: '错题本与卡组' }
+      },
+      {
+        path: 'quiz',
+        name: 'LearnQuiz',
+        component: () => import('@/views/learn/quiz/index.vue'),
+        meta: { title: '考前冲刺快测' }
       }
     ]
   },
@@ -70,7 +88,14 @@ const routes: RouteRecordRaw[] = [
     name: 'AdminLayout',
     component: () => import('@/views/layout/index.vue'),
     redirect: '/admin/dashboard',
-    children: []
+    children: [
+      {
+        path: 'chapter',
+        name: 'AdminChapter',
+        component: () => import('@/views/content/chapter/index.vue'),
+        meta: { title: '章节管理' }
+      }
+    ]
   },
   // 404 兜底：放到最后，未匹配路由统一回落
   {

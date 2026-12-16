@@ -18,6 +18,13 @@ public class BizCardVO implements Serializable {
 
     private Long subjectId;
 
+    private Long chapterId;
+
+    private String cardType;
+
+    /** 挖空数量（挖空卡有效） */
+    private Integer clozeCount;
+
     private String frontContent;
 
     private String backContent;

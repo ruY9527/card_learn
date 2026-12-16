@@ -1,0 +1,98 @@
+package com.card.learn.module.learning.controller;
+
+import com.card.learn.common.model.Result;
+import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.learning.model.dto.DeckCardDTO;
+import com.card.learn.module.learning.model.dto.UserDeckDTO;
+import com.card.learn.module.learning.model.vo.DeckCardVO;
+import com.card.learn.module.learning.model.vo.DeckShareVO;
+import com.card.learn.module.learning.model.vo.UserDeckVO;
+import com.card.learn.module.learning.service.IUserDeckService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.RequiredArgsConstructor;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 用户自定义卡组控制器（严格校验归属权，防 IDOR）
+ */
+@RestController
+@RequestMapping("/learning/deck")
+@Api(tags = "用户自定义卡组")
+@RequiredArgsConstructor
+public class UserDeckController {
+
+    private final IUserDeckService deckService;
+
+    private final SecurityUtils securityUtils;
+
+    @GetMapping("/list")
+    @ApiOperation("我的卡组列表")
+    public Result<List<UserDeckVO>> list() {
+        return Result.success(deckService.list(securityUtils.getCurrentUserId()));
+    }
+
+    @PostMapping
+    @ApiOperation("创建卡组")
+    public Result<UserDeckVO> create(@RequestBody @Validated UserDeckDTO dto) {
+        return Result.success(deckService.create(securityUtils.getCurrentUserId(), dto));
+    }
+
+    @PutMapping("/{deckId}")
+    @ApiOperation("编辑卡组")
+    public Result<Void> update(@PathVariable Long deckId, @RequestBody @Validated UserDeckDTO dto) {
+        dto.setDeckId(deckId);
+        deckService.update(securityUtils.getCurrentUserId(), dto);
+        return Result.success();
+    }
+
+    @DeleteMapping("/{deckId}")
+    @ApiOperation("删除卡组")
+    public Result<Void> delete(@PathVariable Long deckId) {
+        deckService.delete(securityUtils.getCurrentUserId(), deckId);
+        return Result.success();
+    }
+
+    @GetMapping("/{deckId}/cards")
+    @ApiOperation("卡组内卡片")
+    public Result<List<DeckCardVO>> listCards(@PathVariable Long deckId) {
+        return Result.success(deckService.listCards(securityUtils.getCurrentUserId(), deckId));
+    }
+
+    @PostMapping("/{deckId}/cards")
+    @ApiOperation("批量加入卡片")
+    public Result<Integer> addCards(@PathVariable Long deckId, @RequestBody List<Long> cardIds) {
+        DeckCardDTO dto = new DeckCardDTO();
+        dto.setDeckId(deckId);
+        dto.setCardIds(cardIds);
+        return Result.success(deckService.addCards(securityUtils.getCurrentUserId(), dto));
+    }
+
+    @DeleteMapping("/{deckId}/cards")
+    @ApiOperation("批量移出卡片")
+    public Result<Integer> removeCards(@PathVariable Long deckId, @RequestBody List<Long> cardIds) {
+        return Result.success(deckService.removeCards(securityUtils.getCurrentUserId(), deckId, cardIds));
+    }
+
+    @GetMapping("/share/{shareCode}")
+    @ApiOperation("分享码预览")
+    public Result<DeckShareVO> previewShare(@PathVariable String shareCode) {
+        return Result.success(deckService.previewShare(securityUtils.getCurrentUserId(), shareCode));
+    }
+
+    @PostMapping("/clone/{shareCode}")
+    @ApiOperation("一键克隆公开卡组")
+    public Result<UserDeckVO> clone(@PathVariable String shareCode) {
+        return Result.success(deckService.clone(securityUtils.getCurrentUserId(), shareCode));
+    }
+}

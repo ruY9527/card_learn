@@ -112,7 +112,7 @@ public class MiniCatalogServiceImpl implements MiniCatalogService {
         Page<BizCard> page = cardService.selectMiniCards(
                 queryDTO.getSubjectId(), queryDTO.getFrontContent(), parsedUserId,
                 queryDTO.getStatus(), startDateTime, endDateTime,
-                queryDTO.getPageNum(), queryDTO.getPageSize());
+                queryDTO.getPageNum(), queryDTO.getPageSize(), queryDTO.getChapterId());
 
         List<Long> cardIds = page.getRecords().stream()
                 .map(BizCard::getCardId)
@@ -126,6 +126,9 @@ public class MiniCatalogServiceImpl implements MiniCatalogService {
             dto.setCardId(c.getCardId());
             dto.setSubjectId(c.getSubjectId());
             dto.setSubjectName(subjectNameMap.get(c.getSubjectId()));
+            dto.setChapterId(c.getChapterId());
+            dto.setCardType(c.getCardType());
+            dto.setClozeCount(com.card.learn.module.content.util.ClozeSyntaxUtil.countBlanks(c.getFrontContent()));
             dto.setFrontContent(c.getFrontContent());
             dto.setBackContent(c.getBackContent());
             dto.setDifficultyLevel(c.getDifficultyLevel());

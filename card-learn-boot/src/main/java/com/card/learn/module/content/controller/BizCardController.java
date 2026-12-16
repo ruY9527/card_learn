@@ -58,14 +58,13 @@ public class BizCardController {
     @PostMapping
     @ApiOperation("新增卡片")
     public Result<Long> save(@RequestBody @Validated BizCard card) {
-        cardService.save(card);
-        return Result.success(card.getCardId());
+        return Result.success(cardService.validateAndSave(card));
     }
 
     @PutMapping
     @ApiOperation("更新卡片")
     public Result<Void> update(@RequestBody @Validated BizCard card) {
-        cardService.updateById(card);
+        cardService.validateAndUpdate(card);
         return Result.success();
     }
 

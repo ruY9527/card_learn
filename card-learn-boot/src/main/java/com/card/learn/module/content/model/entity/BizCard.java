@@ -22,6 +22,12 @@ public class BizCard implements Serializable {
     /** 所属科目ID */
     private Long subjectId;
 
+    /** 所属章节ID(可选, v1.6) */
+    private Long chapterId;
+
+    /** 卡片类型: QA/CLOZE (v1.6) */
+    private String cardType;
+
     /** 卡片正面(支持Markdown/LaTeX) */
     private String frontContent;
 

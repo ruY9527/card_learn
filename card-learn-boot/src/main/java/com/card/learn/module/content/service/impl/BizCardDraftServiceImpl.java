@@ -37,6 +37,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.card.learn.common.constant.CardAuditStatus;
+import com.card.learn.common.constant.CardType;
+import com.card.learn.module.content.util.ClozeSyntaxUtil;
 
 /**
  * 用户录入卡片临时表Service实现
@@ -59,9 +61,12 @@ public class BizCardDraftServiceImpl extends ServiceImpl<BizCardDraftMapper, Biz
         // 创建临时卡片
         BizCardDraft draft = new BizCardDraft();
         draft.setSubjectId(dto.getSubjectId());
+        draft.setChapterId(dto.getChapterId());
+        draft.setCardType(CardType.fromCode(dto.getCardType()).getCode());
         draft.setFrontContent(dto.getFrontContent());
         draft.setBackContent(dto.getBackContent());
         draft.setDifficultyLevel(dto.getDifficultyLevel() != null ? dto.getDifficultyLevel() : 2);
+        ClozeSyntaxUtil.validateClozeContent(dto.getFrontContent(), draft.getCardType());
         draft.setCreateBy(dto.getCreateBy());
         draft.setAuditStatus("0"); // 待审批
         
@@ -125,9 +130,12 @@ public class BizCardDraftServiceImpl extends ServiceImpl<BizCardDraftMapper, Biz
             // 审批通过 - 创建正式卡片
             BizCard card = new BizCard();
             card.setSubjectId(draft.getSubjectId());
+            card.setChapterId(draft.getChapterId());
+            card.setCardType(CardType.fromCode(draft.getCardType()).getCode());
             card.setFrontContent(draft.getFrontContent());
             card.setBackContent(draft.getBackContent());
             card.setDifficultyLevel(draft.getDifficultyLevel());
+            ClozeSyntaxUtil.validateClozeContent(card.getFrontContent(), card.getCardType());
             card.setAuditStatus("1"); // 已通过
             card.setCreateBy(draft.getCreateBy());
             card.setCreateTime(LocalDateTime.now());
@@ -242,10 +250,15 @@ public class BizCardDraftServiceImpl extends ServiceImpl<BizCardDraftMapper, Biz
         }
         
         draft.setSubjectId(dto.getSubjectId());
+        if (dto.getChapterId() != null) {
+            draft.setChapterId(dto.getChapterId());
+        }
+        draft.setCardType(CardType.fromCode(dto.getCardType() == null ? draft.getCardType() : dto.getCardType()).getCode());
         draft.setFrontContent(dto.getFrontContent());
         draft.setBackContent(dto.getBackContent());
         draft.setDifficultyLevel(dto.getDifficultyLevel());
         draft.setUpdateTime(LocalDateTime.now());
+        ClozeSyntaxUtil.validateClozeContent(dto.getFrontContent(), draft.getCardType());
         
         // 更新标签：传 null 表示不改动，传空列表表示清空标签
         if (dto.getTagIds() != null) {

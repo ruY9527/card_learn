@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.card.learn.module.learning.mapper.WrongBookMapper">
+
+    <!-- 动态错题条件：不熟 / 连续失败 / 仍有 active 薄弱点；只取已审核卡片 -->
+    <sql id="wrongCondition">
+        FROM biz_card c
+        JOIN biz_user_progress p ON p.card_id = c.card_id AND p.user_id = #{userId}
+        LEFT JOIN biz_weak_point w ON w.card_id = c.card_id AND w.user_id = #{userId} AND w.status = 'active'
+        LEFT JOIN biz_subject s ON s.subject_id = c.subject_id
+        WHERE c.del_flag = '0'
+        AND (c.audit_status = '1' OR c.audit_status IS NULL)
+        AND (COALESCE(p.status, 0) = 0 OR COALESCE(p.fail_streak, 0) &gt;= 1 OR w.id IS NOT NULL)
+    </sql>
+
+    <select id="selectWrongCards" resultType="com.card.learn.module.learning.model.vo.WrongCardVO">
+        SELECT
+            c.card_id,
+            c.subject_id,
+            s.subject_name,
+            c.chapter_id,
+            c.front_content,
+            c.back_content,
+            c.card_type,
+            COALESCE(p.status, 0) AS status,
+            COALESCE(p.fail_streak, 0) AS fail_streak,
+            p.last_quality,
+            p.update_time AS last_study_time
+        <include refid="wrongCondition"/>
+        <if test="subjectId != null">
+            AND c.subject_id = #{subjectId}
+        </if>
+        <if test="chapterId != null">
+            AND c.chapter_id = #{chapterId}
+        </if>
+        <choose>
+            <when test="sortBy == 'recent'">
+                ORDER BY p.update_time DESC, c.card_id DESC
+            </when>
+            <otherwise>
+                ORDER BY COALESCE(p.fail_streak, 0) DESC, p.update_time DESC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="countWrongCards" resultType="int">
+        SELECT COUNT(*)
+        <include refid="wrongCondition"/>
+    </select>
+
+    <select id="selectSubjectCounts" resultType="com.card.learn.module.learning.model.vo.SubjectWrongCountVO">
+        SELECT
+            c.subject_id,
+            COALESCE(s.subject_name, '未知科目') AS subject_name,
+            COUNT(*) AS count
+        <include refid="wrongCondition"/>
+        GROUP BY c.subject_id, s.subject_name
+        ORDER BY count DESC
+    </select>
+
+    <select id="countDismissedToday" resultType="int">
+        SELECT COUNT(*) FROM biz_user_progress
+        WHERE user_id = #{userId}
+        AND status = 2
+        AND COALESCE(fail_streak, 0) = 0
+        AND DATE(update_time) = CURDATE()
+    </select>
+
+    <update id="resetFailStreak">
+        UPDATE biz_user_progress
+        SET fail_streak = 0, status = 2, update_time = NOW()
+        WHERE user_id = #{userId} AND card_id = #{cardId}
+    </update>
+
+</mapper>

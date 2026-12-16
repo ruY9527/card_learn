@@ -1,0 +1,130 @@
+/* pages/chapter/chapter.wxss */
+.subject-picker {
+  display: flex;
+  align-items: center;
+  padding: 24rpx;
+  margin: 24rpx 0;
+}
+
+.picker-icon {
+  width: 44rpx;
+  height: 44rpx;
+  margin-right: 16rpx;
+}
+
+.picker-label {
+  flex: 1;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.tree {
+  padding: 8rpx 0;
+}
+
+.chapter-item {
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+}
+
+.chapter-main {
+  display: flex;
+  align-items: flex-start;
+}
+
+.chapter-arrow {
+  width: 16rpx;
+  height: 16rpx;
+  border-right: 3rpx solid var(--color-text-muted);
+  border-bottom: 3rpx solid var(--color-text-muted);
+  transform: rotate(-45deg);
+  margin: 12rpx 16rpx 0 4rpx;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.chapter-arrow.is-open {
+  transform: rotate(45deg);
+}
+
+.chapter-arrow-placeholder {
+  width: 20rpx;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.chapter-texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.chapter-name {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.chapter-progress {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 12rpx;
+}
+
+.chapter-track {
+  flex: 1;
+  height: 10rpx;
+  background: #E9ECF3;
+  border-radius: 999rpx;
+  overflow: hidden;
+}
+
+.chapter-fill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 999rpx;
+}
+
+.chapter-rate {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--color-primary);
+  min-width: 64rpx;
+  text-align: right;
+}
+
+.chapter-meta {
+  display: block;
+  font-size: 22rpx;
+  color: var(--color-text-muted);
+  margin-top: 10rpx;
+}
+
+.chapter-actions {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 18rpx;
+  padding-top: 18rpx;
+  padding-left: 40rpx;
+  border-top: 1rpx solid var(--color-border);
+}
+
+.chapter-btn {
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+  padding: 8rpx 28rpx;
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.chapter-btn.is-primary {
+  color: #FFFFFF;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.safe-bottom {
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+}

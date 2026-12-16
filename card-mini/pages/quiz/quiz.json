@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "冲刺快测",
+  "usingComponents": {
+    "markdown-render": "/components/markdown-render/markdown-render"
+  }
+}

@@ -113,6 +113,9 @@ export interface Card {
   cardId?: number
   subjectId: number
   subjectName?: string
+  chapterId?: number
+  cardType?: string
+  clozeCount?: number
   frontContent: string
   backContent: string
   difficultyLevel?: number

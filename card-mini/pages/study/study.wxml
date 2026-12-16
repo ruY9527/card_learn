@@ -59,6 +59,30 @@
   </view>
 
   <block wx:if="{{!error}}">
+    <!-- ============ v1.6 学习工具快捷入口 ============ -->
+    <view class="tool-row">
+      <view class="tool-item" bindtap="goChapter">
+        <view class="ds-icon ds-icon-chapter tool-icon"></view>
+        <text class="tool-label">章节</text>
+      </view>
+      <view class="tool-item" bindtap="goFavorite">
+        <view class="ds-icon ds-icon-star tool-icon"></view>
+        <text class="tool-label">收藏</text>
+      </view>
+      <view class="tool-item" bindtap="goWrongBook">
+        <view class="ds-icon ds-icon-wrong tool-icon"></view>
+        <text class="tool-label">错题本</text>
+      </view>
+      <view class="tool-item" bindtap="goDeck">
+        <view class="ds-icon ds-icon-deck tool-icon"></view>
+        <text class="tool-label">卡组</text>
+      </view>
+      <view class="tool-item" bindtap="goQuiz">
+        <view class="ds-icon ds-icon-quiz tool-icon"></view>
+        <text class="tool-label">快测</text>
+      </view>
+    </view>
+
     <!-- ============ 主操作区 ============ -->
     <view class="action-area" wx:if="{{cardList.length > 0 && !loading}}">
       <!-- 渐变主 CTA -->

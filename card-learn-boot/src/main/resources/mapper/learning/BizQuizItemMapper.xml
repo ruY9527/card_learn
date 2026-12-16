@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.card.learn.module.learning.mapper.BizQuizItemMapper">
+
+    <select id="selectReportRows" resultType="com.card.learn.module.learning.quiz.ReportRow">
+        SELECT
+            qi.card_id AS cardId,
+            c.subject_id AS subjectId,
+            s.subject_name AS subjectName,
+            c.chapter_id AS chapterId,
+            ch.chapter_name AS chapterName,
+            c.front_content AS frontContent,
+            qi.result_status AS resultStatus,
+            qi.time_spent_sec AS timeSpentSec
+        FROM biz_quiz_item qi
+        JOIN biz_card c ON c.card_id = qi.card_id
+        LEFT JOIN biz_subject s ON s.subject_id = c.subject_id
+        LEFT JOIN biz_chapter ch ON ch.chapter_id = c.chapter_id
+        WHERE qi.session_id = #{sessionId}
+        ORDER BY qi.seq_no ASC
+    </select>
+
+</mapper>

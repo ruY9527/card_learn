@@ -1,0 +1,172 @@
+<!--pages/quiz/quiz.wxml-->
+<view class="page ds-page">
+
+  <view class="ds-empty" wx:if="{{!isLoggedIn}}">
+    <view class="ds-empty-icon"><view class="ds-empty-glyph"></view></view>
+    <text class="ds-empty-title">登录后开始快测</text>
+    <text class="ds-empty-desc">限时自测，生成专属诊断报告</text>
+    <view class="ds-btn-primary empty-btn" bindtap="goLogin">去登录</view>
+  </view>
+
+  <block wx:if="{{isLoggedIn}}">
+    <!-- ============ 顶部视图切换 ============ -->
+    <view class="view-tabs" wx:if="{{view !== 'answering'}}">
+      <view class="view-tab {{view === 'setup' ? 'active' : ''}}" data-view="setup" bindtap="switchView">开始快测</view>
+      <view class="view-tab {{view === 'history' ? 'active' : ''}}" data-view="history" bindtap="switchView">历史成绩</view>
+    </view>
+
+    <!-- ============ 组卷设置 ============ -->
+    <block wx:if="{{view === 'setup'}}">
+      <view class="hero ds-card">
+        <view class="ds-icon ds-icon-quiz hero-icon"></view>
+        <view class="hero-texts">
+          <text class="hero-title">考前冲刺快测</text>
+          <text class="hero-sub">智能组卷 · 限时作答 · 薄弱诊断</text>
+        </view>
+      </view>
+
+      <!-- 组卷模式 -->
+      <view class="ds-section-header"><text class="ds-section-title">组卷模式</text></view>
+      <view class="mode-grid">
+        <view
+          class="mode-card ds-card {{mode === item.key ? 'active' : ''}}"
+          wx:for="{{modes}}"
+          wx:key="key"
+          data-mode="{{item.key}}"
+          bindtap="selectMode"
+        >
+          <text class="mode-title">{{item.label}}</text>
+          <text class="mode-desc">{{item.desc}}</text>
+        </view>
+      </view>
+
+      <!-- 参数 -->
+      <view class="ds-section-header"><text class="ds-section-title">测验参数</text></view>
+      <view class="ds-grouped-list params-list">
+        <picker mode="selector" range="{{countOptions}}" value="{{countIndex}}" bindchange="onCountChange">
+          <view class="ds-list-row">
+            <text class="ds-list-label">题目数量</text>
+            <text class="ds-list-value">{{count}} 题</text>
+            <view class="ds-chevron"></view>
+          </view>
+        </picker>
+        <picker mode="selector" range="{{timeLimitOptions}}" value="{{timeLimitIndex}}" bindchange="onTimeLimitChange">
+          <view class="ds-list-row">
+            <text class="ds-list-label">限时设置</text>
+            <text class="ds-list-value">{{timeLimitIndex === 0 ? '不限时' : timeLimitOptions[timeLimitIndex] + ' 秒'}}</text>
+            <view class="ds-chevron"></view>
+          </view>
+        </picker>
+        <picker mode="selector" range="{{subjects}}" range-key="subjectName" value="{{subjectIndex}}" bindchange="onSubjectChange">
+          <view class="ds-list-row">
+            <text class="ds-list-label">限定科目</text>
+            <text class="ds-list-value">{{subjectId ? '' : '全部科目'}}</text>
+            <view class="ds-chevron"></view>
+          </view>
+        </picker>
+        <picker wx:if="{{mode === 'CHAPTER' && chapters.length > 0}}" mode="selector" range="{{chapters}}" range-key="chapterName" value="{{chapterIndex}}" bindchange="onChapterChange">
+          <view class="ds-list-row">
+            <text class="ds-list-label">限定章节</text>
+            <text class="ds-list-value">{{chapterId ? '' : '全科目章节'}}</text>
+            <view class="ds-chevron"></view>
+          </view>
+        </picker>
+        <picker wx:if="{{mode === 'DECK' && decks.length > 0}}" mode="selector" range="{{decks}}" range-key="deckName" value="{{deckIndex}}" bindchange="onDeckChange">
+          <view class="ds-list-row">
+            <text class="ds-list-label">选择卡组</text>
+            <text class="ds-list-value">{{deckId ? '' : '收藏夹'}}</text>
+            <view class="ds-chevron"></view>
+          </view>
+        </picker>
+      </view>
+
+      <view class="ds-btn-primary start-btn {{loading ? 'ds-btn-disabled' : ''}}" bindtap="handleStart">开始测验</view>
+    </block>
+
+    <!-- ============ 答题中 ============ -->
+    <block wx:if="{{view === 'answering' && currentItem}}">
+      <!-- 进度与计时 -->
+      <view class="quiz-status">
+        <view class="quiz-progress">
+          <text class="quiz-progress-text">{{currentIndex + 1}} / {{items.length}}</text>
+          <view class="quiz-track"><view class="quiz-fill" style="width: {{(currentIndex + 1) * 100 / items.length}}%"></view></view>
+        </view>
+        <view class="quiz-timer" wx:if="{{timeLimitOptions[timeLimitIndex] > 0}}">
+          <view class="ds-icon ds-icon-timer timer-icon"></view>
+          <text class="timer-text ds-num">{{timerText}}</text>
+        </view>
+      </view>
+
+      <!-- 题面 -->
+      <view class="question-card ds-card">
+        <view class="question-head">
+          <text class="ds-pill ds-badge-primary">第 {{currentItem.seqNo}} 题</text>
+          <text class="ds-pill" wx:if="{{currentItem.cardType === 'CLOZE'}}">挖空卡</text>
+        </view>
+        <view class="question-body">
+          <markdown-render content="{{currentItem.frontContent}}" clozeMode="{{currentItem.cardType === 'CLOZE'}}" revealed="{{showAnswer}}"></markdown-render>
+        </view>
+        <view class="reveal-area" wx:if="{{!showAnswer}}">
+          <view class="ds-btn-secondary reveal-btn" bindtap="revealAnswer">查看答案</view>
+        </view>
+        <view class="answer-area" wx:if="{{showAnswer}}">
+          <view class="answer-label">参考答案</view>
+          <view class="answer-body">
+            <markdown-render content="{{currentItem.backContent}}" clozeMode="{{currentItem.cardType === 'CLOZE'}}" revealed="{{true}}"></markdown-render>
+          </view>
+        </view>
+      </view>
+
+      <!-- 自评 -->
+      <view class="rating-section" wx:if="{{showAnswer}}">
+        <text class="rating-title">你对这题的掌握程度？</text>
+        <view class="rating-row">
+          <view class="rating-btn is-again {{resultStatus === 0 ? 'active' : ''}}" data-status="0" bindtap="selectResult">
+            <text class="rating-num ds-num">0</text><text class="rating-label">不会</text>
+          </view>
+          <view class="rating-btn is-vague {{resultStatus === 1 ? 'active' : ''}}" data-status="1" bindtap="selectResult">
+            <text class="rating-num ds-num">1</text><text class="rating-label">模糊</text>
+          </view>
+          <view class="rating-btn is-good {{resultStatus === 2 ? 'active' : ''}}" data-status="2" bindtap="selectResult">
+            <text class="rating-num ds-num">2</text><text class="rating-label">掌握</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 操作 -->
+      <view class="quiz-actions">
+        <view class="ds-btn-ghost abandon-btn" bindtap="abandonQuiz">结束</view>
+        <view class="ds-btn-primary submit-btn {{showAnswer && resultStatus !== null ? '' : 'ds-btn-disabled'}}" bindtap="submitAnswer">
+          {{currentIndex === items.length - 1 ? '交卷' : '下一题'}}
+        </view>
+      </view>
+    </block>
+
+    <!-- ============ 历史成绩 ============ -->
+    <block wx:if="{{view === 'history'}}">
+      <view class="history-list" wx:if="{{history.length > 0}}">
+        <view class="history-item ds-card" wx:for="{{history}}" wx:key="sessionId" data-sessionid="{{item.sessionId}}" bindtap="viewReport">
+          <view class="history-top">
+            <text class="ds-pill ds-badge-primary">{{item.mode}}</text>
+            <text class="history-score ds-num">{{item.score}} 分</text>
+          </view>
+          <view class="history-meta">
+            <text class="history-meta-text">答对 {{item.correctCount || 0}} / {{item.totalCount || 0}}</text>
+            <text class="history-meta-text">{{item.startTime}}</text>
+          </view>
+          <view class="history-track"><view class="history-fill" style="width: {{item.score}}%"></view></view>
+        </view>
+        <view class="load-more" wx:if="{{historyHasMore}}" bindtap="loadMoreHistory">
+          <text class="load-more-text">加载更多</text>
+        </view>
+      </view>
+      <view class="ds-empty" wx:if="{{history.length === 0}}">
+        <view class="ds-empty-icon"><view class="ds-empty-glyph"></view></view>
+        <text class="ds-empty-title">还没有快测记录</text>
+        <text class="ds-empty-desc">完成一次快测后即可查看成绩趋势</text>
+      </view>
+    </block>
+  </block>
+
+  <view class="safe-bottom"></view>
+</view>

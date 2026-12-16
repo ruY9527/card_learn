@@ -1,0 +1,35 @@
+package com.card.learn.module.learning.service;
+
+import com.card.learn.module.learning.model.dto.DeckCardDTO;
+import com.card.learn.module.learning.model.dto.UserDeckDTO;
+import com.card.learn.module.learning.model.vo.DeckCardVO;
+import com.card.learn.module.learning.model.vo.DeckShareVO;
+import com.card.learn.module.learning.model.vo.UserDeckVO;
+
+import java.util.List;
+
+/**
+ * 用户自定义卡组服务
+ */
+public interface IUserDeckService {
+
+    List<UserDeckVO> list(Long userId);
+
+    UserDeckVO create(Long userId, UserDeckDTO dto);
+
+    void update(Long userId, UserDeckDTO dto);
+
+    void delete(Long userId, Long deckId);
+
+    List<DeckCardVO> listCards(Long userId, Long deckId);
+
+    int addCards(Long userId, DeckCardDTO dto);
+
+    int removeCards(Long userId, Long deckId, List<Long> cardIds);
+
+    /** 分享码预览（仅公开卡组） */
+    DeckShareVO previewShare(Long userId, String shareCode);
+
+    /** 一键克隆公开卡组，仅复制已审核卡片 */
+    UserDeckVO clone(Long userId, String shareCode);
+}

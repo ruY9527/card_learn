@@ -118,6 +118,8 @@ public class SecurityConfig {
             ).permitAll()
             // 小程序简易复习：小程序端未带token，临时保留公开（Phase4 客户端补 needAuth）
             .antMatchers("/learning/review/simple").permitAll()
+            // v1.6 章节树：游客可读，登录态由服务端按需聚合掌握率
+            .antMatchers(HttpMethod.GET, "/chapter/tree").permitAll()
             // 其他请求需要认证（含用户私有读写、学习/激励/看板接口）
             .anyRequest().authenticated()
             .and()

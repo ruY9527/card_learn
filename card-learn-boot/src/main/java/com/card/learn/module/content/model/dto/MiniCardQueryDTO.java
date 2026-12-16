@@ -20,6 +20,9 @@ public class MiniCardQueryDTO extends PageQueryDTO {
     @ApiModelProperty("卡片正面内容")
     private String frontContent;
 
+    @ApiModelProperty("所属章节ID（自动包含子章节）")
+    private Long chapterId;
+
     @ApiModelProperty("用户ID")
     private String userId;
 

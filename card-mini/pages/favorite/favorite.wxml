@@ -1,0 +1,52 @@
+<!--pages/favorite/favorite.wxml-->
+<view class="page ds-page">
+
+  <!-- 未登录态 -->
+  <view class="ds-empty" wx:if="{{!isLoggedIn}}">
+    <view class="ds-empty-icon"><view class="ds-empty-glyph"></view></view>
+    <text class="ds-empty-title">登录后查看收藏夹</text>
+    <text class="ds-empty-desc">收藏重点卡片，随时快速回顾</text>
+    <view class="ds-btn-primary empty-btn" bindtap="goLogin">去登录</view>
+  </view>
+
+  <block wx:if="{{isLoggedIn}}">
+    <!-- 列表 -->
+    <view class="fav-list" wx:if="{{list.length > 0}}">
+      <view
+        class="fav-item ds-card"
+        wx:for="{{list}}"
+        wx:key="cardId"
+        data-card="{{item}}"
+        bindtap="handleCardClick"
+      >
+        <view class="fav-item-head">
+          <text class="ds-pill ds-badge-primary">{{item.subjectName || '知识点'}}</text>
+          <text class="ds-pill" wx:if="{{item.cardType === 'CLOZE'}}">挖空卡</text>
+          <text class="fav-time">{{item.favoriteTime}}</text>
+        </view>
+        <view class="fav-item-body">
+          <markdown-render content="{{item.frontContent}}"></markdown-render>
+        </view>
+        <view class="fav-item-foot" wx:if="{{item.remark}}">
+          <text class="fav-remark">备注：{{item.remark}}</text>
+        </view>
+      </view>
+
+      <view class="load-more" wx:if="{{hasMore && !loading}}" bindtap="loadMore">
+        <text class="load-more-text">加载更多</text>
+      </view>
+      <view class="load-more" wx:if="{{loading}}">
+        <view class="ds-spinner load-spinner"></view>
+      </view>
+    </view>
+
+    <!-- 空态 -->
+    <view class="ds-empty" wx:if="{{list.length === 0 && !loading}}">
+      <view class="ds-empty-icon"><view class="ds-empty-glyph"></view></view>
+      <text class="ds-empty-title">还没有收藏卡片</text>
+      <text class="ds-empty-desc">在刷卡页点击右上角收藏图标即可加入</text>
+    </view>
+  </block>
+
+  <view class="safe-bottom"></view>
+</view>

@@ -1,0 +1,89 @@
+<!--pages/quiz-result/quiz-result.wxml-->
+<view class="page ds-page">
+
+  <view class="ds-loading" wx:if="{{loading}}">
+    <view class="ds-spinner"></view>
+    <text class="ds-loading-text">生成诊断报告中…</text>
+  </view>
+
+  <block wx:if="{{!loading && report}}">
+    <!-- 分数 Hero -->
+    <view class="score-hero">
+      <view class="score-glow"></view>
+      <view class="score-body">
+        <text class="score-title">{{review ? '历史成绩复盘' : '本次快测得分'}}</text>
+        <view class="score-main">
+          <text class="score-num ds-num">{{report.score}}</text>
+          <text class="score-unit">分</text>
+        </view>
+        <text class="score-sub">{{report.correctCount}} 掌握 · {{report.fuzzyCount}} 模糊 · {{report.wrongCount}} 不会（共 {{report.totalCount}} 题）</text>
+      </view>
+    </view>
+
+    <!-- 分科目正确率 -->
+    <view class="ds-section-header" wx:if="{{report.subjectAccuracy.length > 0}}">
+      <text class="ds-section-title">科目掌握度</text>
+    </view>
+    <view class="ds-grouped-list accuracy-list" wx:if="{{report.subjectAccuracy.length > 0}}">
+      <view class="accuracy-row" wx:for="{{report.subjectAccuracy}}" wx:key="subjectId">
+        <view class="accuracy-head">
+          <text class="accuracy-name">{{item.subjectName}}</text>
+          <text class="accuracy-pct ds-num">{{item.accuracy}}%</text>
+        </view>
+        <view class="accuracy-track">
+          <view class="accuracy-fill {{item.accuracy >= 80 ? 'is-good' : (item.accuracy >= 60 ? 'is-mid' : 'is-low')}}" style="width: {{item.accuracy}}%"></view>
+        </view>
+        <text class="accuracy-sub">答对 {{item.correct}} / {{item.total}}</text>
+      </view>
+    </view>
+
+    <!-- 分章节正确率 -->
+    <view class="ds-section-header" wx:if="{{report.chapterAccuracy.length > 0}}">
+      <text class="ds-section-title">章节掌握度</text>
+    </view>
+    <view class="ds-grouped-list" wx:if="{{report.chapterAccuracy.length > 0}}">
+      <view class="accuracy-row" wx:for="{{report.chapterAccuracy}}" wx:key="chapterId">
+        <view class="accuracy-head">
+          <text class="accuracy-name">{{item.chapterName}}</text>
+          <text class="accuracy-pct ds-num">{{item.accuracy}}%</text>
+        </view>
+        <view class="accuracy-track">
+          <view class="accuracy-fill {{item.accuracy >= 80 ? 'is-good' : (item.accuracy >= 60 ? 'is-mid' : 'is-low')}}" style="width: {{item.accuracy}}%"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 最慢 Top3 -->
+    <view class="ds-section-header" wx:if="{{report.slowestCards.length > 0}}">
+      <text class="ds-section-title">耗时最长</text>
+      <text class="ds-section-extra">单题 Top 3</text>
+    </view>
+    <view class="ds-grouped-list" wx:if="{{report.slowestCards.length > 0}}">
+      <view class="slow-row" wx:for="{{report.slowestCards}}" wx:key="cardId">
+        <text class="slow-rank ds-num">{{index + 1}}</text>
+        <text class="slow-content">{{item.frontContent}}</text>
+        <text class="slow-time ds-num">{{item.timeSpentSec}}s</text>
+      </view>
+    </view>
+
+    <!-- 错题同步 -->
+    <view class="sync-card ds-card" wx:if="{{report.wrongCardIds.length > 0}}">
+      <view class="ds-icon ds-icon-report sync-icon"></view>
+      <view class="sync-texts">
+        <text class="sync-title">{{report.wrongCardIds.length}} 道错题待巩固</text>
+        <text class="sync-sub">同步至智能复习计划，系统会安排针对性复习</text>
+      </view>
+      <view class="ds-btn-secondary sync-btn {{synced ? 'ds-btn-disabled' : ''}}" bindtap="syncToSm2">
+        {{synced ? '已同步' : (syncing ? '同步中…' : '一键同步')}}
+      </view>
+    </view>
+
+    <!-- 操作 -->
+    <view class="result-actions">
+      <view class="ds-btn-ghost result-btn" bindtap="backToQuiz">返回快测</view>
+      <view class="ds-btn-primary result-btn" bindtap="goHome">回到首页</view>
+    </view>
+  </block>
+
+  <view class="safe-bottom"></view>
+</view>

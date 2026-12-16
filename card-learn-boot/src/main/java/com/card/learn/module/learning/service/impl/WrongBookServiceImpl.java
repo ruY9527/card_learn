@@ -1,0 +1,70 @@
+package com.card.learn.module.learning.service.impl;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.card.learn.common.constant.AppMessages;
+import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.content.util.ClozeSyntaxUtil;
+import com.card.learn.module.learning.mapper.WrongBookMapper;
+import com.card.learn.module.learning.model.vo.WrongBookSummaryVO;
+import com.card.learn.module.learning.model.vo.WrongCardVO;
+import com.card.learn.module.learning.service.IWeakPointService;
+import com.card.learn.module.learning.service.IWrongBookService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 自动错题本服务实现：动态归集，掌握后自动移出。
+ */
+@Service
+@RequiredArgsConstructor
+public class WrongBookServiceImpl implements IWrongBookService {
+
+    private final WrongBookMapper wrongBookMapper;
+
+    private final IWeakPointService weakPointService;
+
+    @Override
+    public WrongBookSummaryVO summary(Long userId) {
+        requireUser(userId);
+        WrongBookSummaryVO vo = new WrongBookSummaryVO();
+        vo.setTotalCount(wrongBookMapper.countWrongCards(userId));
+        vo.setTodayDismissed(wrongBookMapper.countDismissedToday(userId));
+        vo.setSubjectCounts(wrongBookMapper.selectSubjectCounts(userId));
+        return vo;
+    }
+
+    @Override
+    public Page<WrongCardVO> list(Long userId, Long subjectId, Long chapterId, String sortBy,
+                                  Integer pageNum, Integer pageSize) {
+        requireUser(userId);
+        Page<WrongCardVO> page = new Page<WrongCardVO>(pageNum == null ? 1 : pageNum,
+                pageSize == null ? 20 : Math.min(pageSize, 200));
+        Page<WrongCardVO> result = wrongBookMapper.selectWrongCards(page, userId, subjectId, chapterId,
+                "recent".equals(sortBy) ? "recent" : "failStreak");
+        if (result != null && result.getRecords() != null) {
+            for (WrongCardVO card : result.getRecords()) {
+                card.setClozeCount(ClozeSyntaxUtil.countBlanks(card.getFrontContent()));
+            }
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void dismiss(Long userId, Long cardId) {
+        requireUser(userId);
+        if (cardId == null) {
+            throw new BusinessException("卡片ID不能为空");
+        }
+        // status=2 会删除 active 薄弱点；随后重置连续失败并标记掌握，形成“错题清零”反馈
+        weakPointService.recordWeakPoint(userId, cardId, 2);
+        wrongBookMapper.resetFailStreak(userId, cardId);
+    }
+
+    private void requireUser(Long userId) {
+        if (userId == null) {
+            throw new BusinessException(AppMessages.PLEASE_LOGIN_FIRST);
+        }
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "卡组卡片",
+  "usingComponents": {
+    "markdown-render": "/components/markdown-render/markdown-render"
+  }
+}

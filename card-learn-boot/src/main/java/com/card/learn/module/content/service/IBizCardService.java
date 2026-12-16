@@ -26,7 +26,13 @@ public interface IBizCardService extends IService<BizCard> {
     /** 小程序卡片分页：状态/日期过滤下推到 SQL */
     Page<BizCard> selectMiniCards(Long subjectId, String frontContent, Long userId,
                                   String status, LocalDateTime startDate, LocalDateTime endDate,
-                                  Integer pageNum, Integer pageSize);
+                                  Integer pageNum, Integer pageSize, Long chapterId);
+
+    /** 新增卡片（含 cardType/Cloze 语法校验） */
+    Long validateAndSave(BizCard card);
+
+    /** 更新卡片（含 cardType/Cloze 语法校验） */
+    void validateAndUpdate(BizCard card);
 
     /**
      * 分页查询卡片列表（包含科目名称）

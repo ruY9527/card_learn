@@ -49,3 +49,21 @@ html, body {
     white-space: nowrap;
   }
 }
+
+// v1.6 挖空卡：逐空揭晓胶囊
+.cloze-blank {
+  display: inline-block;
+  padding: 1px 8px;
+  margin: 0 2px;
+  border-radius: 8px;
+  background: #eef1ff;
+  color: #3b4cd9;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+
+  &.revealed {
+    background: #e8f7ee;
+    color: #1e7a43;
+  }
+}

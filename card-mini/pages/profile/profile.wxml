@@ -60,6 +60,35 @@
     </view>
   </view>
 
+  <!-- ============ v1.6 深度备考工具 ============ -->
+  <block wx:if="{{isLoggedIn}}">
+    <view class="ds-section-header">
+      <text class="ds-section-title">深度备考</text>
+    </view>
+    <view class="study-tools">
+      <view class="tool-card ds-card" bindtap="goFavorite">
+        <view class="ds-icon ds-icon-star tool-card-icon"></view>
+        <text class="tool-card-title">我的收藏</text>
+        <text class="tool-card-sub">重点卡快速回顾</text>
+      </view>
+      <view class="tool-card ds-card" bindtap="goWrongBook">
+        <view class="ds-icon ds-icon-wrong tool-card-icon"></view>
+        <text class="tool-card-title">错题本</text>
+        <text class="tool-card-sub">自动归集易错卡</text>
+      </view>
+      <view class="tool-card ds-card" bindtap="goDeck">
+        <view class="ds-icon ds-icon-deck tool-card-icon"></view>
+        <text class="tool-card-title">我的卡组</text>
+        <text class="tool-card-sub">组建与分享卡组</text>
+      </view>
+      <view class="tool-card ds-card" bindtap="goQuiz">
+        <view class="ds-icon ds-icon-quiz tool-card-icon"></view>
+        <text class="tool-card-title">冲刺快测</text>
+        <text class="tool-card-sub">限时自测与诊断</text>
+      </view>
+    </view>
+  </block>
+
   <!-- ============ 最近学习 ============ -->
   <block wx:if="{{historyList.length > 0}}">
     <view class="ds-section-header">

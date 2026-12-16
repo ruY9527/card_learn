@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.card.learn.module.content.mapper.BizChapterMapper">
+
+    <!-- 集合级聚合：一次性按章节统计卡片数，避免在 Service 中逐卡回表 -->
+    <select id="selectChapterStats" resultType="com.card.learn.module.content.model.vo.ChapterStatVO">
+        SELECT
+            c.chapter_id AS chapterId,
+            COUNT(DISTINCT c.card_id) AS totalCards,
+            COUNT(DISTINCT CASE WHEN p.status = 2 THEN c.card_id END) AS masteredCards,
+            COUNT(DISTINCT CASE WHEN p.card_id IS NULL OR p.status &lt; 2
+                    OR p.next_review_time &lt;= NOW() THEN c.card_id END) AS dueCards
+        FROM biz_card c
+        LEFT JOIN biz_user_progress p ON p.card_id = c.card_id AND p.user_id = #{userId}
+        WHERE c.del_flag = '0' AND c.chapter_id IS NOT NULL
+        GROUP BY c.chapter_id
+    </select>
+
+    <update id="clearCardsChapter">
+        UPDATE biz_card SET chapter_id = NULL WHERE chapter_id = #{chapterId}
+    </update>
+
+</mapper>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.card.learn.module.learning.mapper.BizUserFavoriteMapper">
+
+    <select id="selectFavoritePage" resultType="com.card.learn.module.learning.model.vo.FavoriteCardVO">
+        SELECT
+            c.card_id,
+            c.subject_id,
+            s.subject_name,
+            c.chapter_id,
+            c.card_type,
+            c.front_content,
+            c.back_content,
+            COALESCE(p.status, 0) AS status,
+            f.remark,
+            f.create_time AS favorite_time
+        FROM biz_user_favorite f
+        JOIN biz_card c ON c.card_id = f.card_id AND c.del_flag = '0'
+        LEFT JOIN biz_subject s ON s.subject_id = c.subject_id
+        LEFT JOIN biz_user_progress p ON p.card_id = c.card_id AND p.user_id = f.user_id
+        WHERE f.user_id = #{userId}
+        <if test="subjectId != null">
+            AND c.subject_id = #{subjectId}
+        </if>
+        ORDER BY f.create_time DESC
+    </select>
+
+</mapper>
