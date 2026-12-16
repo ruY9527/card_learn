@@ -3,19 +3,23 @@ package com.card.learn.android.ui.theme
 import androidx.compose.ui.graphics.Color
 
 object AppColor {
-    // Primary
-    val Primary = Color(0xFF667eea)
-    val PrimaryGradientEnd = Color(0xFF764ba2)
+    // Primary (v1.8 统一 Indigo Design Token，保留全部旧属性名兼容)
+    val Primary = Color(0xFF4F63F0)
+    val PrimaryDark = Color(0xFF6C7DFF)
+    val PrimarySoft = Color(0xFFEEF0FF)
+    val PrimaryGradientEnd = Color(0xFF6C7DFF)
 
     // Text
-    val TextPrimary = Color(0xFF303133)
-    val TextMedium = Color(0xFF606266)
-    val TextSecondary = Color(0xFF909399)
-    val DisabledText = Color(0xFFC0C4CC)
+    val TextPrimary = Color(0xFF181C2A)
+    val TextMedium = Color(0xFF4B5563)
+    val TextSecondary = Color(0xFF6B7280)
+    val DisabledText = Color(0xFF9CA3AF)
 
     // Background
-    val BackgroundLight = Color(0xFFF5F7FA)
-    val BackgroundGray = Color(0xFFF5F5F5)
+    val BackgroundLight = Color(0xFFF4F6FA)
+    val CanvasDark = Color(0xFF11131A)
+    val SurfaceDark = Color(0xFF1B1F2B)
+    val BackgroundGray = Color(0xFFF4F6FA)
     val Border = Color(0xFFDCDFE6)
     val Divider = Color(0xFFE0E0E0)
     val NeutralGray = Color(0xFF9E9E9E)

@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v1.8 (2026-12-16)
+
+**新功能：全端齐平与极致学习体验**
+- Phase 1 离线增量同步引擎：新增 `biz_offline_sync_log` 幂等去重表与 `/learning/sync/pack`、`/push`、`/status` 三个接口，支持按科目/卡组增量拉取离线卡片包与弱网/无网复习记录批量幂等回放（时钟偏移钳位 + 单条异常隔离）
+- Phase 2 Web 学习端 PC 体验升级：新增 `useStudyShortcuts.ts` 全套键盘快捷键（Space/Enter 翻转与揭晓 Cloze、1/2/3 评分、←/→/K/J 切卡、F 收藏、A 伴学、? 帮助浮层），补齐 `/learn/review`（智能复习与防堆积分散）、`/learn/history`（学习历史与笔记）、`/learn/stats`（学习报告与激励总览）
+- Phase 3 微信小程序四大模块齐平：按新 Design Token 与无 Emoji 规范新增 `review-plan`（智能复习计划）、`incentive`（激励中心）、`report`（学习报告与薄弱点）、`email-auth`（邮箱登录/注册/找回密码）
+- Phase 4 三原生端统一与离线同步：Android `Color.kt` 与鸿蒙 NEXT `ThemeTokens.ets` 对齐 Indigo Design Token，并在 Android / 鸿蒙 NEXT / iOS 同步补齐离线同步模型、API Service 与本地缓存队列
+
 ### v1.7 (2026-12-16)
 
 **新功能：多学科内容生产与导入导出闭环**

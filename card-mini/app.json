@@ -18,7 +18,11 @@
     "pages/deck-share/deck-share",
     "pages/quiz/quiz",
     "pages/quiz-result/quiz-result",
-    "pages/chapter/chapter"
+    "pages/chapter/chapter",
+    "pages/review-plan/review-plan",
+    "pages/incentive/incentive",
+    "pages/report/report",
+    "pages/email-auth/email-auth"
   ],
   "window": {
     "navigationBarTextStyle": "black",

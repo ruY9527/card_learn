@@ -1,0 +1,36 @@
+<view class="ea-page">
+  <view class="ea-tabs">
+    <view class="ea-tab {{mode === 'login' ? 'ea-tab-active' : ''}}" data-mode="login" bindtap="switchMode">邮箱登录</view>
+    <view class="ea-tab {{mode === 'register' ? 'ea-tab-active' : ''}}" data-mode="register" bindtap="switchMode">邮箱注册</view>
+    <view class="ea-tab {{mode === 'reset' ? 'ea-tab-active' : ''}}" data-mode="reset" bindtap="switchMode">找回密码</view>
+  </view>
+
+  <view class="ds-card ea-form">
+    <view class="ea-field">
+      <text class="ea-label">邮箱地址</text>
+      <input class="ea-input" placeholder="请输入邮箱" value="{{email}}" data-field="email" bindinput="onInput" />
+    </view>
+
+    <view wx:if="{{mode !== 'login'}}" class="ea-field">
+      <text class="ea-label">邮箱验证码</text>
+      <view class="ea-code-row">
+        <input class="ea-input ea-code-input" placeholder="请输入验证码" value="{{code}}" data-field="code" bindinput="onInput" />
+        <view class="ea-code-btn" bindtap="handleSendCode">发送验证码</view>
+      </view>
+    </view>
+
+    <view wx:if="{{mode === 'register'}}" class="ea-field">
+      <text class="ea-label">昵称（选填）</text>
+      <input class="ea-input" placeholder="设置学习昵称" value="{{nickname}}" data-field="nickname" bindinput="onInput" />
+    </view>
+
+    <view class="ea-field">
+      <text class="ea-label">{{mode === 'reset' ? '新密码' : '密码'}}</text>
+      <input class="ea-input" password placeholder="请输入6-20位密码" value="{{password}}" data-field="password" bindinput="onInput" />
+    </view>
+
+    <button class="ea-submit" loading="{{submitting}}" bindtap="handleSubmit">
+      {{mode === 'login' ? '登录并同步多端进度' : (mode === 'register' ? '注册账号' : '重置密码')}}
+    </button>
+  </view>
+</view>

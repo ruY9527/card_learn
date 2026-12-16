@@ -808,6 +808,23 @@ const getQuizHistory = (pageNum = 1, pageSize = 20) =>
 const getQuizReport = (sessionId) =>
   request({ url: `/learning/quiz/${sessionId}/report`, needAuth: true })
 
+// ==================== v1.8 激励 / 报告 / 邮箱认证 / 离线同步 ====================
+const getIncentiveLevel = () => request({ url: '/incentive/level', needAuth: true })
+const getIncentiveAchievements = () => request({ url: '/incentive/achievements', needAuth: true })
+const getIncentiveRanking = (type = 'weekly') => request({ url: '/incentive/ranking', data: { type }, needAuth: true })
+const getIncentiveGoals = () => request({ url: '/incentive/goals', needAuth: true })
+const saveIncentiveGoal = (data) => request({ url: '/incentive/goals', method: 'POST', data, needAuth: true })
+const getLearningReport = (period = 'week') => request({ url: '/report/summary', data: { period }, needAuth: true })
+const getWeakPoints = (params = {}) => request({ url: '/report/weak-points', data: params, needAuth: true })
+const sendEmailCode = (email) => request({ url: '/auth/email-code/send', method: 'POST', data: { email } })
+const emailRegister = (data) => request({ url: '/auth/email/register', method: 'POST', data })
+const emailLogin = (data) => request({ url: '/auth/login', method: 'POST', data })
+const sendResetCode = (email) => request({ url: '/auth/password/reset-code/send', method: 'POST', data: { email } })
+const resetPassword = (data) => request({ url: '/auth/password/reset', method: 'POST', data })
+const pullOfflinePack = (params = {}) => request({ url: '/learning/sync/pack', data: params, needAuth: true })
+const pushOfflineEvents = (data) => request({ url: '/learning/sync/push', method: 'POST', data, needAuth: true })
+const getOfflineSyncStatus = () => request({ url: '/learning/sync/status', needAuth: true })
+
 // 导出API方法
 module.exports = {
   request,
@@ -881,5 +898,20 @@ module.exports = {
   answerQuiz,
   finishQuiz,
   getQuizHistory,
-  getQuizReport
+  getQuizReport,
+  getIncentiveLevel,
+  getIncentiveAchievements,
+  getIncentiveRanking,
+  getIncentiveGoals,
+  saveIncentiveGoal,
+  getLearningReport,
+  getWeakPoints,
+  sendEmailCode,
+  emailRegister,
+  emailLogin,
+  sendResetCode,
+  resetPassword,
+  pullOfflinePack,
+  pushOfflineEvents,
+  getOfflineSyncStatus
 }

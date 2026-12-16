@@ -227,3 +227,6 @@ POST	/content/pipeline/jobs/{jobId}/retry
 POST	/content/quality/merge-duplicates
 POST	/content/transfer/import/commit
 POST	/content/transfer/import/preview
+GET	/learning/sync/pack
+GET	/learning/sync/status
+POST	/learning/sync/push

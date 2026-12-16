@@ -1,0 +1,32 @@
+<view class="inc-page">
+  <view class="ds-card inc-hero">
+    <view class="inc-level">Lv.{{level}}</view>
+    <view class="inc-exp">累计经验 {{totalExp}} EXP</view>
+    <view class="inc-bar-bg">
+      <view class="inc-bar-fill" style="width: {{progressPercent}}%"></view>
+    </view>
+  </view>
+
+  <view class="inc-tabs">
+    <view class="inc-tab {{activeTab === 'achievements' ? 'inc-tab-active' : ''}}" data-tab="achievements" bindtap="switchTab">成就徽章</view>
+    <view class="inc-tab {{activeTab === 'ranking' ? 'inc-tab-active' : ''}}" data-tab="ranking" bindtap="switchTab">本周排行</view>
+  </view>
+
+  <view wx:if="{{activeTab === 'achievements'}}">
+    <view wx:for="{{achievements}}" wx:key="id" class="ds-card inc-row">
+      <view class="inc-row-main">
+        <text class="inc-title">{{item.name || item.achievementName}}</text>
+        <text class="inc-desc">{{item.description || '完成对应学习里程碑即可解锁'}}</text>
+      </view>
+      <text class="inc-badge {{item.unlocked ? 'inc-badge-on' : ''}}">{{item.unlocked ? '已解锁' : '未解锁'}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{activeTab === 'ranking'}}">
+    <view wx:for="{{rankings}}" wx:key="userId" class="ds-card inc-row">
+      <text class="inc-rank">#{{index + 1}}</text>
+      <text class="inc-title">{{item.nickname || item.username || '考研同学'}}</text>
+      <text class="inc-rank-val">{{item.totalExp || item.score || 0}} EXP</text>
+    </view>
+  </view>
+</view>

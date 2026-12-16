@@ -256,6 +256,18 @@
         <el-button type="primary" @click="handleAddToDeck">确定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 快捷键帮助浮层 (v1.8) -->
+    <el-dialog v-model="shortcutHelpVisible" title="PC 键盘快捷键" width="420px">
+      <el-descriptions :column="1" border size="small">
+        <el-descriptions-item label="Space / Enter">翻转卡片 / 揭晓挖空</el-descriptions-item>
+        <el-descriptions-item label="1 / 2 / 3">标记 不熟 / 模糊 / 掌握</el-descriptions-item>
+        <el-descriptions-item label="← / → 或 K / J">上一张 / 下一张卡片</el-descriptions-item>
+        <el-descriptions-item label="F">收藏 / 取消收藏当前卡片</el-descriptions-item>
+        <el-descriptions-item label="A">打开 / 关闭 AI 伴学抽屉</el-descriptions-item>
+        <el-descriptions-item label="?">打开 / 关闭本快捷键提示</el-descriptions-item>
+      </el-descriptions>
+    </el-dialog>
   </div>
 </template>
 
@@ -280,6 +292,7 @@ import AiCompanionDrawer from '@/components/AiCompanionDrawer.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import { useUserStore } from '@/store/user'
 import { renderSafeMarkdown, renderClozeMarkdown } from '@/utils/safeMarkdown'
+import { useStudyShortcuts } from '@/composables/useStudyShortcuts'
 import {
   toggleFavorite, checkFavorites, getDeckList, addDeckCards, getChapterTree
 } from '@/api/deepStudy'
@@ -317,6 +330,7 @@ const revealAllBlanks = ref(false)
 // AI 伴学状态
 const aiQuota = ref<AiQuotaVO | null>(null)
 const aiDrawerVisible = ref(false)
+const shortcutHelpVisible = ref(false)
 const aiAction = ref<'explain' | 'compare' | 'feynman'>('explain')
 const aiEnabled = computed(() => !!aiQuota.value?.enabled)
 
@@ -634,36 +648,37 @@ const markStatus = async (status: number) => {
   }
 }
 
-// 键盘快捷键
-const handleKeydown = (e: KeyboardEvent) => {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-
-  switch (e.key) {
-    case ' ':
-      e.preventDefault()
-      flipped.value = !flipped.value
-      if (isClozeCard()) revealAllBlanks.value = true
-      break
-    case '1':
-      markStatus(0)
-      break
-    case '2':
-      markStatus(1)
-      break
-    case '3':
-      markStatus(2)
-      break
-    case 'ArrowLeft':
-      goPrev()
-      break
-    case 'ArrowRight':
-      goNext()
-      break
+// v1.8 键盘快捷键（弹窗打开或输入框聚焦时自动禁用）
+useStudyShortcuts({
+  isDisabled: () => profileDialogVisible.value || deckPickerVisible.value,
+  onFlipOrReveal: () => {
+    if (isClozeCard() && !revealAllBlanks.value) {
+      revealAllBlanks.value = true
+      return
+    }
+    flipped.value = !flipped.value
+  },
+  onRate: (status) => markStatus(status),
+  onPrev: () => goPrev(),
+  onNext: () => goNext(),
+  onToggleFavorite: async () => {
+    const cardId = currentCard.value.cardId
+    if (!cardId) return
+    const res = await toggleFavorite(cardId)
+    favoritedIds[cardId] = Boolean(res.data?.favorited)
+    ElMessage.success(favoritedIds[cardId] ? '已收藏' : '已取消收藏')
+  },
+  onToggleAi: () => {
+    if (aiEnabled.value && currentCard.value.cardId) {
+      aiDrawerVisible.value = !aiDrawerVisible.value
+    }
+  },
+  onToggleHelp: () => {
+    shortcutHelpVisible.value = !shortcutHelpVisible.value
   }
-}
+})
 
 onMounted(async () => {
-  window.addEventListener('keydown', handleKeydown)
   await Promise.all([
     loadSubjects(), loadCards(), fetchAiQuota(), fetchSmartQueue(),
     loadChapters(), loadDeckList()
@@ -671,7 +686,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', handleKeydown)
+  // shortcuts cleaned up automatically by useStudyShortcuts
 })
 </script>
 

@@ -1,0 +1,57 @@
+<view class="rp-page">
+  <view class="ds-card rp-summary">
+    <view class="rp-stat">
+      <text class="rp-num">{{totalDueCount}}</text>
+      <text class="rp-label">总到期卡片</text>
+    </view>
+    <view class="rp-stat">
+      <text class="rp-num">{{cards.length}}</text>
+      <text class="rp-label">今日队列</text>
+    </view>
+    <view class="rp-stat">
+      <text class="rp-num">{{dailyCap}}</text>
+      <text class="rp-label">每日上限</text>
+    </view>
+  </view>
+
+  <view wx:if="{{overloadCount > 0}}" class="ds-card rp-overload">
+    <view class="rp-overload-title">超出每日上限 {{overloadCount}} 张，可一键顺延分散</view>
+    <view class="rp-btn-row">
+      <view class="rp-pill" data-days="3" bindtap="handleRebalance">分散 3 天</view>
+      <view class="rp-pill rp-pill-primary" data-days="5" bindtap="handleRebalance">分散 5 天</view>
+      <view class="rp-pill" data-days="7" bindtap="handleRebalance">分散 7 天</view>
+    </view>
+  </view>
+
+  <view class="ds-card rp-cap-bar">
+    <text class="rp-cap-label">每日上限</text>
+    <view class="rp-btn-row">
+      <view
+        wx:for="{{capOptions}}"
+        wx:key="*this"
+        class="rp-pill {{dailyCap === item ? 'rp-pill-primary' : ''}}"
+        data-cap="{{item}}"
+        bindtap="handleCapChange"
+      >{{item}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{!loading && cards.length === 0}}" class="ds-card rp-empty">
+    <text class="rp-empty-text">今日复习任务已清空</text>
+  </view>
+
+  <view
+    wx:for="{{cards}}"
+    wx:key="cardId"
+    class="ds-card rp-item"
+    data-card="{{item}}"
+    bindtap="handleOpenCard"
+  >
+    <view class="rp-item-head">
+      <text class="rp-risk rp-risk-{{item.riskLevel || 'LOW'}}">{{item.riskLevel || 'LOW'}}</text>
+      <text class="rp-subject">{{item.subjectName || '默认科目'}}</text>
+      <text class="rp-score">优先级 {{item.priorityScore || 0}}</text>
+    </view>
+    <view class="rp-front">{{item.frontContent}}</view>
+  </view>
+</view>

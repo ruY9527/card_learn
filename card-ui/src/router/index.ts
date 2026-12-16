@@ -78,6 +78,24 @@ const routes: RouteRecordRaw[] = [
         name: 'LearnQuiz',
         component: () => import('@/views/learn/quiz/index.vue'),
         meta: { title: '考前冲刺快测' }
+      },
+      {
+        path: 'review',
+        name: 'LearnReview',
+        component: () => import('@/views/learn/review/index.vue'),
+        meta: { title: '智能复习计划' }
+      },
+      {
+        path: 'history',
+        name: 'LearnHistory',
+        component: () => import('@/views/learn/history/index.vue'),
+        meta: { title: '学习历史与笔记' }
+      },
+      {
+        path: 'stats',
+        name: 'LearnStats',
+        component: () => import('@/views/learn/stats/index.vue'),
+        meta: { title: '学习报告与激励' }
       }
     ]
   },

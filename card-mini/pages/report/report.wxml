@@ -1,0 +1,39 @@
+<view class="rep-page">
+  <view class="rep-tabs">
+    <view class="rep-tab {{period === 'week' ? 'rep-tab-active' : ''}}" data-period="week" bindtap="switchPeriod">近 7 天</view>
+    <view class="rep-tab {{period === 'month' ? 'rep-tab-active' : ''}}" data-period="month" bindtap="switchPeriod">近 30 天</view>
+  </view>
+
+  <view class="ds-card rep-grid">
+    <view class="rep-cell">
+      <text class="rep-num">{{summary.totalStudied || 0}}</text>
+      <text class="rep-label">累计学习</text>
+    </view>
+    <view class="rep-cell">
+      <text class="rep-num">{{summary.masteredCount || 0}}</text>
+      <text class="rep-label">已掌握</text>
+    </view>
+    <view class="rep-cell">
+      <text class="rep-num">{{summary.activeDays || 0}}</text>
+      <text class="rep-label">活跃天数</text>
+    </view>
+  </view>
+
+  <view class="rep-sec-title">薄弱知识点（点击直达攻克）</view>
+  <view wx:if="{{weakPoints.length === 0}}" class="ds-card rep-empty">
+    <text>暂无高危薄弱知识点，继续保持</text>
+  </view>
+  <view
+    wx:for="{{weakPoints}}"
+    wx:key="cardId"
+    class="ds-card rep-weak"
+    data-item="{{item}}"
+    bindtap="handleStudyWeak"
+  >
+    <view class="rep-weak-front">{{item.frontContent}}</view>
+    <view class="rep-weak-meta">
+      <text>{{item.subjectName || '默认科目'}}</text>
+      <text class="rep-fail">遗忘 {{item.failCount || 1}} 次</text>
+    </view>
+  </view>
+</view>
