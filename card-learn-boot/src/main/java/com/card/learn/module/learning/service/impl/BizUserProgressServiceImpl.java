@@ -27,7 +27,7 @@ public class BizUserProgressServiceImpl extends ServiceImpl<BizUserProgressMappe
     /** 模糊掌握状态：3 天后复习 */
     private static final int STATUS_VAGUE = 1;
     /** 已掌握状态：7 天后复习 */
-    private static final int STATUS_MASTERED = 2;
+    private static final int STATUS_MASTERED = StudyStatus.MASTERED.getCode();
     private static final int REVIEW_DAYS_VAGUE = 3;
     private static final int REVIEW_DAYS_MASTERED = 7;
 

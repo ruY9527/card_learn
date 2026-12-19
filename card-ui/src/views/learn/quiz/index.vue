@@ -154,10 +154,11 @@ import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getSubjectList } from '@/api/content'
 import {
-  startQuiz, answerQuiz, finishQuiz, getQuizHistory, getQuizReport, getDeckList, getChapterTree
+  startQuiz, answerQuiz, finishQuiz, getQuizHistory, getDeckList, getChapterTree
 } from '@/api/deepStudy'
-import type { QuizStartVO, QuizReportVO, QuizHistoryVO, DeckShareVO } from '@/api/deepStudy'
+import type { QuizStartVO, QuizReportVO, QuizHistoryVO } from '@/api/deepStudy'
 import { renderClozeMarkdown, renderSafeMarkdown } from '@/utils/safeMarkdown'
+import { flattenTree } from '@/utils/commonHelpers'
 
 type Phase = 'setup' | 'exam' | 'report'
 
@@ -186,17 +187,15 @@ const startForm = reactive({
   timeLimitSec: undefined as number | undefined
 })
 
-const flatChapters = computed(() => {
-  const result: any[] = []
-  const walk = (nodes: any[]) => nodes.forEach((n) => {
-    result.push(n)
-    if (n.children) walk(n.children)
-  })
-  walk(chapters.value)
-  return result
-})
+const flatChapters = computed(() => flattenTree(chapters.value))
 
-const current = computed(() => session.value?.items[currentIndex.value] || { seqNo: 1, cardId: 0, frontContent: '' })
+const current = computed(() => session.value?.items[currentIndex.value] || {
+  seqNo: 1,
+  cardId: 0,
+  cardType: undefined as string | undefined,
+  frontContent: '',
+  backContent: ''
+})
 const answeredCount = computed(() => Object.keys(answers).length)
 const remainingText = computed(() => {
   const s = remaining.value

@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v2.4 (2026-12-19)
+
+**架构优化：全栈架构瘦身与巨石拆分**
+- 后端：从 `BookPipelineRunner.java` 抽离 `BookPipelineCommandBuilder.java`（参数数组构造），达成**全库 638 个 Java 文件零超 400 行**
+- 后端 DRY：统一 6 处重复 `STATUS_MASTERED` 魔法常量为 `StudyStatus.MASTERED.getCode()`，收敛 `Preconditions`、`TextFormatUtil`、`Sm2ToFsrsMigrator.snapshotWithFsrs`
+- 小程序：将 `utils/request.js` 按业务域拆分出 `utils/api/v2.js` 与 `utils/api/deepStudy.js`（累计瘦身 ~180 行，所有页面零改动兼容）
+- Web：建立 `src/views/learn/study/composables/` 目录并抽离 `useStudyFormatters.ts`
+
 ### v2.3 (2026-12-19)
 
 **新功能：考前高危遗忘预测与速查讲义导出**

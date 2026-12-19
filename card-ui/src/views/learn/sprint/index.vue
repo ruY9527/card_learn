@@ -42,6 +42,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/api/request'
+import { downloadTextFile } from '@/utils/commonHelpers'
 
 interface RiskItem {
   cardId: number
@@ -76,14 +77,7 @@ const loadReport = async () => {
 
 const downloadCheatSheet = async () => {
   const res = await request.get<any, { data: string }>('/learning/sprint/cheat-sheet', { params: { topK: 30 } })
-  const md = res.data || ''
-  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'sprint-cheat-sheet.md'
-  a.click()
-  URL.revokeObjectURL(url)
+  downloadTextFile(res.data || '', 'sprint-cheat-sheet.md')
   ElMessage.success('已导出考前速查讲义 sprint-cheat-sheet.md')
 }
 

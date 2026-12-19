@@ -147,7 +147,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, onMounted } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getSubjectList } from '@/api/content'
@@ -168,7 +168,7 @@ const wrongCards = ref<WrongCardVO[]>([])
 const wrongTotal = ref(0)
 const wrongQuery = reactive({
   subjectId: undefined as number | undefined,
-  sortBy: 'failStreak',
+  sortBy: 'failStreak' as 'failStreak' | 'recent',
   pageNum: 1,
   pageSize: 20
 })

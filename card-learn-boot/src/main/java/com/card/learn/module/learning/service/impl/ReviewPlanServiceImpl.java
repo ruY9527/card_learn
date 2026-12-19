@@ -35,7 +35,7 @@ public class ReviewPlanServiceImpl implements ReviewPlanService {
     private static final int STATUS_MIXED = 1;
 
     /** 状态：掌握 */
-    private static final int STATUS_MASTERED = 2;
+    private static final int STATUS_MASTERED = com.card.learn.common.constant.StudyStatus.MASTERED.getCode();
 
     private final BizReviewPlanMapper reviewPlanMapper;
 

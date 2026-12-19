@@ -254,6 +254,7 @@ import {
 } from '@/api/content'
 import type { Card, Subject, Tag } from '@/api/types'
 import { getChapterTree } from '@/api/deepStudy'
+import { flattenTree, getDifficultyTagType } from '@/utils/commonHelpers'
 import type { ChapterTreeVO } from '@/api/deepStudy'
 import { renderClozeMarkdown } from '@/utils/safeMarkdown'
 
@@ -278,6 +279,7 @@ const selectedTagIds = ref<number[]>([])
 
 const queryParams = reactive({
   subjectId: undefined as number | undefined,
+  chapterId: undefined as number | undefined,
   frontContent: undefined as string | undefined,
   pageNum: 1,
   pageSize: 10
@@ -291,14 +293,7 @@ const clozeSyntaxHint = ref('{{c1::答案::提示}} 或 {{答案}}')
 const emptyRevealed = new Set<number>()
 
 const chapterCascaderOptions = computed(() => chapterTrees.value)
-const flattenChapters = (nodes: ChapterTreeVO[]): ChapterTreeVO[] => {
-  const result: ChapterTreeVO[] = []
-  nodes.forEach((node) => {
-    result.push(node)
-    if (node.children) result.push(...flattenChapters(node.children))
-  })
-  return result
-}
+const flattenChapters = (nodes: ChapterTreeVO[]): ChapterTreeVO[] => flattenTree(nodes)
 
 const loadChapters = async (subjectId?: number) => {
   chapterTrees.value = []
@@ -332,11 +327,7 @@ const rules: FormRules = {
   backContent: [{ required: true, message: '请输入反面内容', trigger: 'blur' }]
 }
 
-const getDifficultyType = (level: number) => {
-  if (level <= 2) return 'success'
-  if (level === 3) return 'warning'
-  return 'danger'
-}
+const getDifficultyType = getDifficultyTagType
 
 const fetchData = async () => {
   try {

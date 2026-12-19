@@ -47,7 +47,7 @@ public class MiniLearningServiceImpl implements MiniLearningService {
 
     private static final String AUDIT_APPROVED = "1";
     private static final int STATUS_MIXED = 1;
-    private static final int STATUS_MASTERED = 2;
+    private static final int STATUS_MASTERED = StudyStatus.MASTERED.getCode();
     private static final int GUEST_REVIEW_DAYS_MIXED = 3;
     private static final int GUEST_REVIEW_DAYS_MASTERED = 7;
 

@@ -120,104 +120,27 @@ public class BookPipelineRunner {
     }
 
     /**
-     * 构造单个阶段的 ProcessBuilder 参数数组（纯数组，严禁包含 API Key）
+     * 构造单个阶段的 ProcessBuilder 参数数组（已抽离至 {@link BookPipelineCommandBuilder}）
      */
     public static List<String> buildStageCommand(PipelineRuntimeConfig.Snapshot cfg,
                                                  BizPipelineJob job,
                                                  PipelineStage stage,
                                                  boolean force) {
-        validateBookSlug(job.getBookSlug());
-        List<String> cmd = new ArrayList<String>();
-        cmd.add(cfg.getPythonBin());
-        cmd.add(cfg.getPipelineCliFile().getPath());
-        cmd.add(stage.getCliCommand());
-
-        if (stage == PipelineStage.PARSE) {
-            cmd.add(job.getSourceFilePath());
-            cmd.add("--work-dir");
-            cmd.add(cfg.getWorkDir());
-            cmd.add("--book");
-            cmd.add(job.getBookSlug());
-            cmd.add("--parser");
-            cmd.add(normalizeParserMode(job.getParserMode()));
-            if (force) {
-                cmd.add("--force");
-            }
-        } else if (stage == PipelineStage.CHUNK) {
-            cmd.add("--work-dir");
-            cmd.add(cfg.getWorkDir());
-            cmd.add("--book");
-            cmd.add(job.getBookSlug());
-            if (job.getSubjectId() != null) {
-                cmd.add("--subject-id");
-                cmd.add(String.valueOf(job.getSubjectId()));
-            }
-            if (force) {
-                cmd.add("--force");
-            }
-        } else if (stage == PipelineStage.EXTRACT) {
-            cmd.add("--work-dir");
-            cmd.add(cfg.getWorkDir());
-            cmd.add("--book");
-            cmd.add(job.getBookSlug());
-            if (force) {
-                cmd.add("--force");
-            }
-        } else if (stage == PipelineStage.VALIDATE) {
-            cmd.add("--work-dir");
-            cmd.add(cfg.getWorkDir());
-            cmd.add("--book");
-            cmd.add(job.getBookSlug());
-            if (job.getEnableJudge() != null && job.getEnableJudge() == 1) {
-                cmd.add("--enable-judge");
-            }
-        } else {
-            throw new BusinessException("不支持的流水线执行阶段: " + stage.getCode());
-        }
-        return cmd;
+        return BookPipelineCommandBuilder.build(cfg, job, stage, force);
     }
 
     /**
      * 从 pipeline_cli.py 的标准输出中提取最后一个 JSON 统计块
      */
     public static String extractMetricsJson(String stdout) {
-        if (stdout == null || stdout.trim().isEmpty()) {
-            return null;
-        }
-        int lastClose = stdout.lastIndexOf('}');
-        if (lastClose < 0) {
-            return null;
-        }
-        int depth = 0;
-        for (int i = lastClose; i >= 0; i--) {
-            char c = stdout.charAt(i);
-            if (c == '}') {
-                depth++;
-            } else if (c == '{') {
-                depth--;
-                if (depth == 0) {
-                    return stdout.substring(i, lastClose + 1).trim();
-                }
-            }
-        }
-        return null;
+        return BookPipelineCommandBuilder.extractMetricsJson(stdout);
     }
 
     /**
      * 脱敏日志中的 API Key，并截断保留尾部内容
      */
     public static String sanitizeLogTail(String rawLog, String apiKey) {
-        if (rawLog == null) {
-            return "";
-        }
-        String sanitized = rawLog;
-        if (apiKey != null && !apiKey.trim().isEmpty()) {
-            sanitized = sanitized.replace(apiKey, "***REDACTED***");
-        }
-        if (sanitized.length() > MAX_LOG_TAIL_CHARS) {
-            return sanitized.substring(sanitized.length() - MAX_LOG_TAIL_CHARS);
-        }
-        return sanitized;
+        return BookPipelineCommandBuilder.sanitizeLogTail(rawLog, apiKey);
     }
 
     /**

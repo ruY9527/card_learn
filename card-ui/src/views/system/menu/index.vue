@@ -122,29 +122,6 @@ const fetchData = async () => {
   }
 }
 
-const buildMenuTree = (menus: SysMenu[]): SysMenu[] => {
-  const result: SysMenu[] = []
-  const map = new Map<number, SysMenu>()
-
-  menus.forEach(menu => {
-    map.set(menu.menuId!, menu)
-    menu.children = []
-  })
-
-  menus.forEach(menu => {
-    if (menu.parentId === 0) {
-      result.push(menu)
-    } else {
-      const parent = map.get(menu.parentId)
-      if (parent) {
-        parent.children!.push(menu)
-      }
-    }
-  })
-
-  return result
-}
-
 const handleAdd = () => {
   dialogTitle.value = '新增菜单'
   formData.menuId = undefined

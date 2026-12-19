@@ -41,7 +41,7 @@ import java.util.Map;
 public class ReportMetricsCalculator {
 
     /** 掌握状态：已掌握 */
-    private static final int STATUS_MASTERED = 2;
+    private static final int STATUS_MASTERED = com.card.learn.common.constant.StudyStatus.MASTERED.getCode();
 
     /** 掌握状态：已遗忘 */
     private static final int STATUS_FORGOTTEN = 0;

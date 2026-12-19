@@ -1,0 +1,51 @@
+/**
+ * v1.9 - v2.3 扩展领域 API 模块（FSRS/路线图、真题模考、知识图谱、卡组广场、自习室、语音听背、考前风险）
+ * 通过工厂函数注入统一 request 拦截器，避免循环依赖。
+ */
+const createV2Apis = (request) => ({
+  // v1.9 FSRS-4.5 与自适应备考路线图
+  previewFsrsCard: (cardId) => request({ url: `/learning/fsrs/preview/${cardId}`, needAuth: true }),
+  getFsrsForecast: (params = {}) => request({ url: '/learning/fsrs/retention-forecast', data: params, needAuth: true }),
+  migrateToFsrs: (data = {}) => request({ url: '/learning/fsrs/migrate', method: 'POST', data, needAuth: true }),
+  getFsrsSettings: () => request({ url: '/learning/fsrs/settings', needAuth: true }),
+  updateFsrsSettings: (data) => request({ url: '/learning/fsrs/settings', method: 'PUT', data, needAuth: true }),
+  getActiveRoadmap: () => request({ url: '/learning/roadmap/active', needAuth: true }),
+  getTodayRoadmapTasks: () => request({ url: '/learning/roadmap/today', needAuth: true }),
+  createRoadmap: (data) => request({ url: '/learning/roadmap', method: 'POST', data, needAuth: true }),
+  replanRoadmap: (data = {}) => request({ url: '/learning/roadmap/replan', method: 'POST', data, needAuth: true }),
+
+  // v2.0 真题模考、知识图谱与 FSRS 校准
+  calibrateFsrs: () => request({ url: '/learning/fsrs/calibrate', method: 'POST', needAuth: true }),
+  listExamPapers: (subjectId) => request({ url: '/learning/exam/papers', data: subjectId ? { subjectId } : {}, needAuth: true }),
+  startExamAttempt: (paperId) => request({ url: '/learning/exam/attempts/start', method: 'POST', data: { paperId }, needAuth: true }),
+  saveExamAnswer: (attemptId, data) => request({ url: `/learning/exam/attempts/${attemptId}/save`, method: 'POST', data, needAuth: true }),
+  submitExamAttempt: (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}/submit`, method: 'POST', needAuth: true }),
+  convertExamWrongToCards: (attemptId, data = {}) => request({ url: `/learning/exam/attempts/${attemptId}/to-cards`, method: 'POST', data, needAuth: true }),
+  listExamHistory: () => request({ url: '/learning/exam/history', needAuth: true }),
+  getCardKnowledgeGraph: (cardId, params = {}) => request({ url: `/content/graph/card/${cardId}`, data: params }),
+  findSimilarCards: (cardId, topK = 5) => request({ url: `/content/graph/similar/${cardId}`, data: { topK } }),
+
+  // v2.1 卡组广场、研友自习室与共创激励
+  listPlazaDecks: (params = {}) => request({ url: '/learning/plaza/decks', data: params }),
+  toggleDeckSubscribe: (deckId) => request({ url: `/learning/plaza/decks/${deckId}/subscribe`, method: 'POST', needAuth: true }),
+  ratePlazaDeck: (deckId, rating) => request({ url: `/learning/plaza/decks/${deckId}/rate`, method: 'POST', data: { rating }, needAuth: true }),
+  syncDeckSubscription: (deckId) => request({ url: `/learning/plaza/decks/${deckId}/sync`, method: 'POST', needAuth: true }),
+  listMySubscriptions: () => request({ url: '/learning/plaza/subscriptions', needAuth: true }),
+  listStudyGroups: (params = {}) => request({ url: '/community/groups', data: params, needAuth: true }),
+  createStudyGroup: (data) => request({ url: '/community/groups', method: 'POST', data, needAuth: true }),
+  joinStudyGroup: (data) => request({ url: '/community/groups/join', method: 'POST', data, needAuth: true }),
+  checkinStudyGroup: (groupId, data = {}) => request({ url: `/community/groups/${groupId}/checkin`, method: 'POST', data, needAuth: true }),
+  getStudyGroupRanking: (groupId) => request({ url: `/community/groups/${groupId}/ranking`, needAuth: true }),
+  listMyContributions: () => request({ url: '/community/contributions/my', needAuth: true }),
+
+  // v2.2 AI 简答批改、语义图谱联动与语音听背
+  gradeExamEssays: (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}/grade-essay`, method: 'POST', needAuth: true }),
+  suggestGraphEdges: (subjectId, params = {}) => request({ url: `/content/graph/suggest-edges/${subjectId}`, data: params }),
+  getAudioPlaylist: (params = {}) => request({ url: '/learning/audio-playlist', data: params }),
+
+  // v2.3 考前高危遗忘预测与速查讲义
+  getSprintRiskReport: (params = {}) => request({ url: '/learning/sprint/risk-report', data: params, needAuth: true }),
+  getSprintCheatSheet: (params = {}) => request({ url: '/learning/sprint/cheat-sheet', data: params, needAuth: true })
+})
+
+module.exports = { createV2Apis }

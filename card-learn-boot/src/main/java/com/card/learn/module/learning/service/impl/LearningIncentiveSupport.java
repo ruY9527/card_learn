@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 public class LearningIncentiveSupport {
 
     /** 状态：掌握 */
-    private static final int STATUS_MASTERED = 2;
+    private static final int STATUS_MASTERED = com.card.learn.common.constant.StudyStatus.MASTERED.getCode();
 
     private final IIncentiveService incentiveService;
 

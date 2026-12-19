@@ -70,7 +70,7 @@ public class LearningServiceImpl implements ILearningService {
     private static final int STATUS_MIXED = 1;
 
     /** 状态：掌握 */
-    private static final int STATUS_MASTERED = 2;
+    private static final int STATUS_MASTERED = com.card.learn.common.constant.StudyStatus.MASTERED.getCode();
 
     /** 判定掌握的最小 quality */
     private static final int QUALITY_MASTER_THRESHOLD = 3;
@@ -192,18 +192,14 @@ public class LearningServiceImpl implements ILearningService {
     public ReviewResultVO submitSimpleReview(SimpleReviewDTO dto) {
         // 1. status -> SM-2 quality：0未学->0，1模糊->2（失败，重置间隔），2掌握->5
         int quality;
-        switch (dto.getStatus()) {
-            case STATUS_UNLEARNED:
-                quality = QUALITY_FORGOTTEN;
-                break;
-            case STATUS_MIXED:
-                quality = QUALITY_VAGUE;
-                break;
-            case STATUS_MASTERED:
-                quality = QUALITY_MASTERED;
-                break;
-            default:
-                quality = QUALITY_VAGUE;
+        if (dto.getStatus() == STATUS_UNLEARNED) {
+            quality = QUALITY_FORGOTTEN;
+        } else if (dto.getStatus() == STATUS_MIXED) {
+            quality = QUALITY_VAGUE;
+        } else if (dto.getStatus() == STATUS_MASTERED) {
+            quality = QUALITY_MASTERED;
+        } else {
+            quality = QUALITY_VAGUE;
         }
 
         // 2. 通过记忆调度分流器计算 SM-2 或 FSRS-4.5 并更新用户进度

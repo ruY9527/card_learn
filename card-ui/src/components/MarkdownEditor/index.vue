@@ -29,18 +29,11 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import hljs from 'highlight.js'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 
-// 配置 marked 代码高亮（统一渲染器内部使用 marked，此处同步高亮配置）
+// 统一渲染器内部已使用 marked + highlight.js，此处保留基础换行与 GFM 选项
 import { marked } from 'marked'
 marked.setOptions({
-  highlight(code: string, lang: string) {
-    if (lang && hljs.getLanguage(lang)) {
-      return hljs.highlight(code, { language: lang }).value
-    }
-    return code
-  },
   breaks: true,
   gfm: true
 })
