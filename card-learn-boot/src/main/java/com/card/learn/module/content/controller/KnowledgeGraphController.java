@@ -2,6 +2,7 @@ package com.card.learn.module.content.controller;
 
 import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.content.graph.SemanticDuplicateDetector;
 import com.card.learn.module.content.model.dto.KnowledgeEdgeSaveDTO;
 import com.card.learn.module.content.model.vo.EmbeddingRebuildResultVO;
 import com.card.learn.module.content.model.vo.KnowledgeGraphVO;
@@ -75,6 +76,15 @@ public class KnowledgeGraphController {
             @PathVariable Long cardId,
             @RequestParam(value = "topK", defaultValue = "5") Integer topK) {
         return Result.success(knowledgeGraphService.findSimilarCards(cardId, topK));
+    }
+
+    @GetMapping("/suggest-edges/{subjectId}")
+    @ApiOperation("语义推荐潜在关联边或重复卡片对")
+    public Result<List<SemanticDuplicateDetector.CardPairSuggestion>> suggestEdges(
+            @PathVariable Long subjectId,
+            @RequestParam(value = "minSimilarity", defaultValue = "0.35") Double minSimilarity,
+            @RequestParam(value = "limit", defaultValue = "20") Integer limit) {
+        return Result.success(knowledgeGraphService.suggestEdges(subjectId, minSimilarity, limit));
     }
 
     @PostMapping("/embeddings/rebuild")

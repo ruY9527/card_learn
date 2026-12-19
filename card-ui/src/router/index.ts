@@ -114,6 +114,24 @@ const routes: RouteRecordRaw[] = [
         name: 'LearnGraph',
         component: () => import('@/views/learn/graph/index.vue'),
         meta: { title: '知识关联图谱' }
+      },
+      {
+        path: 'plaza',
+        name: 'LearnPlaza',
+        component: () => import('@/views/learn/plaza/index.vue'),
+        meta: { title: '卡组广场与自习室' }
+      },
+      {
+        path: 'audio',
+        name: 'LearnAudio',
+        component: () => import('@/views/learn/audio/index.vue'),
+        meta: { title: '通勤语音听背' }
+      },
+      {
+        path: 'sprint',
+        name: 'LearnSprint',
+        component: () => import('@/views/learn/sprint/index.vue'),
+        meta: { title: '考前高危预测与速查讲义' }
       }
     ]
   },

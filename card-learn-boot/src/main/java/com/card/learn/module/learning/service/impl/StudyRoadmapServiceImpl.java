@@ -363,8 +363,6 @@ public class StudyRoadmapServiceImpl implements IStudyRoadmapService {
     }
 
     private void requireUser(Long userId) {
-        if (userId == null) {
-            throw new BusinessException("请先登录");
-        }
+        com.card.learn.common.util.Preconditions.requireUser(userId);
     }
 }

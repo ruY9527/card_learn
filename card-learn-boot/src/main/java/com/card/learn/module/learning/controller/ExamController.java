@@ -2,6 +2,7 @@ package com.card.learn.module.learning.controller;
 
 import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.learning.exam.ExamEssayGrader;
 import com.card.learn.module.learning.model.dto.ExamSaveAnswerDTO;
 import com.card.learn.module.learning.model.dto.ExamStartDTO;
 import com.card.learn.module.learning.model.dto.ExamToCardsDTO;
@@ -34,6 +35,7 @@ import java.util.Map;
 public class ExamController {
 
     private final IExamService examService;
+    private final ExamEssayGrader examEssayGrader;
     private final SecurityUtils securityUtils;
 
     @GetMapping("/papers")
@@ -71,6 +73,12 @@ public class ExamController {
             @PathVariable Long attemptId,
             @RequestBody(required = false) ExamToCardsDTO dto) {
         return Result.success(examService.convertWrongToCards(securityUtils.getCurrentUserId(), attemptId, dto));
+    }
+
+    @PostMapping("/attempts/{attemptId}/grade-essay")
+    @ApiOperation("自动批改模考简答题并重算总分")
+    public Result<Map<String, Object>> gradeEssays(@PathVariable Long attemptId) {
+        return Result.success(examEssayGrader.gradeAttemptEssays(securityUtils.getCurrentUserId(), attemptId));
     }
 
     @GetMapping("/history")

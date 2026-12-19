@@ -125,10 +125,6 @@ public final class KnowledgeGraphBuilder {
     }
 
     private static String truncateTitle(String front) {
-        if (front == null) {
-            return "";
-        }
-        String single = front.replaceAll("[\\r\\n]+", " ").trim();
-        return single.length() > 36 ? single.substring(0, 36) + "..." : single;
+        return com.card.learn.common.util.TextFormatUtil.truncateSingleLine(front, 36);
     }
 }

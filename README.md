@@ -218,6 +218,29 @@ Android 额外支持：
 
 ## 版本历史
 
+### v2.3 (2026-12-19)
+
+**新功能：考前高危遗忘预测与速查讲义导出**
+- `ExamRiskPredictor` 融合 FSRS 遗忘风险（0–50）、连续失败风险（0–30）与难度权重（0–20）计算 0–100 失分风险分与 `HIGH`/`MEDIUM`/`LOW` 分级
+- `GET /learning/sprint/risk-report` 输出考前 Top-K 高危抢救清单，`GET /learning/sprint/cheat-sheet` 一键导出可打印/可导入 Obsidian 的 Markdown 速查讲义
+- Web 新增 `/learn/sprint` 页面，小程序 `utils/request.js` 同步补齐 v2.3 API 封装
+
+### v2.2 (2026-12-19)
+
+**新功能：AI 简答批改、语义图谱联动与语音听背**
+- Phase 1 简答题智能批改：`EssayGradeParser` 与 `ExamEssayGrader`（支持 JSON 评分解析钳位与离线关键词覆盖率降级评分），`POST /learning/exam/attempts/{attemptId}/grade-essay` 自动重算模考总分与对错数
+- Phase 2 语义重复巡检与图谱候选边推荐：`SemanticDuplicateDetector` 复用词法余弦相似度，`GET /content/graph/suggest-edges/{subjectId}` 与 `GET /content/quality/semantic-duplicates` 输出潜在重复或易混卡片对
+- Phase 3 通勤语音听背（TTS）：`TtsTextSanitizer` 清洗 Markdown / Cloze / LaTeX，`GET /learning/audio-playlist` 输出结构化播单，Web 新增 `/learn/audio` 原生 Web Speech API 播放器（倍速、停顿倒计时、顺序播放）
+
+### v2.1 (2026-12-19)
+
+**新功能：社区共享生态与留存增长**
+- Phase 1 共享卡组广场与订阅增量同步：`biz_user_deck` 扩展科目/评分/订阅数/版本号，新建 `biz_deck_subscription`，`DeckPlazaScorer` 实现综合热度排序与均分重算，`/learning/plaza/*` 支持分类检索、订阅切换、1–5 星评分与版本增量同步
+- Phase 2 研友小组 / 轻量自习室：新建 `biz_study_group` / `biz_study_group_member` / `biz_study_group_checkin`，`GroupCheckinRanker` 计算本周打卡天数/累计卡数排行与今日打卡率，`/community/groups/*` 支持创建、邀请码加入、每日幂等打卡与周榜
+- Phase 3 众包纠错与图谱边共创激励：新建 `biz_contribution_reward` 幂等奖励表，`/community/contributions/*` 打通用户投稿图谱边与卡片纠错审核采纳 → 幂等发放经验值闭环
+- Phase 4 可插拔推送通道与全端接入：`PushReminderChannel` 升级支持 `PushProvider`（`WechatSubscribePushAdapter` + `WebhookPushAdapter`）；Web 新增 `/learn/plaza`，小程序 `utils/request.js` 同步补齐 v2.1 API 封装
+- 数据库迁移：`sql/V2.1_20261219_community_growth.sql`
+
 ### v2.0 (2026-12-19)
 
 **新功能：真题模考、知识图谱与 RAG 伴学增强**

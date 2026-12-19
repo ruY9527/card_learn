@@ -847,6 +847,28 @@ const listExamHistory = () => request({ url: '/learning/exam/history', needAuth:
 const getCardKnowledgeGraph = (cardId, params = {}) => request({ url: `/content/graph/card/${cardId}`, data: params })
 const findSimilarCards = (cardId, topK = 5) => request({ url: `/content/graph/similar/${cardId}`, data: { topK } })
 
+// ==================== v2.1 卡组广场、研友自习室与共创激励 ====================
+const listPlazaDecks = (params = {}) => request({ url: '/learning/plaza/decks', data: params })
+const toggleDeckSubscribe = (deckId) => request({ url: `/learning/plaza/decks/${deckId}/subscribe`, method: 'POST', needAuth: true })
+const ratePlazaDeck = (deckId, rating) => request({ url: `/learning/plaza/decks/${deckId}/rate`, method: 'POST', data: { rating }, needAuth: true })
+const syncDeckSubscription = (deckId) => request({ url: `/learning/plaza/decks/${deckId}/sync`, method: 'POST', needAuth: true })
+const listMySubscriptions = () => request({ url: '/learning/plaza/subscriptions', needAuth: true })
+const listStudyGroups = (params = {}) => request({ url: '/community/groups', data: params, needAuth: true })
+const createStudyGroup = (data) => request({ url: '/community/groups', method: 'POST', data, needAuth: true })
+const joinStudyGroup = (data) => request({ url: '/community/groups/join', method: 'POST', data, needAuth: true })
+const checkinStudyGroup = (groupId, data = {}) => request({ url: `/community/groups/${groupId}/checkin`, method: 'POST', data, needAuth: true })
+const getStudyGroupRanking = (groupId) => request({ url: `/community/groups/${groupId}/ranking`, needAuth: true })
+const listMyContributions = () => request({ url: '/community/contributions/my', needAuth: true })
+
+// ==================== v2.2 AI 简答批改、语义图谱联动与语音听背 ====================
+const gradeExamEssays = (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}/grade-essay`, method: 'POST', needAuth: true })
+const suggestGraphEdges = (subjectId, params = {}) => request({ url: `/content/graph/suggest-edges/${subjectId}`, data: params })
+const getAudioPlaylist = (params = {}) => request({ url: '/learning/audio-playlist', data: params })
+
+// ==================== v2.3 考前高危遗忘预测与速查讲义 ====================
+const getSprintRiskReport = (params = {}) => request({ url: '/learning/sprint/risk-report', data: params, needAuth: true })
+const getSprintCheatSheet = (params = {}) => request({ url: '/learning/sprint/cheat-sheet', data: params, needAuth: true })
+
 // 导出API方法
 module.exports = {
   request,
@@ -953,5 +975,21 @@ module.exports = {
   convertExamWrongToCards,
   listExamHistory,
   getCardKnowledgeGraph,
-  findSimilarCards
+  findSimilarCards,
+  listPlazaDecks,
+  toggleDeckSubscribe,
+  ratePlazaDeck,
+  syncDeckSubscription,
+  listMySubscriptions,
+  listStudyGroups,
+  createStudyGroup,
+  joinStudyGroup,
+  checkinStudyGroup,
+  getStudyGroupRanking,
+  listMyContributions,
+  gradeExamEssays,
+  suggestGraphEdges,
+  getAudioPlaylist,
+  getSprintRiskReport,
+  getSprintCheatSheet
 }

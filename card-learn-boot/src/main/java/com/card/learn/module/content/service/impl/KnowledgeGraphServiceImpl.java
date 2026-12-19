@@ -8,6 +8,7 @@ import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.ai.support.ContentHashUtil;
 import com.card.learn.module.content.graph.KnowledgeGraphBuilder;
 import com.card.learn.module.content.graph.LexicalFallbackEmbedder;
+import com.card.learn.module.content.graph.SemanticDuplicateDetector;
 import com.card.learn.module.content.graph.VectorSimilarityUtil;
 import com.card.learn.module.content.mapper.BizCardEmbeddingMapper;
 import com.card.learn.module.content.mapper.BizCardMapper;
@@ -235,6 +236,18 @@ public class KnowledgeGraphServiceImpl implements IKnowledgeGraphService {
         res.setSkippedUnchanged(skipped);
         res.setModelName(LexicalFallbackEmbedder.MODEL_NAME);
         return res;
+    }
+
+    @Override
+    public List<SemanticDuplicateDetector.CardPairSuggestion> suggestEdges(
+            Long subjectId, Double minSimilarity, Integer limit) {
+        double threshold = minSimilarity == null ? 0.35 : Math.max(0.10, Math.min(0.99, minSimilarity));
+        int max = limit == null ? 20 : Math.max(1, Math.min(100, limit));
+        List<BizCard> cards = cardMapper.selectList(
+                new LambdaQueryWrapper<BizCard>()
+                        .eq(BizCard::getSubjectId, subjectId)
+                        .eq(BizCard::getAuditStatus, CardAuditStatus.APPROVED.getCode()));
+        return SemanticDuplicateDetector.detectPairs(cards, threshold, max);
     }
 
     private Map<String, Double> extractTermsForCard(BizCard card) {

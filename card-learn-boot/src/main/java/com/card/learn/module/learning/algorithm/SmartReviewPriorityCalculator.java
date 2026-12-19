@@ -290,6 +290,6 @@ public final class SmartReviewPriorityCalculator {
     }
 
     private static double round2(double value) {
-        return Math.round(value * 100.0) / 100.0;
+        return com.card.learn.common.util.TextFormatUtil.round2(value);
     }
 }

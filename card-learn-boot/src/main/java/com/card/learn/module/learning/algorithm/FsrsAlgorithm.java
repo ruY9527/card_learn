@@ -165,10 +165,10 @@ public final class FsrsAlgorithm {
     }
 
     private static double round2(double v) {
-        return Math.round(v * 100.0) / 100.0;
+        return com.card.learn.common.util.TextFormatUtil.round2(v);
     }
 
     private static double round4(double v) {
-        return Math.round(v * 10000.0) / 10000.0;
+        return com.card.learn.common.util.TextFormatUtil.round4(v);
     }
 }

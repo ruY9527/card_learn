@@ -50,4 +50,26 @@ public final class Sm2ToFsrsMigrator {
         }
         return true;
     }
+
+    /**
+     * 创建不修改原实体的 BizUserProgress 只读快照，并自动补全缺失的 FSRS 估算字段
+     */
+    public static BizUserProgress snapshotWithFsrs(BizUserProgress source) {
+        if (source == null) {
+            return null;
+        }
+        BizUserProgress copy = new BizUserProgress();
+        copy.setEaseFactor(source.getEaseFactor());
+        copy.setRepetitions(source.getRepetitions());
+        copy.setIntervalDays(source.getIntervalDays());
+        copy.setStatus(source.getStatus());
+        copy.setLastQuality(source.getLastQuality());
+        copy.setFsrsStability(source.getFsrsStability());
+        copy.setFsrsDifficulty(source.getFsrsDifficulty());
+        copy.setFsrsState(source.getFsrsState());
+        copy.setLastReviewTime(source.getLastReviewTime());
+        copy.setUpdateTime(source.getUpdateTime());
+        populateIfMissing(copy);
+        return copy;
+    }
 }

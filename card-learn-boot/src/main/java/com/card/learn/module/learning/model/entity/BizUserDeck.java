@@ -35,6 +35,21 @@ public class BizUserDeck implements Serializable {
 
     private Integer cloneCount;
 
+    /** 主关联科目ID（v2.1 广场筛选） */
+    private Long subjectId;
+
+    /** 平均评分 0-5（v2.1） */
+    private java.math.BigDecimal ratingAvg;
+
+    /** 评分人数（v2.1） */
+    private Integer ratingCount;
+
+    /** 订阅人数（v2.1） */
+    private Integer subscriberCount;
+
+    /** 卡组内容版本号（v2.1 增量同步） */
+    private Integer contentVersion;
+
     @TableLogic
     private String delFlag;
 

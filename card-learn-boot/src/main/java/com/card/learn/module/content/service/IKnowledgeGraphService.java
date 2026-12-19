@@ -1,5 +1,6 @@
 package com.card.learn.module.content.service;
 
+import com.card.learn.module.content.graph.SemanticDuplicateDetector;
 import com.card.learn.module.content.model.dto.KnowledgeEdgeSaveDTO;
 import com.card.learn.module.content.model.vo.EmbeddingRebuildResultVO;
 import com.card.learn.module.content.model.vo.KnowledgeGraphVO;
@@ -23,4 +24,6 @@ public interface IKnowledgeGraphService {
     List<SimilarCardVO> findSimilarCards(Long cardId, Integer topK);
 
     EmbeddingRebuildResultVO rebuildEmbeddings(Long subjectId);
+
+    List<SemanticDuplicateDetector.CardPairSuggestion> suggestEdges(Long subjectId, Double minSimilarity, Integer limit);
 }

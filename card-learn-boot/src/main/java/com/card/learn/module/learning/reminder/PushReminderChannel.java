@@ -1,6 +1,7 @@
 package com.card.learn.module.learning.reminder;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.card.learn.common.constant.PushProviderType;
 import com.card.learn.module.learning.mapper.BizUserDeviceMapper;
 import com.card.learn.module.learning.model.entity.BizUserDevice;
 import com.card.learn.module.learning.model.entity.BizUserLearningProfile;
@@ -12,8 +13,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * 推送通道（扩展实现）：查询 push_enabled='1' 的设备，预留 APNs/FCM/厂商推送 Hook；
- * 未配置推送密钥时安全跳过并记 Debug 日志。
+ * 推送通道（v2.1 升级为可插拔 PushProvider 适配器架构）。
+ * 支持 NONE（安全跳过）、WECHAT_MINI（微信订阅消息）、WEBHOOK（通用推送网关）。
  */
 @Slf4j
 @Component
@@ -21,16 +22,15 @@ import java.util.List;
 public class PushReminderChannel implements ReminderChannel {
 
     public static final String CHANNEL = "PUSH";
-
-    /** 推送密钥配置键（sys_config） */
+    public static final String KEY_PUSH_PROVIDER = "push.provider";
     public static final String KEY_PUSH_API_KEY = "push.api_key";
 
     private static final int SWITCH_ON = 1;
     private static final String PUSH_ENABLED = "1";
 
     private final BizUserDeviceMapper deviceMapper;
-
     private final ISysConfigService sysConfigService;
+    private final List<PushProvider> pushProviders;
 
     @Override
     public String getChannel() {
@@ -57,16 +57,21 @@ public class PushReminderChannel implements ReminderChannel {
             return false;
         }
 
-        String apiKey = sysConfigService.getConfigValue(KEY_PUSH_API_KEY);
-        if (apiKey == null || apiKey.trim().isEmpty()) {
-            context.markFailure("推送密钥未配置，已跳过");
-            log.debug("推送通道跳过：未配置推送密钥 userId={} 设备数={}", context.getUserId(), devices.size());
+        PushProviderType providerType = PushProviderType.fromCode(sysConfigService.getConfigValue(KEY_PUSH_PROVIDER));
+        if (providerType == PushProviderType.NONE) {
+            context.markFailure("推送通道未启用，已跳过");
+            log.debug("推送通道跳过：provider=NONE userId={} 设备数={}", context.getUserId(), devices.size());
             return false;
         }
 
-        // 预留 APNs / FCM / 厂商推送 SDK Hook：当前版本未接入具体推送通道，安全跳过
-        context.markFailure("推送通道尚未接入");
-        log.debug("推送通道跳过：APNs/FCM 推送 Hook 未接入 userId={} 设备数={}", context.getUserId(), devices.size());
+        if (pushProviders != null) {
+            for (PushProvider provider : pushProviders) {
+                if (provider.getType() == providerType) {
+                    return provider.send(context, devices);
+                }
+            }
+        }
+        context.markFailure("未找到匹配的推送适配器: " + providerType.getCode());
         return false;
     }
 }

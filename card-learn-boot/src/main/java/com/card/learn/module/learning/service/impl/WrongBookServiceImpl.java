@@ -63,8 +63,6 @@ public class WrongBookServiceImpl implements IWrongBookService {
     }
 
     private void requireUser(Long userId) {
-        if (userId == null) {
-            throw new BusinessException(AppMessages.PLEASE_LOGIN_FIRST);
-        }
+        com.card.learn.common.util.Preconditions.requireUser(userId);
     }
 }

@@ -59,19 +59,7 @@ public class FsrsServiceImpl implements IFsrsService {
         double currentR = 1.0;
 
         if (progress != null) {
-            BizUserProgress copy = new BizUserProgress();
-            copy.setEaseFactor(progress.getEaseFactor());
-            copy.setRepetitions(progress.getRepetitions());
-            copy.setIntervalDays(progress.getIntervalDays());
-            copy.setStatus(progress.getStatus());
-            copy.setLastQuality(progress.getLastQuality());
-            copy.setFsrsStability(progress.getFsrsStability());
-            copy.setFsrsDifficulty(progress.getFsrsDifficulty());
-            copy.setFsrsState(progress.getFsrsState());
-            copy.setLastReviewTime(progress.getLastReviewTime());
-            copy.setUpdateTime(progress.getUpdateTime());
-            Sm2ToFsrsMigrator.populateIfMissing(copy);
-
+            BizUserProgress copy = Sm2ToFsrsMigrator.snapshotWithFsrs(progress);
             stability = copy.getFsrsStability();
             difficulty = copy.getFsrsDifficulty();
             state = copy.getFsrsState();
@@ -119,18 +107,7 @@ public class FsrsServiceImpl implements IFsrsService {
         double[] retentionSums = new double[horizon];
 
         for (BizUserProgress p : allProgress) {
-            BizUserProgress temp = new BizUserProgress();
-            temp.setEaseFactor(p.getEaseFactor());
-            temp.setRepetitions(p.getRepetitions());
-            temp.setIntervalDays(p.getIntervalDays());
-            temp.setStatus(p.getStatus());
-            temp.setLastQuality(p.getLastQuality());
-            temp.setFsrsStability(p.getFsrsStability());
-            temp.setFsrsDifficulty(p.getFsrsDifficulty());
-            temp.setFsrsState(p.getFsrsState());
-            temp.setLastReviewTime(p.getLastReviewTime());
-            temp.setUpdateTime(p.getUpdateTime());
-            Sm2ToFsrsMigrator.populateIfMissing(temp);
+            BizUserProgress temp = Sm2ToFsrsMigrator.snapshotWithFsrs(p);
 
             double stability = temp.getFsrsStability() == null ? 1.0 : temp.getFsrsStability();
             double baseElapsed = MemorySchedulerDispatcher.computeElapsedDays(temp, now);
@@ -295,8 +272,6 @@ public class FsrsServiceImpl implements IFsrsService {
     }
 
     private void requireUser(Long userId) {
-        if (userId == null) {
-            throw new BusinessException("请先登录");
-        }
+        com.card.learn.common.util.Preconditions.requireUser(userId);
     }
 }
