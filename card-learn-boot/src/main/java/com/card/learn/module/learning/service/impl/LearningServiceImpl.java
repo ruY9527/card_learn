@@ -19,6 +19,7 @@ import com.card.learn.module.learning.service.IBizStudyHistoryService;
 import com.card.learn.module.learning.service.ILearningService;
 import com.card.learn.module.learning.service.IWeakPointService;
 import com.card.learn.module.learning.service.ReviewPlanService;
+import com.card.learn.module.learning.algorithm.MemorySchedulerDispatcher;
 import com.card.learn.module.learning.algorithm.SM2Algorithm;
 import com.card.learn.module.learning.algorithm.SmartReviewProgressUtil;
 import com.card.learn.module.learning.model.vo.AdminReviewPlanVO;
@@ -98,6 +99,8 @@ public class LearningServiceImpl implements ILearningService {
     private final DeviceService deviceService;
 
     private final StreakService streakService;
+
+    private final MemorySchedulerDispatcher memorySchedulerDispatcher;
 
     @Override
     public SM2ProgressVO getSM2Progress(Long userId, Long cardId) {
@@ -203,51 +206,10 @@ public class LearningServiceImpl implements ILearningService {
                 quality = QUALITY_VAGUE;
         }
 
-        // 2. 加载当前 SM-2 状态
-        BizUserProgress progress = progressMapper.selectByUserIdAndCardId(dto.getUserId(), dto.getCardId());
-
-        double currentEf = AppConstants.SM2_DEFAULT_EASE_FACTOR;
-        int currentReps = AppConstants.SM2_DEFAULT_REPETITIONS;
-        int currentInterval = AppConstants.SM2_DEFAULT_INTERVAL;
-
-        if (progress != null) {
-            if (progress.getEaseFactor() != null) {
-                currentEf = progress.getEaseFactor();
-            }
-            if (progress.getRepetitions() != null) {
-                currentReps = progress.getRepetitions();
-            }
-            if (progress.getIntervalDays() != null) {
-                currentInterval = progress.getIntervalDays();
-            }
-        }
-
-        // 3. 计算 SM-2
-        SM2Algorithm.SM2Result sm2Result = SM2Algorithm.calculate(quality, currentEf, currentReps, currentInterval);
-
-        // 4. 更新用户进度
+        // 2. 通过记忆调度分流器计算 SM-2 或 FSRS-4.5 并更新用户进度
+        SM2Algorithm.SM2Result sm2Result = memorySchedulerDispatcher.scheduleAndSave(
+                dto.getUserId(), dto.getCardId(), dto.getStatus(), quality);
         LocalDateTime nextReviewTime = LocalDateTime.now().plusDays(sm2Result.getInterval());
-
-        if (progress == null) {
-            progress = new BizUserProgress();
-            progress.setUserId(dto.getUserId());
-            progress.setCardId(dto.getCardId());
-            progress.setStatus(dto.getStatus());
-            progress.setNextReviewTime(nextReviewTime);
-            progress.setEaseFactor(sm2Result.getEaseFactor());
-            progress.setRepetitions(sm2Result.getRepetitions());
-            progress.setIntervalDays(sm2Result.getInterval());
-            SmartReviewProgressUtil.apply(progress, quality, sm2Result.getInterval(), LocalDate.now());
-            progressMapper.insert(progress);
-        } else {
-            progress.setStatus(dto.getStatus());
-            progress.setNextReviewTime(nextReviewTime);
-            progress.setEaseFactor(sm2Result.getEaseFactor());
-            progress.setRepetitions(sm2Result.getRepetitions());
-            progress.setIntervalDays(sm2Result.getInterval());
-            SmartReviewProgressUtil.apply(progress, quality, sm2Result.getInterval(), LocalDate.now());
-            progressMapper.updateById(progress);
-        }
 
         // 5. 完成历史待复习计划并创建新计划
         reviewPlanService.completePending(dto.getUserId(), dto.getCardId(), quality);

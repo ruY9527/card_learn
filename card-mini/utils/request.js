@@ -825,6 +825,28 @@ const pullOfflinePack = (params = {}) => request({ url: '/learning/sync/pack', d
 const pushOfflineEvents = (data) => request({ url: '/learning/sync/push', method: 'POST', data, needAuth: true })
 const getOfflineSyncStatus = () => request({ url: '/learning/sync/status', needAuth: true })
 
+// ==================== v1.9 FSRS-4.5 与自适应备考路线图 ====================
+const previewFsrsCard = (cardId) => request({ url: `/learning/fsrs/preview/${cardId}`, needAuth: true })
+const getFsrsForecast = (params = {}) => request({ url: '/learning/fsrs/retention-forecast', data: params, needAuth: true })
+const migrateToFsrs = (data = {}) => request({ url: '/learning/fsrs/migrate', method: 'POST', data, needAuth: true })
+const getFsrsSettings = () => request({ url: '/learning/fsrs/settings', needAuth: true })
+const updateFsrsSettings = (data) => request({ url: '/learning/fsrs/settings', method: 'PUT', data, needAuth: true })
+const getActiveRoadmap = () => request({ url: '/learning/roadmap/active', needAuth: true })
+const getTodayRoadmapTasks = () => request({ url: '/learning/roadmap/today', needAuth: true })
+const createRoadmap = (data) => request({ url: '/learning/roadmap', method: 'POST', data, needAuth: true })
+const replanRoadmap = (data = {}) => request({ url: '/learning/roadmap/replan', method: 'POST', data, needAuth: true })
+
+// ==================== v2.0 真题模考、知识图谱与 FSRS 校准 ====================
+const calibrateFsrs = () => request({ url: '/learning/fsrs/calibrate', method: 'POST', needAuth: true })
+const listExamPapers = (subjectId) => request({ url: '/learning/exam/papers', data: subjectId ? { subjectId } : {}, needAuth: true })
+const startExamAttempt = (paperId) => request({ url: '/learning/exam/attempts/start', method: 'POST', data: { paperId }, needAuth: true })
+const saveExamAnswer = (attemptId, data) => request({ url: `/learning/exam/attempts/${attemptId}/save`, method: 'POST', data, needAuth: true })
+const submitExamAttempt = (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}/submit`, method: 'POST', needAuth: true })
+const convertExamWrongToCards = (attemptId, data = {}) => request({ url: `/learning/exam/attempts/${attemptId}/to-cards`, method: 'POST', data, needAuth: true })
+const listExamHistory = () => request({ url: '/learning/exam/history', needAuth: true })
+const getCardKnowledgeGraph = (cardId, params = {}) => request({ url: `/content/graph/card/${cardId}`, data: params })
+const findSimilarCards = (cardId, topK = 5) => request({ url: `/content/graph/similar/${cardId}`, data: { topK } })
+
 // 导出API方法
 module.exports = {
   request,
@@ -913,5 +935,23 @@ module.exports = {
   resetPassword,
   pullOfflinePack,
   pushOfflineEvents,
-  getOfflineSyncStatus
+  getOfflineSyncStatus,
+  previewFsrsCard,
+  getFsrsForecast,
+  migrateToFsrs,
+  getFsrsSettings,
+  updateFsrsSettings,
+  getActiveRoadmap,
+  getTodayRoadmapTasks,
+  createRoadmap,
+  replanRoadmap,
+  calibrateFsrs,
+  listExamPapers,
+  startExamAttempt,
+  saveExamAnswer,
+  submitExamAttempt,
+  convertExamWrongToCards,
+  listExamHistory,
+  getCardKnowledgeGraph,
+  findSimilarCards
 }

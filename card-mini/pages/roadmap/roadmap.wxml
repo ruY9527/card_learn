@@ -1,0 +1,56 @@
+<view class="rm-page">
+  <view wx:if="{{todayTasks && todayTasks.hasActiveRoadmap}}" class="ds-card rm-hero">
+    <view class="rm-title">{{todayTasks.roadmapTitle}}</view>
+    <view class="rm-sub">距考试 {{todayTasks.daysToExam || 0}} 天 · 第 {{todayTasks.currentWeekIndex || 1}} 周</view>
+    <view class="rm-stats">
+      <view class="rm-stat">
+        <text class="rm-num">{{todayTasks.newCards.length}}</text>
+        <text class="rm-label">今日待新学</text>
+      </view>
+      <view class="rm-stat">
+        <text class="rm-num">{{todayTasks.todayDueReviewCount || 0}}</text>
+        <text class="rm-label">今日待复习</text>
+      </view>
+      <view class="rm-stat">
+        <text class="rm-num">{{roadmap ? roadmap.completionRatePercent : 0}}%</text>
+        <text class="rm-label">总完成率</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{roadmap && (roadmap.overloaded || roadmap.paceStatus === 'BEHIND')}}" class="ds-card rm-warn">
+    <view class="rm-warn-text">当前进度落后 {{roadmap.behindCards || 0}} 张，建议每日新学 {{roadmap.suggestedDailyNewCards || 20}} 张</view>
+    <view class="rm-replan-btn" bindtap="handleReplan">一键动态重排</view>
+  </view>
+
+  <view wx:if="{{todayTasks && todayTasks.newCards && todayTasks.newCards.length > 0}}">
+    <view class="rm-sec">今日新学任务</view>
+    <view
+      wx:for="{{todayTasks.newCards}}"
+      wx:key="cardId"
+      class="ds-card rm-item"
+      data-item="{{item}}"
+      bindtap="handleStudyCard"
+    >
+      <view class="rm-item-meta">{{item.subjectName || '科目'}} · {{item.chapterName || '未归类'}}</view>
+      <view class="rm-item-front">{{item.frontContent}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{roadmap && roadmap.milestones && roadmap.milestones.length > 0}}">
+    <view class="rm-sec">周章节里程碑</view>
+    <view wx:for="{{roadmap.milestones}}" wx:key="milestoneId" class="ds-card rm-mile">
+      <view class="rm-mile-head">
+        <text class="rm-week">第 {{item.weekIndex}} 周</text>
+        <text class="rm-dates">{{item.startDate}} ~ {{item.endDate}}</text>
+        <text class="rm-status rm-status-{{item.status}}">{{item.status}}</text>
+      </view>
+      <view class="rm-mile-name">{{item.subjectName || ''}} · {{item.chapterName || '未归类'}}</view>
+      <view class="rm-mile-prog">已完成 {{item.completedCards}} / {{item.targetCards}} 张</view>
+    </view>
+  </view>
+
+  <view wx:if="{{!loading && !roadmap}}" class="ds-card rm-empty">
+    <text>暂未创建备考路线图，请在 Web 端或学习中心设定目标考试日期后生成</text>
+  </view>
+</view>

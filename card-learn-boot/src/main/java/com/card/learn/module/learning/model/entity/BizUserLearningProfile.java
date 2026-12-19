@@ -57,6 +57,19 @@ public class BizUserLearningProfile implements Serializable {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime lastProfiledTime;
 
+    /** 记忆调度算法: SM2 / FSRS (v1.9) */
+    private String schedulerAlgorithm;
+
+    /** FSRS 目标记忆保留率 0.80-0.95 (v1.9) */
+    private Double desiredRetention;
+
+    /** 个性化 FSRS 权重 JSON，NULL 表示使用默认 17 维权重 (v2.0) */
+    private String fsrsCustomWeightsJson;
+
+    /** 上次 FSRS 参数校准时间 (v2.0) */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime fsrsCalibratedAt;
+
     @TableField(fill = FieldFill.INSERT)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;

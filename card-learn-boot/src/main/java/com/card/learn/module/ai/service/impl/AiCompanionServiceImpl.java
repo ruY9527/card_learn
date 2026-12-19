@@ -24,6 +24,7 @@ import com.card.learn.module.ai.support.AiCompanionCacheSupport;
 import com.card.learn.module.ai.support.AiFeynmanResultParser;
 import com.card.learn.module.ai.support.AiPromptTemplates;
 import com.card.learn.module.ai.support.ContentHashUtil;
+import com.card.learn.module.ai.support.RagContextRetriever;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.service.IBizCardService;
 import lombok.RequiredArgsConstructor;
@@ -60,6 +61,7 @@ public class AiCompanionServiceImpl implements AiCompanionService {
     private final OpenAiCompatibleClient llmClient;
     private final AiFeynmanResultParser feynmanResultParser;
     private final AiCompanionCacheSupport cacheSupport;
+    private final RagContextRetriever ragContextRetriever;
     private final SecurityUtils securityUtils;
 
     @Override
@@ -84,17 +86,24 @@ public class AiCompanionServiceImpl implements AiCompanionService {
         consumeQuota(userId);
         long start = System.currentTimeMillis();
         LlmChatResponse response = null;
+        RagContextRetriever.RagBundle rag = ragContextRetriever.retrieve(userId, card.getCardId());
+        String userPrompt = AiPromptTemplates.explainUserPrompt(card.getFrontContent(), card.getBackContent());
+        if (rag.getContextText() != null && !rag.getContextText().isEmpty()) {
+            userPrompt = userPrompt + "\n\n【相关知识上下文（供溯源与关联讲解参考）】\n" + rag.getContextText();
+        }
         try {
             response = llmClient.chat(config, LlmChatRequest.of(config.getModel(),
                     AiPromptTemplates.EXPLAIN_SYSTEM_PROMPT,
-                    AiPromptTemplates.explainUserPrompt(card.getFrontContent(), card.getBackContent()),
+                    userPrompt,
                     config.getMaxTokens()));
             String markdown = requireContent(response);
             String modelName = resolveModelName(response, config);
             cacheSupport.upsertCache(card.getCardId(), ACTION_EXPLAIN, contentHash, markdown, null, modelName);
             cacheSupport.recordUsage(userId, SCENE_EXPLAIN, card.getCardId(), modelName, response,
                     System.currentTimeMillis() - start, false, true, null);
-            return buildCompanionVO(card.getCardId(), ACTION_EXPLAIN, markdown, modelName, false, contentHash, null);
+            AiCompanionVO vo = buildCompanionVO(card.getCardId(), ACTION_EXPLAIN, markdown, modelName, false, contentHash, null);
+            vo.setRagSources(rag.getSources());
+            return vo;
         } catch (RuntimeException e) {
             handleFailure(userId, SCENE_EXPLAIN, card.getCardId(), config.getModel(), response, start, e);
             throw e;

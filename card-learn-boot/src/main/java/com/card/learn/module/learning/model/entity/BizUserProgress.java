@@ -55,6 +55,19 @@ public class BizUserProgress implements Serializable {
     /** 上次复习间隔天数（v1.5） */
     private Integer lastReviewInterval;
 
+    /** FSRS 记忆稳定性 S（天，v1.9） */
+    private Double fsrsStability;
+
+    /** FSRS 卡片难度 D（1.0-10.0，v1.9） */
+    private Double fsrsDifficulty;
+
+    /** FSRS 状态（NEW/LEARNING/REVIEW/RELEARNING，v1.9） */
+    private String fsrsState;
+
+    /** 上次复习时间（v1.9） */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime lastReviewTime;
+
     @TableField(fill = FieldFill.INSERT_UPDATE)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updateTime;

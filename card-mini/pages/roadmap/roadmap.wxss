@@ -1,0 +1,127 @@
+.rm-page {
+  min-height: 100vh;
+  padding: 24rpx 28rpx calc(48rpx + env(safe-area-inset-bottom));
+  background: var(--color-bg, #F4F6FA);
+  box-sizing: border-box;
+}
+.rm-hero {
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+  background: #4F63F0;
+  color: #FFFFFF;
+}
+.rm-title {
+  font-size: 34rpx;
+  font-weight: 700;
+}
+.rm-sub {
+  font-size: 24rpx;
+  opacity: 0.9;
+  margin: 8rpx 0 20rpx;
+}
+.rm-stats {
+  display: flex;
+  justify-content: space-around;
+}
+.rm-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.rm-num {
+  font-size: 38rpx;
+  font-weight: 700;
+}
+.rm-label {
+  font-size: 22rpx;
+  opacity: 0.85;
+  margin-top: 4rpx;
+}
+.rm-warn {
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+.rm-warn-text {
+  font-size: 24rpx;
+  color: #D97706;
+  flex: 1;
+}
+.rm-replan-btn {
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  background: #4F63F0;
+  color: #FFFFFF;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.rm-sec {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #181C2A;
+  margin: 20rpx 0 14rpx;
+}
+.rm-item, .rm-mile {
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+}
+.rm-item-meta {
+  font-size: 22rpx;
+  color: #6B7280;
+  margin-bottom: 8rpx;
+}
+.rm-item-front {
+  font-size: 28rpx;
+  color: #181C2A;
+  line-height: 1.6;
+}
+.rm-mile-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 8rpx;
+}
+.rm-week {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #4F63F0;
+}
+.rm-dates {
+  font-size: 22rpx;
+  color: #6B7280;
+}
+.rm-status {
+  margin-left: auto;
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background: #EEF0FF;
+  color: #4F63F0;
+}
+.rm-status-BEHIND {
+  background: #FEE2E2;
+  color: #DC2626;
+}
+.rm-status-COMPLETED {
+  background: #DCFCE7;
+  color: #16A34A;
+}
+.rm-mile-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #181C2A;
+}
+.rm-mile-prog {
+  font-size: 24rpx;
+  color: #6B7280;
+  margin-top: 6rpx;
+}
+.rm-empty {
+  padding: 48rpx 28rpx;
+  text-align: center;
+  color: #6B7280;
+  font-size: 26rpx;
+}

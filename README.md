@@ -218,6 +218,24 @@ Android 额外支持：
 
 ## 版本历史
 
+### v2.0 (2026-12-19)
+
+**新功能：真题模考、知识图谱与 RAG 伴学增强**
+- Phase 1 FSRS 个性化校准：`FsrsCalibrator` 基于历史复习记录进行一维网格搜索校准稳定性缩放系数，`POST /learning/fsrs/calibrate` 支持样本阈值保护与 `biz_user_learning_profile` 持久化
+- Phase 2 真题试卷与限时模考：`ExamPaperScorer` 支持单选/多选规范化判分与简答待评，`/content/exam/*` 提供管理端试卷/题目维护，`/learning/exam/*` 提供开考剥离答案防作弊、答题暂存、交卷诊断报告及错题一键转闪卡草稿/回流复习调度
+- Phase 3 知识图谱与语义向量检索：纯 Java `VectorSimilarityUtil`、`LexicalFallbackEmbedder`（零依赖中文 bigram + 英文词频降级）与环路安全的 `KnowledgeGraphBuilder`，`/content/graph/*` 提供单卡/科目图谱、关系边管理、相似卡检索与增量向量重建
+- Phase 4 AI 伴学 RAG 增强与全端接入：`RagContextRetriever` 自动召回用户笔记、图谱邻接点与语义相似卡并输出 `ragSources` 引用溯源；Web 新增 `/learn/exam` 与 `/learn/graph`，小程序 `utils/request.js` 同步补齐 v2.0 API 契约
+- 数据库迁移：`sql/V2.0_20261219_exam_graph_rag.sql` 幂等扩展 `biz_user_learning_profile`、`sys_config` 并新建 6 张表（`biz_exam_paper`/`biz_exam_question`/`biz_exam_attempt`/`biz_exam_answer`/`biz_knowledge_edge`/`biz_card_embedding`）
+
+### v1.9 (2026-12-17)
+
+**新功能：FSRS-4.5 下一代记忆算法与自适应备考路线图**
+- Phase 1 FSRS-4.5 记忆算法引擎：实现 17 维默认权重的 FSRS-4.5（Difficulty / Stability / Retrievability 三要素 + 均值回归防 Ease Hell），通过 `MemorySchedulerDispatcher` 与既有 SM-2 并行共存，提供 `Sm2ToFsrsMigrator` 历史进度无损平滑迁移
+- Phase 2 单卡预览与负荷模拟：`/learning/fsrs/preview/{cardId}`、`/retention-forecast`、`/migrate`、`/settings` 支持四档预计下次间隔实时预览、可调目标记忆保留率（80%–95%）与未来 7–30 天负荷模拟
+- Phase 3 自适应备考路线图：`AdaptiveRoadmapPlanner` 按目标考试日期、考前冲刺留白与章节目录树自动拆解周里程碑，`/learning/roadmap/*` 提供活跃路线图、进度偏差预警（`ON_TRACK`/`BEHIND`）、一键动态重排及「今日新学 + 今日复习」统一执行清单
+- Phase 4 全端接入：Web 新增 `/learn/roadmap` 页面与 API 封装；微信小程序新增 `pages/roadmap`；Android / 鸿蒙 NEXT / iOS 同步内置 17 维一致的 `FsrsAlgorithm` 数学引擎
+- 数据库迁移：`sql/V1.9_20261217_fsrs_and_roadmap.sql` 幂等扩展 `biz_user_progress` 4 字段、`biz_user_learning_profile` 2 字段，并新建 `biz_study_roadmap` 与 `biz_roadmap_milestone`
+
 ### v1.8 (2026-12-16)
 
 **新功能：全端齐平与极致学习体验**

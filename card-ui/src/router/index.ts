@@ -96,6 +96,24 @@ const routes: RouteRecordRaw[] = [
         name: 'LearnStats',
         component: () => import('@/views/learn/stats/index.vue'),
         meta: { title: '学习报告与激励' }
+      },
+      {
+        path: 'roadmap',
+        name: 'LearnRoadmap',
+        component: () => import('@/views/learn/roadmap/index.vue'),
+        meta: { title: '自适应备考路线图' }
+      },
+      {
+        path: 'exam',
+        name: 'LearnExam',
+        component: () => import('@/views/learn/exam/index.vue'),
+        meta: { title: '真题模考中心' }
+      },
+      {
+        path: 'graph',
+        name: 'LearnGraph',
+        component: () => import('@/views/learn/graph/index.vue'),
+        meta: { title: '知识关联图谱' }
       }
     ]
   },

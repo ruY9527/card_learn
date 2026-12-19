@@ -22,7 +22,8 @@
     "pages/review-plan/review-plan",
     "pages/incentive/incentive",
     "pages/report/report",
-    "pages/email-auth/email-auth"
+    "pages/email-auth/email-auth",
+    "pages/roadmap/roadmap"
   ],
   "window": {
     "navigationBarTextStyle": "black",

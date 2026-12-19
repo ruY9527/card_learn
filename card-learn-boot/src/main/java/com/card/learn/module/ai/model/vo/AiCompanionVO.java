@@ -32,4 +32,15 @@ public class AiCompanionVO implements Serializable {
 
     /** 关联卡片ID列表（COMPARE 使用） */
     private List<Long> relatedCardIds;
+
+    /** RAG 召回的引用来源列表（v2.0） */
+    private List<RagSourceVO> ragSources;
+
+    @Data
+    public static class RagSourceVO implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private Long cardId;
+        private String frontTitle;
+        private String relationType;
+    }
 }

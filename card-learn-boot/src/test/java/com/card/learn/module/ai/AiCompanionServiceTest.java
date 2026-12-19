@@ -24,6 +24,7 @@ import com.card.learn.module.ai.service.impl.AiCompanionServiceImpl;
 import com.card.learn.module.ai.support.AiCompanionCacheSupport;
 import com.card.learn.module.ai.support.AiFeynmanResultParser;
 import com.card.learn.module.ai.support.ContentHashUtil;
+import com.card.learn.module.ai.support.RagContextRetriever;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.service.IBizCardService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -73,6 +74,8 @@ class AiCompanionServiceTest {
     @Mock
     private OpenAiCompatibleClient llmClient;
     @Mock
+    private RagContextRetriever ragContextRetriever;
+    @Mock
     private SecurityUtils securityUtils;
 
     private AiCompanionServiceImpl companionService;
@@ -86,8 +89,10 @@ class AiCompanionServiceTest {
     void setUp() {
         AiCompanionCacheSupport cacheSupport = new AiCompanionCacheSupport(cacheMapper, aiQuotaService);
         AiFeynmanResultParser parser = new AiFeynmanResultParser(new ObjectMapper());
+        org.mockito.Mockito.lenient().when(ragContextRetriever.retrieve(any(), any()))
+                .thenReturn(new RagContextRetriever.RagBundle("", java.util.Collections.emptyList()));
         companionService = new AiCompanionServiceImpl(cardService, relatedCardMapper, feynmanRecordMapper,
-                aiConfigService, aiQuotaService, llmClient, parser, cacheSupport, securityUtils);
+                aiConfigService, aiQuotaService, llmClient, parser, cacheSupport, ragContextRetriever, securityUtils);
 
         config = new LlmRuntimeConfig();
         config.setEnabled(true);
