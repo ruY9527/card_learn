@@ -1,0 +1,25 @@
+<view class="pz-page">
+  <view class="pz-tabs">
+    <view class="pz-tab {{tab === 'decks' ? 'active' : ''}}" data-tab="decks" bindtap="onSwitchTab">共享卡组广场</view>
+    <view class="pz-tab {{tab === 'groups' ? 'active' : ''}}" data-tab="groups" bindtap="onSwitchTab">研友自习室</view>
+  </view>
+
+  <view wx:if="{{tab === 'decks'}}">
+    <view wx:if="{{decks.length === 0}}" class="pz-empty">暂无公开卡组</view>
+    <view wx:for="{{decks}}" wx:key="deckId" class="pz-card">
+      <view class="pz-title">{{item.deckName}}</view>
+      <view class="pz-meta">订阅 {{item.subscriberCount}} · 评分 {{item.ratingAvg}}</view>
+      <button class="pz-btn" data-id="{{item.deckId}}" bindtap="onToggleSub">{{item.subscribed ? '已订阅' : '订阅卡组'}}</button>
+    </view>
+  </view>
+
+  <view wx:if="{{tab === 'groups'}}">
+    <view wx:if="{{groups.length === 0}}" class="pz-empty">暂无公开自习室小组</view>
+    <view wx:for="{{groups}}" wx:key="groupId" class="pz-card">
+      <view class="pz-title">{{item.groupName}}</view>
+      <view class="pz-meta">成员 {{item.memberCount}}/{{item.maxMembers}} · 邀请码 {{item.inviteCode}}</view>
+      <button wx:if="{{!item.joined}}" class="pz-btn" data-id="{{item.groupId}}" bindtap="onJoinGroup">加入小组</button>
+      <button wx:else class="pz-btn-ok" data-id="{{item.groupId}}" bindtap="onCheckin">今日打卡</button>
+    </view>
+  </view>
+</view>

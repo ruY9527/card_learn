@@ -19,6 +19,7 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       ios: ${{ steps.filter.outputs.ios }}
+      mini: ${{ steps.filter.outputs.mini }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,6 +37,7 @@ jobs:
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "frontend=true" >> "$GITHUB_OUTPUT"
             echo "ios=true" >> "$GITHUB_OUTPUT"
+            echo "mini=true" >> "$GITHUB_OUTPUT"
             echo "Manual trigger: running all build jobs."
             exit 0
           fi
@@ -74,6 +76,7 @@ jobs:
           BACKEND=false
           FRONTEND=false
           IOS=false
+          MINI=false
 
           if grep -qE '^card-learn-boot/' <<< "$CHANGED_FILES"; then
             BACKEND=true
@@ -84,10 +87,14 @@ jobs:
           if grep -qE '^card-ios/' <<< "$CHANGED_FILES"; then
             IOS=true
           fi
+          if grep -qE '^(card-mini|scripts)/' <<< "$CHANGED_FILES"; then
+            MINI=true
+          fi
 
           echo "backend=$BACKEND" >> "$GITHUB_OUTPUT"
           echo "frontend=$FRONTEND" >> "$GITHUB_OUTPUT"
           echo "ios=$IOS" >> "$GITHUB_OUTPUT"
+          echo "mini=$MINI" >> "$GITHUB_OUTPUT"
 
   # 1. 后端编译与单元测试 (Spring Boot 2.7 / JDK 17 / Maven)
   backend:
@@ -135,6 +142,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      - name: Type check (vue-tsc)
+        run: npx vue-tsc --noEmit
+
       - name: Build production bundle
         run: npm run build
 
@@ -168,27 +178,49 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build
 
+  # 4. 跨端静态门禁 (JDK 8 兼容 + 小程序 UI 规范)
+  quality-gates:
+    name: Quality Gates (JDK8 & Mini UI)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.mini == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Check JDK 8 compatibility
+        run: python scripts/check_jdk8.py
+
+      - name: Verify Mini Program UI rules
+        run: python scripts/verify_mini_ui.py
+
   # 汇总门禁：可在 GitHub Branch Protection 中仅勾选此项作为必选检查
   ci-summary:
     name: CI Build Summary
-    needs: [changes, backend, frontend, ios]
+    needs: [changes, backend, frontend, ios, quality-gates]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Check job results
         shell: bash
         run: |
-          echo "changes:  ${{ needs.changes.result }}"
-          echo "backend:  ${{ needs.backend.result }}"
-          echo "frontend: ${{ needs.frontend.result }}"
-          echo "ios:      ${{ needs.ios.result }}"
+          echo "changes:       ${{ needs.changes.result }}"
+          echo "backend:       ${{ needs.backend.result }}"
+          echo "frontend:      ${{ needs.frontend.result }}"
+          echo "ios:           ${{ needs.ios.result }}"
+          echo "quality-gates: ${{ needs.quality-gates.result }}"
 
           if [[ "${{ needs.changes.result }}" != "success" ]]; then
             echo "::error::Change detection job failed."
             exit 1
           fi
 
-          for result in "${{ needs.backend.result }}" "${{ needs.frontend.result }}" "${{ needs.ios.result }}"; do
+          for result in "${{ needs.backend.result }}" "${{ needs.frontend.result }}" "${{ needs.ios.result }}" "${{ needs.quality-gates.result }}"; do
             if [[ "$result" != "success" && "$result" != "skipped" ]]; then
               echo "::error::One or more build jobs failed or were cancelled."
               exit 1

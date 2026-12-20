@@ -1,0 +1,35 @@
+<view class="ex-page">
+  <view class="ex-header">
+    <view class="ex-title">真题模考中心</view>
+    <view class="ex-sub">限时答题 · 自动判分 · 错题一键回流</view>
+  </view>
+
+  <view wx:if="{{mode === 'list'}}">
+    <view wx:if="{{papers.length === 0}}" class="ex-empty">暂无已发布真题试卷</view>
+    <view wx:for="{{papers}}" wx:key="paperId" class="ex-card">
+      <view class="ex-card-title">{{item.title}}</view>
+      <view class="ex-meta">时长 {{item.durationMinutes}} 分钟 · 共 {{item.questionCount}} 题 · 满分 {{item.totalScore}}</view>
+      <button class="ex-btn" data-id="{{item.paperId}}" bindtap="onStartExam">开始模考</button>
+    </view>
+  </view>
+
+  <view wx:if="{{mode === 'taking' && session}}">
+    <view class="ex-card">
+      <view class="ex-card-title">{{session.title}}</view>
+      <view wx:for="{{session.questions}}" wx:key="questionId" class="ex-q">
+        <view class="ex-q-stem">{{item.questionNo}}. [{{item.questionType}}] {{item.stem}}</view>
+        <input class="ex-input" placeholder="输入答案（如 A 或 AC）" data-qid="{{item.questionId}}" bindinput="onAnswerInput" />
+      </view>
+      <button class="ex-btn" bindtap="onSubmitExam">交卷判分</button>
+    </view>
+  </view>
+
+  <view wx:if="{{mode === 'report' && report}}">
+    <view class="ex-card">
+      <view class="ex-card-title">诊断报告 · 得分 {{report.obtainedScore}} / {{report.totalScore}}</view>
+      <view class="ex-meta">答对 {{report.correctCount}} 题 · 答错 {{report.wrongCount}} 题 · 待评简答 {{report.pendingEssayCount}} 题</view>
+      <button class="ex-btn" bindtap="onConvertWrong">错题一键转闪卡回流</button>
+      <button class="ex-btn-ghost" bindtap="onBackList">返回试卷列表</button>
+    </view>
+  </view>
+</view>

@@ -150,6 +150,54 @@
           </div>
           <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
         </div>
+        <div class="shortcut-card" @click="$router.push('/learn/roadmap')">
+          <div class="shortcut-icon">🧭</div>
+          <div class="shortcut-info">
+            <div class="shortcut-title">自适应路线图</div>
+            <div class="shortcut-desc">按考期拆解周里程碑与今日任务</div>
+          </div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
+        </div>
+        <div class="shortcut-card" @click="$router.push('/learn/exam')">
+          <div class="shortcut-icon">📝</div>
+          <div class="shortcut-info">
+            <div class="shortcut-title">真题模考中心</div>
+            <div class="shortcut-desc">限时答题、自动判分与错题回流</div>
+          </div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
+        </div>
+        <div class="shortcut-card" @click="$router.push('/learn/sprint')">
+          <div class="shortcut-icon">⚠️</div>
+          <div class="shortcut-info">
+            <div class="shortcut-title">考前风险预测</div>
+            <div class="shortcut-desc">定位高危遗忘考点并导出速查表</div>
+          </div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
+        </div>
+        <div class="shortcut-card" @click="$router.push('/learn/graph')">
+          <div class="shortcut-icon">🕸️</div>
+          <div class="shortcut-info">
+            <div class="shortcut-title">知识关联图谱</div>
+            <div class="shortcut-desc">前置依赖、易混对比与相似推荐</div>
+          </div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
+        </div>
+        <div class="shortcut-card" @click="$router.push('/learn/audio')">
+          <div class="shortcut-icon">🎧</div>
+          <div class="shortcut-info">
+            <div class="shortcut-title">通勤语音听背</div>
+            <div class="shortcut-desc">TTS 顺序朗读，碎片时间磨耳朵</div>
+          </div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
+        </div>
+        <div class="shortcut-card" @click="$router.push('/learn/plaza')">
+          <div class="shortcut-icon">👥</div>
+          <div class="shortcut-info">
+            <div class="shortcut-title">卡组广场与自习室</div>
+            <div class="shortcut-desc">订阅公开卡组、组队打卡周榜</div>
+          </div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
+        </div>
       </div>
     </section>
 

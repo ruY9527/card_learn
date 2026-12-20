@@ -23,7 +23,9 @@
     "pages/incentive/incentive",
     "pages/report/report",
     "pages/email-auth/email-auth",
-    "pages/roadmap/roadmap"
+    "pages/roadmap/roadmap",
+    "pages/exam/exam",
+    "pages/plaza/plaza"
   ],
   "window": {
     "navigationBarTextStyle": "black",

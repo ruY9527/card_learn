@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v2.5 (2026-12-20)
+
+**体验打通与发布级工程门禁**
+- Web 学习中心导航打通：`learn/index.vue` 快捷入口完整接入 `/learn/roadmap`、`/learn/exam`、`/learn/sprint`、`/learn/graph`、`/learn/audio`、`/learn/plaza` 六大功能页
+- 小程序 v2.x 页面补齐：新增 `pages/exam/exam`（真题模考/交卷诊断/错题回流）与 `pages/plaza/plaza`（卡组广场订阅/自习室打卡），同步登记 `app.json`
+- CI/CD 门禁升级：`.github/workflows/ci.yml` 新增 `vue-tsc --noEmit`、`quality-gates`（`check_jdk8.py` + `verify_mini_ui.py`）与 `card-mini/` 变更监听
+- 上线支撑：新增 `sql/UPGRADE_CHECKLIST.md` 幂等升级顺序清单与 `scripts/smoke_check.py` 冒烟探测脚本
+
 ### v2.4 (2026-12-19)
 
 **架构优化：全栈架构瘦身与巨石拆分**

@@ -1,0 +1,73 @@
+.ex-page {
+  min-height: 100vh;
+  padding: 24rpx 28rpx calc(48rpx + env(safe-area-inset-bottom));
+  background: var(--color-bg, #F4F6FA);
+  box-sizing: border-box;
+}
+.ex-header {
+  padding: 28rpx;
+  border-radius: 20rpx;
+  background: #4F63F0;
+  color: #FFFFFF;
+  margin-bottom: 20rpx;
+}
+.ex-title {
+  font-size: 34rpx;
+  font-weight: 700;
+}
+.ex-sub {
+  font-size: 24rpx;
+  opacity: 0.9;
+  margin-top: 8rpx;
+}
+.ex-card {
+  background: #FFFFFF;
+  border-radius: 18rpx;
+  padding: 24rpx;
+  margin-bottom: 18rpx;
+}
+.ex-card-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1F2430;
+}
+.ex-meta {
+  font-size: 24rpx;
+  color: #6B7280;
+  margin: 10rpx 0 16rpx;
+}
+.ex-q {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #EEF0F5;
+}
+.ex-q-stem {
+  font-size: 28rpx;
+  color: #1F2430;
+  margin-bottom: 10rpx;
+}
+.ex-input {
+  background: #F4F6FA;
+  border-radius: 12rpx;
+  padding: 14rpx 18rpx;
+  font-size: 26rpx;
+}
+.ex-btn {
+  background: #4F63F0;
+  color: #FFFFFF;
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  margin-top: 14rpx;
+}
+.ex-btn-ghost {
+  background: #EEF0F5;
+  color: #1F2430;
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  margin-top: 12rpx;
+}
+.ex-empty {
+  text-align: center;
+  color: #8C93A3;
+  padding: 80rpx 0;
+  font-size: 26rpx;
+}
