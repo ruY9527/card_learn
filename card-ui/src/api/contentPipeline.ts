@@ -221,3 +221,18 @@ export const getQualityIssues = (params: {
 
 export const mergeDuplicateCards = (data: { keepCardId: number; removeCardIds: number[] }) =>
   request.post<any, { data: number }>('/content/quality/merge-duplicates', data)
+
+export interface CardPairSuggestion {
+  sourceCardId: number
+  targetCardId: number
+  sourceTitle: string
+  targetTitle: string
+  similarity: number
+  suggestedRelation: string
+}
+
+export const getSemanticDuplicates = (params: {
+  subjectId: number
+  minSimilarity?: number
+  limit?: number
+}) => request.get<any, { data: CardPairSuggestion[] }>('/content/quality/semantic-duplicates', { params })

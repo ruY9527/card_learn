@@ -112,6 +112,13 @@
                 <div v-if="currentCard.status != null" class="status-badge" :class="`status-${currentCard.status}`">
                   {{ currentCard.status === 2 ? '✓ 掌握' : currentCard.status === 1 ? '~ 模糊' : '✗ 未学' }}
                 </div>
+                <div
+                  v-if="fsrsEnabled && fsrsPreview"
+                  class="retention-badge"
+                  :title="`FSRS 状态 ${fsrsPreview.currentState} · 稳定性 ${fsrsPreview.currentStability ?? 0} · 目标保留率 ${Math.round((fsrsPreview.desiredRetention || 0.9) * 100)}%`"
+                >
+                  记忆保留率 {{ formatRetention(fsrsPreview.currentRetrievabilityPercent) }}%
+                </div>
                 <el-button link type="primary" size="small" :disabled="!currentCard.cardId" @click.stop="handleFavorite">
                   {{ favoritedIds[currentCard.cardId] ? '取消收藏' : '收藏' }}
                 </el-button>
@@ -135,24 +142,8 @@
         </div>
       </div>
 
-      <!-- 操作按钮 -->
-      <div class="action-buttons">
-        <button class="action-btn again" @click="markStatus(0)" :disabled="submitting">
-          <span class="btn-emoji">✗</span>
-          <span class="btn-label">不熟</span>
-          <span class="btn-key">1</span>
-        </button>
-        <button class="action-btn fuzzy" @click="markStatus(1)" :disabled="submitting">
-          <span class="btn-emoji">~</span>
-          <span class="btn-label">模糊</span>
-          <span class="btn-key">2</span>
-        </button>
-        <button class="action-btn mastered" @click="markStatus(2)" :disabled="submitting">
-          <span class="btn-emoji">✓</span>
-          <span class="btn-label">掌握</span>
-          <span class="btn-key">3</span>
-        </button>
-      </div>
+      <!-- 评分栏（含 FSRS 预计下次间隔预览） -->
+      <RatingActionBar :submitting="submitting" :fsrs-preview="fsrsPreview" @rate="markStatus" />
 
       <!-- AI 伴学工具条（翻转到背面且 AI 已开启时显示） -->
       <div class="ai-companion-bar" v-if="flipped && aiEnabled && currentCard.cardId">
@@ -290,9 +281,12 @@ import { getAiQuota } from '@/api/ai'
 import type { AiQuotaVO } from '@/api/ai'
 import AiCompanionDrawer from '@/components/AiCompanionDrawer.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
+import RatingActionBar from './components/RatingActionBar.vue'
 import { useUserStore } from '@/store/user'
 import { renderSafeMarkdown, renderClozeMarkdown } from '@/utils/safeMarkdown'
 import { useStudyShortcuts } from '@/composables/useStudyShortcuts'
+import { previewFsrsCard, getFsrsSettings } from '@/api/fsrsRoadmap'
+import type { FsrsCardPreviewVO, FsrsSettingsVO } from '@/api/fsrsRoadmap'
 import {
   toggleFavorite, checkFavorites, getDeckList, addDeckCards, getChapterTree
 } from '@/api/deepStudy'
@@ -335,6 +329,48 @@ const aiAction = ref<'explain' | 'compare' | 'feynman'>('explain')
 const aiEnabled = computed(() => !!aiQuota.value?.enabled)
 
 const currentCard = computed(() => cards.value[currentIndex.value] || {})
+
+// FSRS 实时记忆保留率与四档间隔预览
+const fsrsSettings = ref<FsrsSettingsVO | null>(null)
+const fsrsPreview = ref<FsrsCardPreviewVO | null>(null)
+const fsrsEnabled = computed(() => fsrsSettings.value?.schedulerAlgorithm === 'FSRS')
+
+const formatRetention = (percent?: number) =>
+  percent == null ? '--' : percent.toFixed(1)
+
+const loadFsrsSettings = async () => {
+  if (!userStore.token) {
+    fsrsSettings.value = null
+    return
+  }
+  try {
+    const res = await getFsrsSettings()
+    fsrsSettings.value = res.data
+  } catch {
+    fsrsSettings.value = null
+  }
+}
+
+const loadFsrsPreview = async (cardId?: number) => {
+  if (!fsrsEnabled.value || !cardId || !userStore.token) {
+    fsrsPreview.value = null
+    return
+  }
+  try {
+    const res = await previewFsrsCard(cardId)
+    fsrsPreview.value = res.data || null
+  } catch {
+    fsrsPreview.value = null
+  }
+}
+
+watch(
+  () => currentCard.value.cardId,
+  (cardId) => {
+    loadFsrsPreview(cardId)
+  },
+  { immediate: true }
+)
 
 // 智能复习队列状态
 const smartQueue = ref<SmartReviewQueueVO | null>(null)
@@ -679,10 +715,12 @@ useStudyShortcuts({
 })
 
 onMounted(async () => {
+  await loadFsrsSettings()
   await Promise.all([
     loadSubjects(), loadCards(), fetchAiQuota(), fetchSmartQueue(),
     loadChapters(), loadDeckList()
   ])
+  await loadFsrsPreview(currentCard.value.cardId)
 })
 
 onUnmounted(() => {
@@ -945,80 +983,15 @@ onUnmounted(() => {
   }
 }
 
-// ========== 操作按钮 ==========
-.action-buttons {
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 32px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.action-btn {
-  background: #fff;
-  border: 2px solid #f0f0f0;
-  border-radius: 16px;
-  padding: 16px 12px;
-  cursor: pointer;
-  transition: all 0.3s;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  position: relative;
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none;
-  }
-
-  .btn-emoji {
-    font-size: 28px;
-  }
-
-  .btn-label {
-    font-size: 14px;
-    font-weight: 600;
-    color: #333;
-  }
-
-  .btn-key {
-    position: absolute;
-    top: 8px;
-    right: 10px;
-    font-size: 10px;
-    color: #ccc;
-    background: #f5f5f5;
-    width: 20px;
-    height: 20px;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 600;
-  }
-
-  &.again {
-    border-color: #f56c6c30;
-    &:hover { border-color: #f56c6c60; background: #f56c6c08; }
-  }
-
-  &.fuzzy {
-    border-color: #e6a23c30;
-    &:hover { border-color: #e6a23c60; background: #e6a23c08; }
-  }
-
-  &.mastered {
-    border-color: #67c23a30;
-    &:hover { border-color: #67c23a60; background: #67c23a08; }
-  }
+// ========== FSRS 实时记忆保留率标签 ==========
+.retention-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 10px;
+  color: #4f63f0;
+  background: #eef1ff;
+  border: 1px solid #d9def0;
 }
 
 // ========== AI 伴学工具条 ==========
@@ -1241,23 +1214,6 @@ onUnmounted(() => {
   .card-front,
   .card-back {
     padding: 28px 24px;
-  }
-
-  .action-buttons {
-    padding: 24px 16px;
-    gap: 8px;
-  }
-
-  .action-btn {
-    padding: 12px 8px;
-
-    .btn-emoji {
-      font-size: 22px;
-    }
-
-    .btn-label {
-      font-size: 12px;
-    }
   }
 
   .subject-filter {

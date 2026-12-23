@@ -516,6 +516,19 @@ Page({
     })
   },
 
+  // ==================== v2.6 备考工具入口 ====================
+  goRoadmap() {
+    wx.navigateTo({ url: '/pages/roadmap/roadmap' })
+  },
+
+  goExam() {
+    wx.navigateTo({ url: '/pages/exam/exam' })
+  },
+
+  goPlaza() {
+    wx.navigateTo({ url: '/pages/plaza/plaza' })
+  },
+
   // 页面隐藏时关闭下拉面板
   onHide() {
     this.setData({

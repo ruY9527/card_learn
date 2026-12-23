@@ -104,6 +104,45 @@
     </view>
   </view>
 
+  <!-- ============ 快捷工具（v2.6 核心入口） ============ -->
+  <view class="ds-section-header">
+    <text class="ds-section-title">备考工具</text>
+    <text class="ds-section-extra">路线 · 真题 · 广场</text>
+  </view>
+
+  <view class="quick-tools">
+    <view class="quick-tool ds-card" bindtap="goRoadmap">
+      <view class="quick-tool-tray">
+        <view class="ds-icon ds-icon-book quick-tool-icon"></view>
+      </view>
+      <view class="quick-tool-texts">
+        <text class="quick-tool-title">备考路线图</text>
+        <text class="quick-tool-sub">按考期智能排程</text>
+      </view>
+      <view class="ds-chevron"></view>
+    </view>
+    <view class="quick-tool ds-card" bindtap="goExam">
+      <view class="quick-tool-tray">
+        <view class="ds-icon ds-icon-quiz quick-tool-icon"></view>
+      </view>
+      <view class="quick-tool-texts">
+        <text class="quick-tool-title">真题模考</text>
+        <text class="quick-tool-sub">限时自测与诊断</text>
+      </view>
+      <view class="ds-chevron"></view>
+    </view>
+    <view class="quick-tool ds-card" bindtap="goPlaza">
+      <view class="quick-tool-tray">
+        <view class="ds-icon ds-icon-deck quick-tool-icon"></view>
+      </view>
+      <view class="quick-tool-texts">
+        <text class="quick-tool-title">卡组广场与自习室</text>
+        <text class="quick-tool-sub">订阅共享卡组打卡</text>
+      </view>
+      <view class="ds-chevron"></view>
+    </view>
+  </view>
+
   <!-- ============ 科目网格 ============ -->
   <block wx:if="{{subjectList.length > 0}}">
     <view class="ds-section-header">

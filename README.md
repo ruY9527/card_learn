@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v2.6 (2026-12-23)
+
+**管理后台闭环、小程序入口打通与 FSRS 交互深化**
+- 小程序入口打通：`pages/index/index` 与 `pages/profile/profile` 补齐 `/pages/roadmap/roadmap`、`/pages/exam/exam`、`/pages/plaza/plaza` 三个核心页面入口，遵循零旧色值、零 UI Emoji、安全区覆盖与真实事件绑定规范
+- Web 管理后台闭环：新增 `/admin/exam`（真题试卷与单选/多选/简答题目批量导入）、`/admin/contribution`（待审知识图谱边审核发奖与纠错反馈采纳发奖），题库健康度页新增「语义重复预警」Tab
+- Web 学习端 FSRS 深化：刷卡页实时展示记忆保留率与四档预计下次间隔，并抽离 `RatingActionBar.vue`；智能复习页新增记忆算法设置与未来 14 天负荷模拟面板（SM-2 / FSRS 迁移、目标保留率 80%–95%、个性化校准）
+- 工程卫生：`.gitignore` 追加 `__pycache__/` 与 `*.py[cod]`；零新增数据库表、零破坏既有 281 条 API 路由
+
 ### v2.5 (2026-12-20)
 
 **体验打通与发布级工程门禁**

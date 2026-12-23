@@ -915,3 +915,55 @@
   height: calc(28rpx + env(safe-area-inset-bottom));
   height: calc(28rpx + constant(safe-area-inset-bottom));
 }
+
+/* ================================================================
+ * v2.6 备考工具快捷入口
+ * ================================================================ */
+.quick-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  padding: 0 var(--space-page);
+}
+
+.quick-tool {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 24rpx;
+  gap: 20rpx;
+}
+
+.quick-tool-tray {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 20rpx;
+  background: var(--color-primary-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quick-tool-icon {
+  width: 40rpx;
+  height: 40rpx;
+}
+
+.quick-tool-texts {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.quick-tool-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.quick-tool-sub {
+  font-size: 22rpx;
+  color: var(--color-text-muted);
+  margin-top: 6rpx;
+}

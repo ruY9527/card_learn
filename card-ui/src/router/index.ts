@@ -166,6 +166,18 @@ const routes: RouteRecordRaw[] = [
         name: 'AdminQuality',
         component: () => import('@/views/content/quality/index.vue'),
         meta: { title: '题库健康度巡检' }
+      },
+      {
+        path: 'exam',
+        name: 'AdminExam',
+        component: () => import('@/views/content/exam/index.vue'),
+        meta: { title: '真题试卷管理' }
+      },
+      {
+        path: 'contribution',
+        name: 'AdminContribution',
+        component: () => import('@/views/feedback/contribution/index.vue'),
+        meta: { title: '共创审核与激励' }
       }
     ]
   },
