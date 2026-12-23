@@ -10,6 +10,9 @@ struct ProfileView: View {
     @State private var showMyCards: Bool = false
     @State private var showMyNotes: Bool = false
     @State private var showIncentiveCenter: Bool = false
+    @State private var showRoadmap: Bool = false
+    @State private var showExam: Bool = false
+    @State private var showPlaza: Bool = false
     @State private var showDeleteAlert: Bool = false
     @State private var deletePassword: String = ""
     // 注销失败错误提示
@@ -35,6 +38,26 @@ struct ProfileView: View {
                     // 学习与成长
                     growthSection
                         .padding(.horizontal, AppSpacing.lg)
+
+                    // v2.7 核心备考
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        AppSectionHeader(title: "核心备考")
+                        VStack(spacing: 0) {
+                            AppMenuRow(icon: "calendar.badge.clock", title: "备考路线图", subtitle: "今日任务与周里程碑") {
+                                if appState.isLoggedIn { showRoadmap = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "doc.text.fill", title: "真题模考", subtitle: "限时答题与错题回流") {
+                                if appState.isLoggedIn { showExam = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "square.stack.3d.up", title: "卡组广场", subtitle: "共享卡组与自习室打卡") {
+                                if appState.isLoggedIn { showPlaza = true } else { showLoginModal = true }
+                            }
+                        }
+                        .appCardStyle(radius: AppRadius.lg, padding: 0)
+                    }
+                    .padding(.horizontal, AppSpacing.lg)
 
                     // 偏好设置
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -108,6 +131,15 @@ struct ProfileView: View {
             }
             .navigationDestination(isPresented: $showIncentiveCenter) {
                 IncentiveCenterView()
+            }
+            .navigationDestination(isPresented: $showRoadmap) {
+                RoadmapView()
+            }
+            .navigationDestination(isPresented: $showExam) {
+                ExamView()
+            }
+            .navigationDestination(isPresented: $showPlaza) {
+                PlazaView()
             }
             .sheet(isPresented: $showLoginModal) {
                 LoginModal(onSuccess: {

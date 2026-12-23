@@ -12,6 +12,11 @@ struct ReviewListView: View {
     @State private var studyHistory: [StudyHistoryRecordItem] = []
     @State private var isLoadingHistory = false
 
+    // FSRS 记忆算法概览与单卡间隔预览（v2.7）
+    @State private var fsrsSettings: V2FsrsSettingsVO?
+    @State private var fsrsForecast: V2FsrsForecastVO?
+    @State private var fsrsPreviewByCard: [Int: V2FsrsCardPreviewVO] = [:]
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -63,6 +68,9 @@ struct ReviewListView: View {
     private var planList: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
+                // FSRS 记忆算法概览（保留率与未来负荷）
+                fsrsOverviewCard
+
                 // 概览卡片
                 overviewCard
 
@@ -149,6 +157,92 @@ struct ReviewListView: View {
         .appCardStyle()
     }
 
+    // MARK: - FSRS 概览卡片
+
+    private var fsrsOverviewCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Image(systemName: "brain.head.profile")
+                    .foregroundColor(AppColor.primary)
+                Text("FSRS 记忆算法")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(AppColor.textPrimary)
+                Spacer()
+                if let algo = fsrsSettings?.schedulerAlgorithm, !algo.isEmpty {
+                    Text(algo)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(AppColor.primary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(AppColor.primarySoft)
+                        .clipShape(Capsule())
+                }
+            }
+
+            HStack(spacing: AppSpacing.md) {
+                fsrsMetric(title: "目标保留率", value: formatRetention(fsrsSettings?.desiredRetention))
+                fsrsMetric(title: "日均到期", value: formatDailyDue(fsrsForecast?.avgDailyDue))
+                fsrsMetric(title: "追踪卡片", value: "\(fsrsForecast?.totalTrackedCards ?? 0)")
+            }
+
+            if let preview = fsrsPreviewByCard[reviewPlans.first?.cardId ?? -1] {
+                HStack(spacing: 6) {
+                    Text("当前卡保留率 \(formatRetention(preview.currentRetrievabilityPercent))")
+                    if let good = preview.options.first(where: { $0.grade == 3 }) {
+                        Text("· Good 间隔 \(good.intervalDays) 天")
+                    }
+                }
+                .font(.system(size: 11))
+                .foregroundColor(AppColor.textSecondary)
+            }
+        }
+        .appCardStyle()
+    }
+
+    private func fsrsMetric(title: String, value: String) -> some View {
+        VStack(spacing: 3) {
+            Text(value)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundColor(AppColor.primary)
+            Text(title)
+                .font(.system(size: 10))
+                .foregroundColor(AppColor.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .background(AppColor.subtleBackground)
+        .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+    }
+
+    private func formatRetention(_ value: Double?) -> String {
+        guard let value = value else { return "--" }
+        return value <= 1.0 ? String(format: "%.0f%%", value * 100) : String(format: "%.0f%%", value)
+    }
+
+    private func formatDailyDue(_ value: Double?) -> String {
+        guard let value = value else { return "0" }
+        return String(format: "%.1f", value)
+    }
+
+    @MainActor
+    private func loadFsrsOverview() async {
+        guard !appState.token.isEmpty else { return }
+        let token = appState.token
+        async let settingsTask = V2ApiService.shared.fsrsSettings(token: token)
+        async let forecastTask = V2ApiService.shared.fsrsForecast(days: 14, token: token)
+        do {
+            fsrsSettings = try await settingsTask
+            fsrsForecast = try await forecastTask
+        } catch {
+            // FSRS 概览失败时保持页面主流程可用
+        }
+        for plan in reviewPlans.prefix(3) {
+            if let preview = try? await V2ApiService.shared.fsrsPreview(cardId: plan.cardId, token: token) {
+                fsrsPreviewByCard[plan.cardId] = preview
+            }
+        }
+    }
+
     // MARK: - 日期分组
 
     private var groupedPlans: [String: [ReviewPlanResponse]] {
@@ -186,6 +280,7 @@ struct ReviewListView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+        await loadFsrsOverview()
     }
 
     private func formatDate(_ dateStr: String) -> String {

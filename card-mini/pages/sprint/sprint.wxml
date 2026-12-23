@@ -1,0 +1,43 @@
+<view class="sp-page">
+  <view class="sp-hero">
+    <view class="sp-hero-title">考前高危考点预测</view>
+    <view class="sp-hero-sub">按失分风险排序 · 聚焦抢救易忘考点</view>
+    <view class="sp-stats">
+      <view class="sp-stat">
+        <text class="sp-stat-num">{{totalReturned}}</text>
+        <text class="sp-stat-label">高危考点</text>
+      </view>
+      <view class="sp-stat">
+        <text class="sp-stat-num">{{highRiskCount}}</text>
+        <text class="sp-stat-label">高风险</text>
+      </view>
+      <view class="sp-stat">
+        <text class="sp-stat-num">{{mediumRiskCount}}</text>
+        <text class="sp-stat-label">中风险</text>
+      </view>
+    </view>
+    <button class="sp-btn-copy" bindtap="onCopyCheatSheet">一键复制 Markdown 速查讲义</button>
+  </view>
+
+  <view class="sp-filters">
+    <view class="sp-filter {{level === 'ALL' ? 'active' : ''}}" data-level="ALL" bindtap="onFilterLevel">全部</view>
+    <view class="sp-filter {{level === 'HIGH' ? 'active' : ''}}" data-level="HIGH" bindtap="onFilterLevel">高风险</view>
+    <view class="sp-filter {{level === 'MEDIUM' ? 'active' : ''}}" data-level="MEDIUM" bindtap="onFilterLevel">中风险</view>
+    <view class="sp-filter {{level === 'LOW' ? 'active' : ''}}" data-level="LOW" bindtap="onFilterLevel">低风险</view>
+  </view>
+
+  <view wx:if="{{filteredItems.length === 0 && !loading}}" class="sp-empty">当前暂无该等级的高危考点</view>
+
+  <view wx:for="{{filteredItems}}" wx:key="cardId" class="sp-card">
+    <view class="sp-card-top">
+      <text class="sp-level sp-level-{{item.riskLevel}}">{{item.riskLevel}}</text>
+      <text class="sp-score">风险分 {{item.riskScore}}</text>
+    </view>
+    <view class="sp-front">{{item.frontContent}}</view>
+    <view class="sp-metrics">
+      <text class="sp-metric">保留率 {{item.retrievabilityPercent}}%</text>
+      <text class="sp-metric">连续不熟 {{item.failStreak}} 次</text>
+    </view>
+    <view wx:if="{{item.backContent}}" class="sp-back">{{item.backContent}}</view>
+  </view>
+</view>

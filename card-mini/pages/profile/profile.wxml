@@ -101,6 +101,16 @@
         <text class="tool-card-title">卡组广场</text>
         <text class="tool-card-sub">共享卡组与自习室</text>
       </view>
+      <view class="tool-card ds-card" bindtap="goAudio">
+        <view class="ds-icon ds-icon-sound tool-card-icon"></view>
+        <text class="tool-card-title">语音听背</text>
+        <text class="tool-card-sub">通勤朗读与停顿</text>
+      </view>
+      <view class="tool-card ds-card" bindtap="goSprint">
+        <view class="ds-icon ds-icon-report tool-card-icon"></view>
+        <text class="tool-card-title">考前高危预测</text>
+        <text class="tool-card-sub">速查讲义一键导出</text>
+      </view>
     </view>
   </block>
 

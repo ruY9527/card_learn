@@ -14,6 +14,7 @@ class APIService {
     private let noteApi = NoteApiService.shared
     private let learningApi = LearningApiService.shared
     private let userCardApi = UserCardApiService.shared
+    private let v2Api = V2ApiService.shared
 
     // MARK: - 小程序 API (CardApiService)
 
@@ -185,5 +186,51 @@ class APIService {
 
     func registerDevice(userId: Int, deviceToken: String, deviceType: String) async throws {
         try await learningApi.registerDevice(userId: userId, deviceToken: deviceToken, deviceType: deviceType)
+    }
+
+    // MARK: - v1.9 - v2.3 齐平 API (V2ApiService)
+
+    func fsrsPreview(cardId: Int, token: String) async throws -> V2FsrsCardPreviewVO {
+        try await v2Api.fsrsPreview(cardId: cardId, token: token)
+    }
+
+    func roadmapToday(token: String) async throws -> V2RoadmapTodayVO {
+        try await v2Api.roadmapToday(token: token)
+    }
+
+    func roadmapActive(token: String) async throws -> V2RoadmapDetailVO {
+        try await v2Api.roadmapActive(token: token)
+    }
+
+    func roadmapReplan(dto: [String: Any]? = nil, token: String) async throws -> V2RoadmapDetailVO {
+        try await v2Api.roadmapReplan(dto: dto, token: token)
+    }
+
+    func examPapers(subjectId: Int? = nil, token: String) async throws -> [V2ExamPaperVO] {
+        try await v2Api.examPapers(subjectId: subjectId, token: token)
+    }
+
+    func examStart(paperId: Int, token: String) async throws -> V2ExamStartVO {
+        try await v2Api.examStart(paperId: paperId, token: token)
+    }
+
+    func examSubmit(attemptId: Int, token: String) async throws -> V2ExamReportVO {
+        try await v2Api.examSubmit(attemptId: attemptId, token: token)
+    }
+
+    func plazaDecks(subjectId: Int? = nil, keyword: String? = nil, sortBy: String = "hot", token: String) async throws -> [V2PlazaDeckVO] {
+        try await v2Api.plazaDecks(subjectId: subjectId, keyword: keyword, sortBy: sortBy, token: token)
+    }
+
+    func groupList(subjectId: Int? = nil, mineOnly: Bool = false, token: String) async throws -> [V2StudyGroupVO] {
+        try await v2Api.groupList(subjectId: subjectId, mineOnly: mineOnly, token: token)
+    }
+
+    func groupCheckin(groupId: Int, studiedCards: Int? = nil, note: String? = nil, token: String) async throws -> [String: Any] {
+        try await v2Api.groupCheckin(groupId: groupId, studiedCards: studiedCards, note: note, token: token)
+    }
+
+    func sprintRiskReport(subjectId: Int? = nil, topK: Int = 20, token: String) async throws -> V2SprintRiskReportVO {
+        try await v2Api.sprintRiskReport(subjectId: subjectId, topK: topK, token: token)
     }
 }

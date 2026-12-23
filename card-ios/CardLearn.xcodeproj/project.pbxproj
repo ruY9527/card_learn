@@ -55,6 +55,17 @@
 		A0000034 /* EmailAuthApiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000034; };
 		A0000035 /* ForgotPasswordView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000035; };
 		A0000036 /* NotificationPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000036; };
+		A0000040 /* V2ApiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000040; };
+		A0000041 /* RoadmapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000041; };
+		A0000042 /* ExamView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000042; };
+		A0000043 /* PlazaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000043; };
+		A0000044 /* AiCompanionApiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000044; };
+		A0000045 /* AiCompanionSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000045; };
+		A0000046 /* DeepStudyApiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000046; };
+		A0000047 /* DeepStudyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000047; };
+		A0000048 /* FsrsAlgorithm.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000048; };
+		A0000049 /* OfflineSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000049; };
+		A000004A /* OfflineSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000004A; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -107,6 +118,17 @@
 		B0000034 /* EmailAuthApiService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAuthApiService.swift; sourceTree = "<group>"; };
 		B0000035 /* ForgotPasswordView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForgotPasswordView.swift; sourceTree = "<group>"; };
 		B0000036 /* NotificationPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPreferences.swift; sourceTree = "<group>"; };
+		B0000040 /* V2ApiService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = V2ApiService.swift; sourceTree = "<group>"; };
+		B0000041 /* RoadmapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoadmapView.swift; sourceTree = "<group>"; };
+		B0000042 /* ExamView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExamView.swift; sourceTree = "<group>"; };
+		B0000043 /* PlazaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlazaView.swift; sourceTree = "<group>"; };
+		B0000044 /* AiCompanionApiService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiCompanionApiService.swift; sourceTree = "<group>"; };
+		B0000045 /* AiCompanionSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiCompanionSheetView.swift; sourceTree = "<group>"; };
+		B0000046 /* DeepStudyApiService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepStudyApiService.swift; sourceTree = "<group>"; };
+		B0000047 /* DeepStudyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepStudyModels.swift; sourceTree = "<group>"; };
+		B0000048 /* FsrsAlgorithm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FsrsAlgorithm.swift; sourceTree = "<group>"; };
+		B0000049 /* OfflineSyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSyncModels.swift; sourceTree = "<group>"; };
+		B000004A /* OfflineSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSyncService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -155,6 +177,8 @@
 			children = (
 				B0000002 /* Models.swift */,
 				B0000018 /* DateUtils.swift */,
+				B0000047 /* DeepStudyModels.swift */,
+				B0000049 /* OfflineSyncModels.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -176,6 +200,10 @@
 				B0000034 /* EmailAuthApiService.swift */,
 				B000001E /* NotificationService.swift */,
 				B0000036 /* NotificationPreferences.swift */,
+				B0000040 /* V2ApiService.swift */,
+				B0000044 /* AiCompanionApiService.swift */,
+				B0000046 /* DeepStudyApiService.swift */,
+				B000004A /* OfflineSyncService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -210,6 +238,10 @@
 				B0000031 /* ReportView.swift */,
 				B0000033 /* WeakPointListView.swift */,
 				B0000035 /* ForgotPasswordView.swift */,
+				B0000041 /* RoadmapView.swift */,
+				B0000042 /* ExamView.swift */,
+				B0000043 /* PlazaView.swift */,
+				B0000045 /* AiCompanionSheetView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -227,6 +259,7 @@
 			isa = PBXGroup;
 			children = (
 				B000001A /* SM2Algorithm.swift */,
+				B0000048 /* FsrsAlgorithm.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -347,6 +380,17 @@
 				A0000034 /* EmailAuthApiService.swift in Sources */,
 				A0000035 /* ForgotPasswordView.swift in Sources */,
 				A0000036 /* NotificationPreferences.swift in Sources */,
+				A0000040 /* V2ApiService.swift in Sources */,
+				A0000041 /* RoadmapView.swift in Sources */,
+				A0000042 /* ExamView.swift in Sources */,
+				A0000043 /* PlazaView.swift in Sources */,
+				A0000044 /* AiCompanionApiService.swift in Sources */,
+				A0000045 /* AiCompanionSheetView.swift in Sources */,
+				A0000046 /* DeepStudyApiService.swift in Sources */,
+				A0000047 /* DeepStudyModels.swift in Sources */,
+				A0000048 /* FsrsAlgorithm.swift in Sources */,
+				A0000049 /* OfflineSyncModels.swift in Sources */,
+				A000004A /* OfflineSyncService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -218,6 +218,15 @@ Android 额外支持：
 
 ## 版本历史
 
+### v2.7 (2026-12-23)
+
+**三原生端齐平（iOS / Android / 鸿蒙 NEXT）与小程序能力收口**
+- Phase 4 小程序 100% 齐平：新增 `pages/audio/audio`（语音听背播放队列、清洗朗读文本、思考停顿倒计时）与 `pages/sprint/sprint`（考前高危风险分级、保留率/连续不熟次数、一键复制 Markdown 速查讲义），登记 `app.json` 并补齐首页/个人中心入口；29 个 `.wxss` 全部覆盖 `safe-area-inset-bottom`，零旧色值、零 UI Emoji、事件绑定全部真实存在
+- Phase 1 三原生端 API 契约齐平：新增 iOS `V2ApiService.swift`（含 v1.9–v2.3 Codable 模型与 `#if DEBUG` 环境切换，并在 `APIService.swift` 门面暴露）、Android `V2ApiService.kt`（Retrofit 路径无前导 `/`，附 data class 并在 `RetrofitClient` 暴露）、鸿蒙 NEXT `V2ApiService.ets`（复用 `HttpService.ets` 与 ArkTS 接口类型）
+- Phase 2 iOS 核心新页面：新增 `RoadmapView.swift`（今日任务/周里程碑/一键重排）、`ExamView.swift`（试卷列表/答题/诊断报告/错题转卡）、`PlazaView.swift`（卡组广场订阅评分/自习室加入打卡周榜），同步登记 `project.pbxproj` 并在 `HomeView`/`ProfileView` 加入口，`CardDetailView`/`ReviewListView` 接入 FSRS 保留率与四档间隔预览
+- Phase 3 Android 与鸿蒙 NEXT 核心页面：Android 新增 `RoadmapScreen`/`ExamScreen`/`PlazaScreen`，鸿蒙 NEXT 新增 `RoadmapPage`/`ExamPage`/`PlazaPage`，均在首页与个人中心补齐导航入口
+- 零新增数据库表、零破坏既有 281 条 API 路由
+
 ### v2.6 (2026-12-23)
 
 **管理后台闭环、小程序入口打通与 FSRS 交互深化**

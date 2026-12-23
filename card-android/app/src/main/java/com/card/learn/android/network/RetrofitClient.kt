@@ -28,4 +28,5 @@ object RetrofitClient {
         .build()
 
     val apiService: ApiService = retrofit.create(ApiService::class.java)
+    val v2ApiService: V2ApiService = retrofit.create(V2ApiService::class.java)
 }

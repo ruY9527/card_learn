@@ -1,0 +1,589 @@
+package com.card.learn.android.network
+
+import com.card.learn.android.models.APIResponse
+import com.google.gson.annotations.SerializedName
+import retrofit2.http.*
+
+/**
+ * v2.7 三端齐平 API Service（覆盖 v1.9 - v2.3 契约）
+ * 重要：Retrofit 相对路径严禁带前导 "/"，否则与生产 baseUrl (/api/) 拼接会 404。
+ * 所有 JSON 字段名与后端 VO/DTO 严格逐字一致；身份由后端 SecurityUtils 从 token 解析。
+ */
+interface V2ApiService {
+
+    // ---------- v1.9 FSRS-4.5 ----------
+    @GET("learning/fsrs/preview/{cardId}")
+    suspend fun fsrsPreview(
+        @Path("cardId") cardId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<V2FsrsCardPreviewVO>
+
+    @GET("learning/fsrs/retention-forecast")
+    suspend fun fsrsForecast(
+        @Query("days") days: Int = 14,
+        @Query("simulateRetention") simulateRetention: Double? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<V2FsrsForecastVO>
+
+    @POST("learning/fsrs/migrate")
+    suspend fun fsrsMigrate(
+        @Body body: Map<String, Any>? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<V2FsrsMigrateResultVO>
+
+    @GET("learning/fsrs/settings")
+    suspend fun fsrsSettings(
+        @Header("Authorization") token: String
+    ): APIResponse<V2FsrsSettingsVO>
+
+    @PUT("learning/fsrs/settings")
+    suspend fun fsrsUpdateSettings(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<V2FsrsSettingsVO>
+
+    @POST("learning/fsrs/calibrate")
+    suspend fun fsrsCalibrate(
+        @Header("Authorization") token: String
+    ): APIResponse<V2FsrsCalibrateResultVO>
+
+    // ---------- v1.9 自适应备考路线图 ----------
+    @GET("learning/roadmap/today")
+    suspend fun roadmapToday(
+        @Header("Authorization") token: String
+    ): APIResponse<V2RoadmapTodayVO>
+
+    @GET("learning/roadmap/active")
+    suspend fun roadmapActive(
+        @Header("Authorization") token: String
+    ): APIResponse<V2RoadmapDetailVO>
+
+    @POST("learning/roadmap")
+    suspend fun roadmapCreate(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<V2RoadmapDetailVO>
+
+    @POST("learning/roadmap/replan")
+    suspend fun roadmapReplan(
+        @Body body: Map<String, Any>? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<V2RoadmapDetailVO>
+
+    @DELETE("learning/roadmap/{roadmapId}")
+    suspend fun roadmapDelete(
+        @Path("roadmapId") roadmapId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<String>
+
+    // ---------- v2.0 真题模考 ----------
+    @GET("learning/exam/papers")
+    suspend fun examPapers(
+        @Query("subjectId") subjectId: Long? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<List<V2ExamPaperVO>>
+
+    @POST("learning/exam/attempts/start")
+    suspend fun examStart(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<V2ExamStartVO>
+
+    @POST("learning/exam/attempts/{attemptId}/save")
+    suspend fun examSaveAnswer(
+        @Path("attemptId") attemptId: Long,
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<String>
+
+    @POST("learning/exam/attempts/{attemptId}/submit")
+    suspend fun examSubmit(
+        @Path("attemptId") attemptId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<V2ExamReportVO>
+
+    @POST("learning/exam/attempts/{attemptId}/to-cards")
+    suspend fun examConvertWrongToCards(
+        @Path("attemptId") attemptId: Long,
+        @Body body: Map<String, Any>? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @POST("learning/exam/attempts/{attemptId}/grade-essay")
+    suspend fun examGradeEssays(
+        @Path("attemptId") attemptId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @GET("learning/exam/history")
+    suspend fun examHistory(
+        @Header("Authorization") token: String
+    ): APIResponse<List<V2ExamAttemptSummaryVO>>
+
+    // ---------- v2.0 知识图谱与语义检索 ----------
+    @GET("content/graph/card/{cardId}")
+    suspend fun graphCard(
+        @Path("cardId") cardId: Long,
+        @Query("depth") depth: Int = 2,
+        @Query("maxNodes") maxNodes: Int = 30,
+        @Header("Authorization") token: String
+    ): APIResponse<V2KnowledgeGraphVO>
+
+    @GET("content/graph/subject/{subjectId}")
+    suspend fun graphSubject(
+        @Path("subjectId") subjectId: Long,
+        @Query("chapterId") chapterId: Long? = null,
+        @Query("edgeType") edgeType: String? = null,
+        @Query("maxNodes") maxNodes: Int = 50,
+        @Header("Authorization") token: String
+    ): APIResponse<V2KnowledgeGraphVO>
+
+    @GET("content/graph/similar/{cardId}")
+    suspend fun graphSimilar(
+        @Path("cardId") cardId: Long,
+        @Query("topK") topK: Int = 5,
+        @Header("Authorization") token: String
+    ): APIResponse<List<V2SimilarCardVO>>
+
+    @GET("content/graph/suggest-edges/{subjectId}")
+    suspend fun graphSuggestEdges(
+        @Path("subjectId") subjectId: Long,
+        @Query("minSimilarity") minSimilarity: Double = 0.35,
+        @Query("limit") limit: Int = 20,
+        @Header("Authorization") token: String
+    ): APIResponse<List<Map<String, Any>>>
+
+    @POST("content/graph/edges")
+    suspend fun graphAddEdge(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<V2GraphEdgeVO>
+
+    @DELETE("content/graph/edges/{edgeId}")
+    suspend fun graphDeleteEdge(
+        @Path("edgeId") edgeId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<String>
+
+    @POST("content/graph/embeddings/rebuild")
+    suspend fun graphRebuildEmbeddings(
+        @Query("subjectId") subjectId: Long? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    // ---------- v2.1 卡组广场与研友自习室 ----------
+    @GET("learning/plaza/decks")
+    suspend fun plazaDecks(
+        @Query("subjectId") subjectId: Long? = null,
+        @Query("keyword") keyword: String? = null,
+        @Query("sortBy") sortBy: String = "hot",
+        @Header("Authorization") token: String
+    ): APIResponse<List<V2PlazaDeckVO>>
+
+    @POST("learning/plaza/decks/{deckId}/subscribe")
+    suspend fun plazaToggleSubscribe(
+        @Path("deckId") deckId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @POST("learning/plaza/decks/{deckId}/rate")
+    suspend fun plazaRateDeck(
+        @Path("deckId") deckId: Long,
+        @Body body: Map<String, Int>,
+        @Header("Authorization") token: String
+    ): APIResponse<V2PlazaDeckVO>
+
+    @POST("learning/plaza/decks/{deckId}/sync")
+    suspend fun plazaSyncDeck(
+        @Path("deckId") deckId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @GET("learning/plaza/subscriptions")
+    suspend fun plazaSubscriptions(
+        @Header("Authorization") token: String
+    ): APIResponse<List<V2PlazaDeckVO>>
+
+    @GET("community/groups")
+    suspend fun groupList(
+        @Query("subjectId") subjectId: Long? = null,
+        @Query("mineOnly") mineOnly: Boolean = false,
+        @Header("Authorization") token: String
+    ): APIResponse<List<V2StudyGroupVO>>
+
+    @POST("community/groups")
+    suspend fun groupCreate(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<V2StudyGroupVO>
+
+    @POST("community/groups/join")
+    suspend fun groupJoin(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<V2StudyGroupVO>
+
+    @POST("community/groups/{groupId}/leave")
+    suspend fun groupLeave(
+        @Path("groupId") groupId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<String>
+
+    @POST("community/groups/{groupId}/checkin")
+    suspend fun groupCheckin(
+        @Path("groupId") groupId: Long,
+        @Body body: Map<String, Any>? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @GET("community/groups/{groupId}/ranking")
+    suspend fun groupRanking(
+        @Path("groupId") groupId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<V2GroupRankingVO>
+
+    // ---------- v2.2 语音听背 ----------
+    @GET("learning/audio-playlist")
+    suspend fun audioPlaylist(
+        @Query("subjectId") subjectId: Long? = null,
+        @Query("chapterId") chapterId: Long? = null,
+        @Query("limit") limit: Int = 20,
+        @Header("Authorization") token: String
+    ): APIResponse<List<V2AudioPlaylistItemVO>>
+
+    // ---------- v2.3 考前高危预测 ----------
+    @GET("learning/sprint/risk-report")
+    suspend fun sprintRiskReport(
+        @Query("subjectId") subjectId: Long? = null,
+        @Query("topK") topK: Int = 20,
+        @Header("Authorization") token: String
+    ): APIResponse<V2SprintRiskReportVO>
+
+    @GET("learning/sprint/cheat-sheet")
+    suspend fun sprintCheatSheet(
+        @Query("subjectId") subjectId: Long? = null,
+        @Query("topK") topK: Int = 30,
+        @Header("Authorization") token: String
+    ): APIResponse<String>
+}
+
+// MARK: - v1.9 - v2.3 VO 契约（字段名逐字对齐后端）
+
+data class V2FsrsCardPreviewVO(
+    @SerializedName("cardId") val cardId: Long,
+    @SerializedName("schedulerAlgorithm") val schedulerAlgorithm: String?,
+    @SerializedName("desiredRetention") val desiredRetention: Double?,
+    @SerializedName("currentRetrievabilityPercent") val currentRetrievabilityPercent: Double?,
+    @SerializedName("currentStability") val currentStability: Double?,
+    @SerializedName("currentDifficulty") val currentDifficulty: Double?,
+    @SerializedName("currentState") val currentState: String?,
+    @SerializedName("options") val options: List<V2GradeOption> = emptyList()
+)
+
+data class V2GradeOption(
+    @SerializedName("grade") val grade: Int,
+    @SerializedName("label") val label: String?,
+    @SerializedName("intervalDays") val intervalDays: Int,
+    @SerializedName("nextStability") val nextStability: Double?,
+    @SerializedName("nextDifficulty") val nextDifficulty: Double?
+)
+
+data class V2FsrsForecastVO(
+    @SerializedName("forecastDays") val forecastDays: Int?,
+    @SerializedName("simulatedRetention") val simulatedRetention: Double?,
+    @SerializedName("totalTrackedCards") val totalTrackedCards: Int?,
+    @SerializedName("avgDailyDue") val avgDailyDue: Double?,
+    @SerializedName("dailyItems") val dailyItems: List<V2DailyForecastItem> = emptyList()
+)
+
+data class V2DailyForecastItem(
+    @SerializedName("date") val date: String,
+    @SerializedName("estimatedDueCount") val estimatedDueCount: Int,
+    @SerializedName("expectedAvgRetentionPercent") val expectedAvgRetentionPercent: Double?
+)
+
+data class V2FsrsSettingsVO(
+    @SerializedName("schedulerAlgorithm") val schedulerAlgorithm: String?,
+    @SerializedName("desiredRetention") val desiredRetention: Double?,
+    @SerializedName("migratedCardCount") val migratedCardCount: Long?,
+    @SerializedName("totalProgressCount") val totalProgressCount: Long?
+)
+
+data class V2FsrsMigrateResultVO(
+    @SerializedName("migratedCount") val migratedCount: Int?,
+    @SerializedName("schedulerAlgorithm") val schedulerAlgorithm: String?,
+    @SerializedName("desiredRetention") val desiredRetention: Double?
+)
+
+data class V2FsrsCalibrateResultVO(
+    @SerializedName("calibrated") val calibrated: Boolean,
+    @SerializedName("sampleCount") val sampleCount: Int?,
+    @SerializedName("minRequiredSamples") val minRequiredSamples: Int?,
+    @SerializedName("observedRetentionPercent") val observedRetentionPercent: Double?,
+    @SerializedName("baselineLoss") val baselineLoss: Double?,
+    @SerializedName("calibratedLoss") val calibratedLoss: Double?,
+    @SerializedName("stabilityScaleFactor") val stabilityScaleFactor: Double?,
+    @SerializedName("calibratedAt") val calibratedAt: String?,
+    @SerializedName("message") val message: String?
+)
+
+data class V2RoadmapTodayVO(
+    @SerializedName("hasActiveRoadmap") val hasActiveRoadmap: Boolean?,
+    @SerializedName("roadmapId") val roadmapId: Long?,
+    @SerializedName("roadmapTitle") val roadmapTitle: String?,
+    @SerializedName("daysToExam") val daysToExam: Long?,
+    @SerializedName("currentWeekIndex") val currentWeekIndex: Int?,
+    @SerializedName("dailyNewTarget") val dailyNewTarget: Int?,
+    @SerializedName("todayDueReviewCount") val todayDueReviewCount: Int?,
+    @SerializedName("paceStatus") val paceStatus: String?,
+    @SerializedName("newCards") val newCards: List<V2TodayNewCardItem> = emptyList()
+)
+
+data class V2TodayNewCardItem(
+    @SerializedName("cardId") val cardId: Long,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("subjectName") val subjectName: String?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("chapterName") val chapterName: String?,
+    @SerializedName("frontContent") val frontContent: String?,
+    @SerializedName("cardType") val cardType: String?
+)
+
+data class V2RoadmapDetailVO(
+    @SerializedName("roadmapId") val roadmapId: Long?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("targetExamDate") val targetExamDate: String?,
+    @SerializedName("daysToExam") val daysToExam: Long?,
+    @SerializedName("subjectIds") val subjectIds: List<Long> = emptyList(),
+    @SerializedName("dailyNewCards") val dailyNewCards: Int?,
+    @SerializedName("dailyMinutes") val dailyMinutes: Int?,
+    @SerializedName("sprintReserveDays") val sprintReserveDays: Int?,
+    @SerializedName("totalTargetCards") val totalTargetCards: Int?,
+    @SerializedName("totalCompletedCards") val totalCompletedCards: Int?,
+    @SerializedName("completionRatePercent") val completionRatePercent: Double?,
+    @SerializedName("overloaded") val overloaded: Boolean?,
+    @SerializedName("suggestedDailyNewCards") val suggestedDailyNewCards: Int?,
+    @SerializedName("paceStatus") val paceStatus: String?,
+    @SerializedName("behindCards") val behindCards: Int?,
+    @SerializedName("status") val status: String?,
+    @SerializedName("lastReplannedAt") val lastReplannedAt: String?,
+    @SerializedName("milestones") val milestones: List<V2MilestoneVO> = emptyList()
+)
+
+data class V2MilestoneVO(
+    @SerializedName("milestoneId") val milestoneId: Long?,
+    @SerializedName("weekIndex") val weekIndex: Int?,
+    @SerializedName("startDate") val startDate: String?,
+    @SerializedName("endDate") val endDate: String?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("subjectName") val subjectName: String?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("chapterName") val chapterName: String?,
+    @SerializedName("targetCards") val targetCards: Int?,
+    @SerializedName("completedCards") val completedCards: Int?,
+    @SerializedName("status") val status: String?
+)
+
+data class V2ExamPaperVO(
+    @SerializedName("paperId") val paperId: Long,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("title") val title: String,
+    @SerializedName("examYear") val examYear: Int?,
+    @SerializedName("paperType") val paperType: String?,
+    @SerializedName("durationMinutes") val durationMinutes: Int?,
+    @SerializedName("totalScore") val totalScore: Double?,
+    @SerializedName("questionCount") val questionCount: Int?,
+    @SerializedName("status") val status: String?,
+    @SerializedName("createTime") val createTime: String?,
+    @SerializedName("attemptCount") val attemptCount: Int?,
+    @SerializedName("bestScore") val bestScore: Double?
+)
+
+data class V2ExamQuestionVO(
+    @SerializedName("questionId") val questionId: Long,
+    @SerializedName("paperId") val paperId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("relatedCardId") val relatedCardId: Long?,
+    @SerializedName("questionNo") val questionNo: Int?,
+    @SerializedName("questionType") val questionType: String?,
+    @SerializedName("stem") val stem: String?,
+    @SerializedName("optionsJson") val optionsJson: String?,
+    @SerializedName("score") val score: Double?,
+    @SerializedName("difficultyLevel") val difficultyLevel: Int?,
+    @SerializedName("userAnswer") val userAnswer: String?,
+    @SerializedName("answer") val answer: String?,
+    @SerializedName("analysis") val analysis: String?,
+    @SerializedName("isCorrect") val isCorrect: Int?,
+    @SerializedName("scoreAwarded") val scoreAwarded: Double?,
+    @SerializedName("convertedCardId") val convertedCardId: Long?
+)
+
+data class V2ExamStartVO(
+    @SerializedName("attemptId") val attemptId: Long,
+    @SerializedName("paperId") val paperId: Long?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("durationMinutes") val durationMinutes: Int?,
+    @SerializedName("totalScore") val totalScore: Double?,
+    @SerializedName("startedAt") val startedAt: String?,
+    @SerializedName("questions") val questions: List<V2ExamQuestionVO> = emptyList()
+)
+
+data class V2ExamReportVO(
+    @SerializedName("attemptId") val attemptId: Long,
+    @SerializedName("paperId") val paperId: Long?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("obtainedScore") val obtainedScore: Double?,
+    @SerializedName("totalScore") val totalScore: Double?,
+    @SerializedName("correctCount") val correctCount: Int,
+    @SerializedName("wrongCount") val wrongCount: Int,
+    @SerializedName("pendingEssayCount") val pendingEssayCount: Int,
+    @SerializedName("spentSeconds") val spentSeconds: Int,
+    @SerializedName("submittedAt") val submittedAt: String?,
+    @SerializedName("typeAccuracies") val typeAccuracies: List<V2TypeAccuracyItem> = emptyList(),
+    @SerializedName("subjectAccuracies") val subjectAccuracies: List<V2SubjectAccuracyItem> = emptyList(),
+    @SerializedName("questions") val questions: List<V2ExamQuestionVO> = emptyList()
+)
+
+data class V2TypeAccuracyItem(
+    @SerializedName("questionType") val questionType: String?,
+    @SerializedName("total") val total: Int,
+    @SerializedName("correct") val correct: Int,
+    @SerializedName("accuracyPercent") val accuracyPercent: Double
+)
+
+data class V2SubjectAccuracyItem(
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("total") val total: Int,
+    @SerializedName("correct") val correct: Int,
+    @SerializedName("accuracyPercent") val accuracyPercent: Double
+)
+
+data class V2ExamAttemptSummaryVO(
+    @SerializedName("attemptId") val attemptId: Long,
+    @SerializedName("paperId") val paperId: Long?,
+    @SerializedName("paperTitle") val paperTitle: String?,
+    @SerializedName("status") val status: String?,
+    @SerializedName("obtainedScore") val obtainedScore: Double?,
+    @SerializedName("totalScore") val totalScore: Double?,
+    @SerializedName("correctCount") val correctCount: Int?,
+    @SerializedName("wrongCount") val wrongCount: Int?,
+    @SerializedName("spentSeconds") val spentSeconds: Int?,
+    @SerializedName("startedAt") val startedAt: String?,
+    @SerializedName("submittedAt") val submittedAt: String?
+)
+
+data class V2KnowledgeGraphVO(
+    @SerializedName("centerCardId") val centerCardId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("nodes") val nodes: List<V2GraphNodeVO> = emptyList(),
+    @SerializedName("edges") val edges: List<V2GraphEdgeVO> = emptyList()
+)
+
+data class V2GraphNodeVO(
+    @SerializedName("cardId") val cardId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("difficultyLevel") val difficultyLevel: Int?,
+    @SerializedName("masteryStatus") val masteryStatus: Int?,
+    @SerializedName("depth") val depth: Int?
+)
+
+data class V2GraphEdgeVO(
+    @SerializedName("edgeId") val edgeId: Long?,
+    @SerializedName("sourceCardId") val sourceCardId: Long?,
+    @SerializedName("targetCardId") val targetCardId: Long?,
+    @SerializedName("edgeType") val edgeType: String?,
+    @SerializedName("weight") val weight: Double?,
+    @SerializedName("reason") val reason: String?,
+    @SerializedName("sourceType") val sourceType: String?
+)
+
+data class V2SimilarCardVO(
+    @SerializedName("cardId") val cardId: Long,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("frontContent") val frontContent: String?,
+    @SerializedName("similarity") val similarity: Double?,
+    @SerializedName("source") val source: String?
+)
+
+data class V2PlazaDeckVO(
+    @SerializedName("deckId") val deckId: Long,
+    @SerializedName("ownerId") val ownerId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("deckName") val deckName: String?,
+    @SerializedName("description") val description: String?,
+    @SerializedName("coverTheme") val coverTheme: String?,
+    @SerializedName("shareCode") val shareCode: String?,
+    @SerializedName("cloneCount") val cloneCount: Int?,
+    @SerializedName("subscriberCount") val subscriberCount: Int?,
+    @SerializedName("ratingAvg") val ratingAvg: Double?,
+    @SerializedName("ratingCount") val ratingCount: Int?,
+    @SerializedName("contentVersion") val contentVersion: Int?,
+    @SerializedName("hotScore") val hotScore: Double?,
+    @SerializedName("subscribed") val subscribed: Boolean?,
+    @SerializedName("syncedVersion") val syncedVersion: Int?,
+    @SerializedName("myRating") val myRating: Int?,
+    @SerializedName("hasUpdate") val hasUpdate: Boolean?,
+    @SerializedName("updateTime") val updateTime: String?
+)
+
+data class V2StudyGroupVO(
+    @SerializedName("groupId") val groupId: Long,
+    @SerializedName("groupName") val groupName: String?,
+    @SerializedName("description") val description: String?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("inviteCode") val inviteCode: String?,
+    @SerializedName("ownerId") val ownerId: Long?,
+    @SerializedName("maxMembers") val maxMembers: Int?,
+    @SerializedName("memberCount") val memberCount: Int?,
+    @SerializedName("dailyTargetCards") val dailyTargetCards: Int?,
+    @SerializedName("isPublic") val isPublic: Int?,
+    @SerializedName("joined") val joined: Boolean?,
+    @SerializedName("createTime") val createTime: String?
+)
+
+data class V2GroupRankingVO(
+    @SerializedName("groupId") val groupId: Long?,
+    @SerializedName("totalMembers") val totalMembers: Int?,
+    @SerializedName("todayCheckinCount") val todayCheckinCount: Int?,
+    @SerializedName("todayCheckinRatePercent") val todayCheckinRatePercent: Double?,
+    @SerializedName("rankings") val rankings: List<V2RankItem> = emptyList()
+)
+
+data class V2RankItem(
+    @SerializedName("rank") val rank: Int?,
+    @SerializedName("userId") val userId: Long?,
+    @SerializedName("checkinDays") val checkinDays: Int?,
+    @SerializedName("totalCards") val totalCards: Int?,
+    @SerializedName("checkedInToday") val checkedInToday: Boolean?
+)
+
+data class V2AudioPlaylistItemVO(
+    @SerializedName("cardId") val cardId: Long,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("frontSpeech") val frontSpeech: String?,
+    @SerializedName("backSpeech") val backSpeech: String?,
+    @SerializedName("pauseSeconds") val pauseSeconds: Int?
+)
+
+data class V2SprintRiskReportVO(
+    @SerializedName("totalReturned") val totalReturned: Int?,
+    @SerializedName("highRiskCount") val highRiskCount: Int?,
+    @SerializedName("mediumRiskCount") val mediumRiskCount: Int?,
+    @SerializedName("items") val items: List<V2RiskCardItem> = emptyList()
+)
+
+data class V2RiskCardItem(
+    @SerializedName("cardId") val cardId: Long,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("frontContent") val frontContent: String?,
+    @SerializedName("backContent") val backContent: String?,
+    @SerializedName("riskScore") val riskScore: Int?,
+    @SerializedName("riskLevel") val riskLevel: String?,
+    @SerializedName("retrievabilityPercent") val retrievabilityPercent: Double?,
+    @SerializedName("failStreak") val failStreak: Int?
+)

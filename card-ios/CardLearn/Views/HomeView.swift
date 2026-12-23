@@ -16,6 +16,9 @@ struct HomeView: View {
     @State private var selectedSubject: Subject?
     @State private var showCardDetail: Bool = false
     @State private var selectedCard: Card?
+    @State private var showRoadmap: Bool = false
+    @State private var showExam: Bool = false
+    @State private var showPlaza: Bool = false
 
     private let apiService = CardApiService.shared
 
@@ -115,6 +118,26 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, AppSpacing.lg)
 
+                    // v2.7 备考工具入口
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        AppSectionHeader(title: "备考工具", subtitle: "路线 · 真题 · 广场")
+                        VStack(spacing: 0) {
+                            AppMenuRow(icon: "calendar.badge.clock", title: "备考路线图", subtitle: "今日任务与周里程碑") {
+                                showRoadmap = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "doc.text.fill", title: "真题模考", subtitle: "限时答题与诊断报告") {
+                                showExam = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "square.stack.3d.up", title: "卡组广场", subtitle: "共享卡组与研友自习室") {
+                                showPlaza = true
+                            }
+                        }
+                        .appCardStyle(radius: AppRadius.lg, padding: 0)
+                    }
+                    .padding(.horizontal, AppSpacing.lg)
+
                     // 今日推荐
                     VStack(spacing: AppSpacing.md) {
                         AppSectionHeader(title: "今日推荐", subtitle: "精选高频考点")
@@ -165,6 +188,15 @@ struct HomeView: View {
                         subjectName: card.subjectName ?? "知识点卡片"
                     )
                 }
+            }
+            .navigationDestination(isPresented: $showRoadmap) {
+                RoadmapView()
+            }
+            .navigationDestination(isPresented: $showExam) {
+                ExamView()
+            }
+            .navigationDestination(isPresented: $showPlaza) {
+                PlazaView()
             }
         }
         .onAppear {

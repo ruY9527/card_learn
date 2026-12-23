@@ -529,6 +529,14 @@ Page({
     wx.navigateTo({ url: '/pages/plaza/plaza' })
   },
 
+  goAudio() {
+    wx.navigateTo({ url: '/pages/audio/audio' })
+  },
+
+  goSprint() {
+    wx.navigateTo({ url: '/pages/sprint/sprint' })
+  },
+
   // 页面隐藏时关闭下拉面板
   onHide() {
     this.setData({

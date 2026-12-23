@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.card.learn.android.models.*
 import com.card.learn.android.network.RetrofitClient
+import com.card.learn.android.screens.exam.ExamScreen
+import com.card.learn.android.screens.plaza.PlazaScreen
+import com.card.learn.android.screens.roadmap.RoadmapScreen
 import com.card.learn.android.ui.theme.AppColor
 import com.card.learn.android.viewmodel.AppViewModel
 import kotlinx.coroutines.launch
@@ -55,6 +58,9 @@ fun HomeScreen(
     var selectedSubject by remember { mutableStateOf<Subject?>(null) }
     var navigateToCardDetail by remember { mutableStateOf(false) }
     var selectedCard by remember { mutableStateOf<Card?>(null) }
+    var navigateToRoadmap by remember { mutableStateOf(false) }
+    var navigateToExam by remember { mutableStateOf(false) }
+    var navigateToPlaza by remember { mutableStateOf(false) }
 
     fun calculateDefaultCountdown() {
         val now = Calendar.getInstance()
@@ -137,6 +143,21 @@ fun HomeScreen(
 
             isLoading = false
         }
+    }
+
+    if (navigateToRoadmap) {
+        RoadmapScreen(appViewModel = appViewModel, onBack = { navigateToRoadmap = false })
+        return
+    }
+
+    if (navigateToExam) {
+        ExamScreen(appViewModel = appViewModel, onBack = { navigateToExam = false })
+        return
+    }
+
+    if (navigateToPlaza) {
+        PlazaScreen(appViewModel = appViewModel, onBack = { navigateToPlaza = false })
+        return
     }
 
     if (navigateToStudy && selectedSubject != null) {
@@ -325,6 +346,28 @@ fun HomeScreen(
             }
         }
 
+        // v2.7 备考工具入口
+        item {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text(
+                    text = "备考工具",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AppColor.TextPrimary,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column {
+                        HomeToolRow("备考路线图", "今日任务与周里程碑") { navigateToRoadmap = true }
+                        HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                        HomeToolRow("真题模考", "限时答题与诊断报告") { navigateToExam = true }
+                        HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                        HomeToolRow("卡组广场", "共享卡组与研友自习室") { navigateToPlaza = true }
+                    }
+                }
+            }
+        }
+
         // Recommended cards
         item {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -495,5 +538,22 @@ fun RecommendCardItem(card: Card, onClick: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun HomeToolRow(title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = AppColor.TextPrimary)
+            Text(subtitle, fontSize = 12.sp, color = AppColor.TextSecondary)
+        }
+        Text(">", fontSize = 16.sp, color = AppColor.DisabledText)
     }
 }

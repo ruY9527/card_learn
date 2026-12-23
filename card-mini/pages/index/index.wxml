@@ -107,7 +107,7 @@
   <!-- ============ 快捷工具（v2.6 核心入口） ============ -->
   <view class="ds-section-header">
     <text class="ds-section-title">备考工具</text>
-    <text class="ds-section-extra">路线 · 真题 · 广场</text>
+    <text class="ds-section-extra">路线 · 真题 · 听背 · 冲刺</text>
   </view>
 
   <view class="quick-tools">
@@ -138,6 +138,26 @@
       <view class="quick-tool-texts">
         <text class="quick-tool-title">卡组广场与自习室</text>
         <text class="quick-tool-sub">订阅共享卡组打卡</text>
+      </view>
+      <view class="ds-chevron"></view>
+    </view>
+    <view class="quick-tool ds-card" bindtap="goAudio">
+      <view class="quick-tool-tray">
+        <view class="ds-icon ds-icon-sound quick-tool-icon"></view>
+      </view>
+      <view class="quick-tool-texts">
+        <text class="quick-tool-title">通勤语音听背</text>
+        <text class="quick-tool-sub">清洗朗读与停顿倒计时</text>
+      </view>
+      <view class="ds-chevron"></view>
+    </view>
+    <view class="quick-tool ds-card" bindtap="goSprint">
+      <view class="quick-tool-tray">
+        <view class="ds-icon ds-icon-report quick-tool-icon"></view>
+      </view>
+      <view class="quick-tool-texts">
+        <text class="quick-tool-title">考前高危预测</text>
+        <text class="quick-tool-sub">风险分级与速查讲义</text>
       </view>
       <view class="ds-chevron"></view>
     </view>

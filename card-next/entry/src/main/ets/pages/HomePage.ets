@@ -84,6 +84,43 @@ struct HomePage {
           .columnsTemplate('1fr 1fr 1fr 1fr').columnsGap(8).rowsGap(8)
           .width('100%').padding({ left: 16, right: 16, top: 8 })
 
+          Text('备考工具').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#303133')
+            .width('100%').padding({ left: 16, top: 20 })
+
+          Column() {
+            Row() {
+              Column() {
+                Text('备考路线图').fontSize(15).fontWeight(FontWeight.Medium).fontColor('#303133')
+                Text('今日任务与周里程碑').fontSize(12).fontColor('#909399').margin({ top: 2 })
+              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+              Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')
+            }
+            .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
+            .onClick(() => { router.pushUrl({ url: 'pages/RoadmapPage' }) })
+
+            Row() {
+              Column() {
+                Text('真题模考').fontSize(15).fontWeight(FontWeight.Medium).fontColor('#303133')
+                Text('限时答题与诊断报告').fontSize(12).fontColor('#909399').margin({ top: 2 })
+              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+              Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')
+            }
+            .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
+            .onClick(() => { router.pushUrl({ url: 'pages/ExamPage' }) })
+
+            Row() {
+              Column() {
+                Text('卡组广场').fontSize(15).fontWeight(FontWeight.Medium).fontColor('#303133')
+                Text('共享卡组与研友自习室').fontSize(12).fontColor('#909399').margin({ top: 2 })
+              }.layoutWeight(1).alignItems(HorizontalAlign.Start)
+              Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')
+            }
+            .width('100%').padding({ left: 16, right: 16, top: 12, bottom: 12 })
+            .onClick(() => { router.pushUrl({ url: 'pages/PlazaPage' }) })
+          }
+          .width('100%').margin({ left: 16, right: 16, top: 8 })
+          .backgroundColor(Color.White).borderRadius(12)
+
           Text('推荐卡片').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#303133')
             .width('100%').padding({ left: 16, top: 20 })
 

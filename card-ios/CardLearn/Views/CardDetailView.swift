@@ -23,6 +23,9 @@ struct CardDetailView: View {
     @State private var aiAction: String = "explain"
     @State private var aiEnabled: Bool = false
 
+    // FSRS 实时记忆保留率与四档间隔预览（v2.7）
+    @State private var fsrsPreview: V2FsrsCardPreviewVO?
+
     private let apiService = LearningApiService.shared
 
     private var currentCard: Card? {
@@ -87,6 +90,26 @@ struct CardDetailView: View {
             )
 
             if let card = currentCard {
+                // FSRS 实时记忆保留率标签
+                if let preview = fsrsPreview {
+                    HStack(spacing: 6) {
+                        Image(systemName: "brain.head.profile")
+                        Text("记忆保留率 \(formatPercent(preview.currentRetrievabilityPercent))")
+                        if let algo = preview.schedulerAlgorithm {
+                            Text(algo)
+                        }
+                    }
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(AppColor.primary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(AppColor.primarySoft)
+                    .clipShape(Capsule())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.top, AppSpacing.sm)
+                }
+
                 // 统一 3D 翻转卡片
                 UnifiedFlashcardView(
                     frontContent: card.frontContent,
@@ -134,6 +157,28 @@ struct CardDetailView: View {
                 )
                 .padding(.horizontal, AppSpacing.lg)
                 .padding(.bottom, isFlipped && aiEnabled ? AppSpacing.sm : AppSpacing.lg)
+
+                // FSRS 四档预计下次间隔
+                if let preview = fsrsPreview, !preview.options.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(preview.options, id: \.grade) { option in
+                            VStack(spacing: 2) {
+                                Text(option.label ?? "档位 \(option.grade)")
+                                    .font(.system(size: 10))
+                                    .foregroundColor(AppColor.textSecondary)
+                                Text("\(option.intervalDays) 天")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundColor(AppColor.primary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(AppColor.subtleBackground)
+                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                        }
+                    }
+                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.bottom, AppSpacing.sm)
+                }
 
                 // AI 伴学入口：翻转后且服务端开启 AI 时展示
                 if isFlipped && aiEnabled {
@@ -187,16 +232,36 @@ struct CardDetailView: View {
             updateProgress()
             fetchCommentCount()
             loadAiQuota()
+            loadFsrsPreview()
         }
         .onChange(of: currentCardIndex) { _ in
             commentCount = 0
             showAiSheet = false
+            fsrsPreview = nil
             fetchCommentCount()
+            loadFsrsPreview()
         }
         .alert("提交失败", isPresented: $showError) {
             Button("确定", role: .cancel) {}
         } message: {
             Text(errorMessage)
+        }
+    }
+
+    private func formatPercent(_ value: Double?) -> String {
+        guard let value = value else { return "0%" }
+        return String(format: "%.1f%%", value)
+    }
+
+    private func loadFsrsPreview() {
+        guard let card = currentCard, !appState.token.isEmpty else { return }
+        let cardId = card.cardId
+        let token = appState.token
+        Task {
+            if let preview = try? await V2ApiService.shared.fsrsPreview(cardId: cardId, token: token),
+               preview.cardId == cardId {
+                await MainActor.run { self.fsrsPreview = preview }
+            }
         }
     }
 

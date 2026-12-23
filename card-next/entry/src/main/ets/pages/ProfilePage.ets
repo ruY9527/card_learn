@@ -39,6 +39,30 @@ struct ProfilePage {
       List({ space: 1 }) {
         ListItem() {
           Row() {
+            Text('备考路线图').fontSize(15).fontColor('#303133')
+            Blank()
+            Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')
+          }.width('100%').height(52).padding({ left: 16, right: 16 }).backgroundColor(Color.White)
+        }.onClick(() => { router.pushUrl({ url: 'pages/RoadmapPage' }) })
+
+        ListItem() {
+          Row() {
+            Text('真题模考').fontSize(15).fontColor('#303133')
+            Blank()
+            Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')
+          }.width('100%').height(52).padding({ left: 16, right: 16 }).backgroundColor(Color.White)
+        }.onClick(() => { router.pushUrl({ url: 'pages/ExamPage' }) })
+
+        ListItem() {
+          Row() {
+            Text('卡组广场').fontSize(15).fontColor('#303133')
+            Blank()
+            Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')
+          }.width('100%').height(52).padding({ left: 16, right: 16 }).backgroundColor(Color.White)
+        }.onClick(() => { router.pushUrl({ url: 'pages/PlazaPage' }) })
+
+        ListItem() {
+          Row() {
             Text('激励中心').fontSize(15).fontColor('#303133')
             Blank()
             Image($r('sys.symbol.chevron_right')).width(16).height(16).fillColor('#C0C4CC')

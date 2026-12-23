@@ -1,0 +1,48 @@
+<view class="au-page">
+  <view class="au-hero">
+    <view class="au-hero-title">通勤语音听背</view>
+    <view class="au-hero-sub">清洗朗读文本 · 思考停顿 · 逐题推进</view>
+    <view class="au-progress-line">
+      <text class="au-progress-text">{{items.length > 0 ? (currentIndex + 1) : 0}} / {{items.length}}</text>
+      <text class="au-progress-text">{{playing ? '播放中' : '已暂停'}}</text>
+    </view>
+    <view class="au-track">
+      <view class="au-track-fill" style="width: {{progressPercent}}%"></view>
+    </view>
+  </view>
+
+  <view wx:if="{{items.length === 0 && !loading}}" class="au-empty">暂无听背播放队列</view>
+
+  <view wx:if="{{current}}" class="au-player">
+    <view class="au-card-top">
+      <text class="au-badge">题目朗读</text>
+      <text class="au-pause">思考停顿 {{countdown}} 秒</text>
+    </view>
+    <view class="au-speech">{{current.frontSpeech}}</view>
+
+    <view wx:if="{{showAnswer}}" class="au-answer">
+      <view class="au-badge au-badge-answer">参考答案</view>
+      <view class="au-answer-text">{{current.backSpeech}}</view>
+    </view>
+    <view wx:else class="au-answer-hint">停顿结束后自动显示参考答案</view>
+
+    <view class="au-controls">
+      <button class="au-btn-ghost" bindtap="onPrev">上一题</button>
+      <button class="au-btn-primary" bindtap="onTogglePlay">{{playing ? '暂停' : '开始播放'}}</button>
+      <button class="au-btn-ghost" bindtap="onNext">下一题</button>
+    </view>
+    <view class="au-controls">
+      <button class="au-btn-soft" bindtap="onToggleAnswer">{{showAnswer ? '隐藏答案' : '查看答案'}}</button>
+      <button class="au-btn-soft" bindtap="onCopyText">复制当前文本</button>
+    </view>
+  </view>
+
+  <view wx:if="{{items.length > 0}}" class="au-section-title">播放队列</view>
+  <view wx:for="{{items}}" wx:key="cardId" class="au-row {{index === currentIndex ? 'active' : ''}}" data-index="{{index}}" bindtap="onSelectItem">
+    <view class="au-row-index">{{index + 1}}</view>
+    <view class="au-row-body">
+      <view class="au-row-text">{{item.frontSpeech}}</view>
+      <view class="au-row-meta">卡片 {{item.cardId}} · 停顿 {{item.pauseSeconds}} 秒</view>
+    </view>
+  </view>
+</view>

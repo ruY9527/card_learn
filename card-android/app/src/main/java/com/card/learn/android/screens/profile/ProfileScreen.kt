@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.card.learn.android.models.*
 import com.card.learn.android.network.RetrofitClient
+import com.card.learn.android.screens.exam.ExamScreen
+import com.card.learn.android.screens.plaza.PlazaScreen
+import com.card.learn.android.screens.roadmap.RoadmapScreen
 import com.card.learn.android.ui.theme.AppColor
 import com.card.learn.android.viewmodel.AppViewModel
 import kotlinx.coroutines.launch
@@ -42,6 +45,22 @@ fun ProfileScreen(
     var deletePassword by remember { mutableStateOf("") }
     var deleteError by remember { mutableStateOf("") }
     var sprintConfig by remember { mutableStateOf<SprintConfig?>(null) }
+    var navigateToRoadmap by remember { mutableStateOf(false) }
+    var navigateToExam by remember { mutableStateOf(false) }
+    var navigateToPlaza by remember { mutableStateOf(false) }
+
+    if (navigateToRoadmap) {
+        RoadmapScreen(appViewModel = appViewModel, onBack = { navigateToRoadmap = false })
+        return
+    }
+    if (navigateToExam) {
+        ExamScreen(appViewModel = appViewModel, onBack = { navigateToExam = false })
+        return
+    }
+    if (navigateToPlaza) {
+        PlazaScreen(appViewModel = appViewModel, onBack = { navigateToPlaza = false })
+        return
+    }
 
     LaunchedEffect(Unit) {
         try {
@@ -190,6 +209,34 @@ fun ProfileScreen(
                                 fontSize = 12.sp,
                                 color = AppColor.TextSecondary
                             )
+                        }
+                    }
+                }
+            }
+
+            // v2.7 核心备考入口
+            item {
+                SectionHeader("核心备考")
+            }
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Column {
+                        ProfileToolRow("备考路线图", "今日任务与周里程碑") {
+                            if (appViewModel.isLoggedIn) navigateToRoadmap = true else showLoginDialog = true
+                        }
+                        HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                        ProfileToolRow("真题模考", "限时答题与错题回流") {
+                            if (appViewModel.isLoggedIn) navigateToExam = true else showLoginDialog = true
+                        }
+                        HorizontalDivider(modifier = Modifier.padding(start = 16.dp))
+                        ProfileToolRow("卡组广场", "共享卡组与自习室打卡") {
+                            if (appViewModel.isLoggedIn) navigateToPlaza = true else showLoginDialog = true
                         }
                     }
                 }
@@ -558,5 +605,22 @@ fun FeedbackSection(isLoggedIn: Boolean, onNeedLogin: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProfileToolRow(title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = AppColor.TextPrimary)
+            Text(subtitle, fontSize = 12.sp, color = AppColor.TextSecondary)
+        }
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = AppColor.DisabledText)
     }
 }

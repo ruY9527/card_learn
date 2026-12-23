@@ -581,6 +581,14 @@ Page({
     wx.navigateTo({ url: '/pages/plaza/plaza' })
   },
 
+  goAudio() {
+    wx.navigateTo({ url: '/pages/audio/audio' })
+  },
+
+  goSprint() {
+    wx.navigateTo({ url: '/pages/sprint/sprint' })
+  },
+
   // 下拉刷新
   onPullDownRefresh() {
     this.checkLoginStatus()

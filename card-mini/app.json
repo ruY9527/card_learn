@@ -25,7 +25,9 @@
     "pages/email-auth/email-auth",
     "pages/roadmap/roadmap",
     "pages/exam/exam",
-    "pages/plaza/plaza"
+    "pages/plaza/plaza",
+    "pages/audio/audio",
+    "pages/sprint/sprint"
   ],
   "window": {
     "navigationBarTextStyle": "black",
