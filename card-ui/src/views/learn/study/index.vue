@@ -80,6 +80,7 @@
         :ai-quota="aiQuota"
         @open-action="openAi"
         @adopt-status="handleAdoptStatus"
+        @jump-card="handleJumpCard"
       />
 
       <div class="bottom-nav">
@@ -209,7 +210,7 @@ const targetDeckId = ref<number | undefined>(undefined)
 const aiQuota = ref<AiQuotaVO | null>(null)
 const aiDrawerVisible = ref(false)
 const shortcutHelpVisible = ref(false)
-const aiAction = ref<'explain' | 'compare' | 'feynman'>('explain')
+const aiAction = ref<'explain' | 'compare' | 'feynman' | 'tutor'>('explain')
 const aiEnabled = computed(() => !!aiQuota.value?.enabled)
 const currentCard = computed(() => cards.value[currentIndex.value] || {})
 
@@ -285,12 +286,21 @@ const fetchAiQuota = async () => {
   if (!userStore.token) { aiQuota.value = null; return }
   try { aiQuota.value = (await getAiQuota()).data } catch { aiQuota.value = null }
 }
-const openAi = (action: 'explain' | 'compare' | 'feynman') => {
+const openAi = (action: 'explain' | 'compare' | 'feynman' | 'tutor') => {
   if (!currentCard.value.cardId) return
   aiAction.value = action
   aiDrawerVisible.value = true
 }
 const handleAdoptStatus = (status: number) => markStatus(status)
+const handleJumpCard = (cardId: number) => {
+  const idx = cards.value.findIndex((c) => c.cardId === cardId)
+  if (idx < 0) {
+    ElMessage.info('引用卡片不在当前卡组中')
+    return
+  }
+  currentIndex.value = idx
+  aiDrawerVisible.value = false
+}
 watch(aiDrawerVisible, (visible) => { if (!visible) fetchAiQuota() })
 
 const statusLabelMap: Record<string, string> = { learned: '已学习', mastered: '已掌握', review: '待复习', unlearned: '未学习' }

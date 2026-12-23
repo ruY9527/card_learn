@@ -45,6 +45,23 @@
           <el-button @click="handleJoinByCode">邀请码加入</el-button>
           <el-button type="primary" @click="createVisible = true">创建小组</el-button>
         </div>
+        <el-card class="presence-card" v-if="activeGroupId">
+          <template #header>
+            <span>实时专注中（{{ presence ? presence.focusingCount : 0 }} 人）</span>
+            <el-button link type="primary" size="small" @click="loadPresence">刷新</el-button>
+          </template>
+          <el-empty v-if="!presence || presence.members.length === 0" description="当前暂无小组研友正在专注番茄钟" :image-size="50" />
+          <div v-else class="presence-list">
+            <div v-for="m in presence.members" :key="m.userId" class="presence-item">
+              <div class="presence-avatar">{{ (m.nickname || '研').slice(0, 1) }}</div>
+              <div class="presence-info">
+                <div class="presence-name">{{ m.nickname || '研友' }}</div>
+                <div class="presence-sub">剩余 {{ m.remainingMinutes }} 分钟 · 已收到 {{ m.cheerCount }} 次加油</div>
+              </div>
+              <el-button size="small" type="warning" plain @click="handleCheer(m.userId)">加油</el-button>
+            </div>
+          </div>
+        </el-card>
         <el-row :gutter="16">
           <el-col :span="14">
             <el-table :data="groups" v-loading="loadingGroups" border>
@@ -59,6 +76,7 @@
                   <template v-else>
                     <el-button size="small" type="success" @click="handleCheckin(row.groupId)">打卡</el-button>
                     <el-button size="small" link @click="loadRanking(row.groupId)">榜单</el-button>
+                    <el-button size="small" link type="warning" @click="selectPresenceGroup(row.groupId)">实时</el-button>
                   </template>
                 </template>
               </el-table-column>
@@ -97,12 +115,15 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onActivated, onDeactivated, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   checkinStudyGroup,
+  cheerStudyGroupMember,
   createStudyGroup,
+  getStudyGroupPresence,
   getStudyGroupRanking,
+  type GroupPresenceVO,
   joinStudyGroup,
   listMyContributions,
   listPlazaDecks,
@@ -127,6 +148,9 @@ const ranking = ref<GroupRankingVO | null>(null)
 const rewardSummary = reactive({ totalExpAwarded: 0, count: 0 })
 const createVisible = ref(false)
 const newGroup = reactive({ groupName: '', description: '', dailyTargetCards: 20 })
+const activeGroupId = ref<number | null>(null)
+const presence = ref<GroupPresenceVO | null>(null)
+let presenceTimer: ReturnType<typeof setInterval> | null = null
 
 const loadDecks = async () => {
   loadingDecks.value = true
@@ -211,15 +235,78 @@ const loadRanking = async (groupId: number) => {
   ranking.value = res.data
 }
 
+const loadPresence = async () => {
+  if (!activeGroupId.value) return
+  try {
+    const res = await getStudyGroupPresence(activeGroupId.value)
+    presence.value = res.data
+  } catch {
+    presence.value = null
+  }
+}
+
+const stopPresencePolling = () => {
+  if (presenceTimer) {
+    clearInterval(presenceTimer)
+    presenceTimer = null
+  }
+}
+
+const startPresencePolling = () => {
+  stopPresencePolling()
+  if (activeTab.value !== 'groups' || !activeGroupId.value) return
+  loadPresence()
+  presenceTimer = setInterval(loadPresence, 30000)
+}
+
+const selectPresenceGroup = (groupId: number) => {
+  activeGroupId.value = groupId
+  startPresencePolling()
+}
+
+const handleCheer = async (targetUserId: number) => {
+  if (!activeGroupId.value) return
+  try {
+    const res = await cheerStudyGroupMember(activeGroupId.value, targetUserId)
+    ElMessage.info(res.data.message || '加油已送出')
+    loadPresence()
+  } catch {
+    ElMessage.error('送出加油失败，请稍后重试')
+  }
+}
+
+watch([activeTab, activeGroupId], () => {
+  startPresencePolling()
+})
+
 onMounted(() => {
   loadDecks()
-  loadGroups()
+  loadGroups().then(() => {
+    const joined = groups.value.find((g) => g.joined)
+    if (joined) activeGroupId.value = joined.groupId
+    startPresencePolling()
+  })
   loadRewards()
 })
+
+onActivated(() => startPresencePolling())
+onDeactivated(() => stopPresencePolling())
+onUnmounted(() => stopPresencePolling())
 </script>
 
 <style scoped>
 .plaza-page { padding: 4px 0; }
 .subpage-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .toolbar { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+.presence-card { margin-bottom: 14px; }
+.presence-list { display: flex; flex-direction: column; gap: 10px; }
+.presence-item { display: flex; align-items: center; gap: 12px; }
+.presence-avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: #eef1ff; color: #4f63f0; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+}
+.presence-info { flex: 1; }
+.presence-name { font-size: 14px; color: #303133; font-weight: 500; }
+.presence-sub { font-size: 12px; color: #909399; }
 </style>

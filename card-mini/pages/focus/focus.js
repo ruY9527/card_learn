@@ -1,4 +1,4 @@
-const { startFocusSession, finishFocusSession, getFocusSummary, getReadiness, getMilestoneCard } = require('../../utils/api/v2')
+const { startFocusSession, finishFocusSession, getFocusSummary, getReadiness, getMilestoneCard } = require('../../utils/request')
 
 Page({
   data: {

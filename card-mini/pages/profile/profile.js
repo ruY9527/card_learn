@@ -593,6 +593,10 @@ Page({
     wx.navigateTo({ url: '/pages/focus/focus' })
   },
 
+  goTutor() {
+    wx.navigateTo({ url: '/pages/tutor/tutor' })
+  },
+
   // 下拉刷新
   onPullDownRefresh() {
     this.checkLoginStatus()

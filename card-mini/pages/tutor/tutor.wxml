@@ -1,0 +1,60 @@
+<view class="tp-page">
+  <view class="tp-head">
+    <text class="tp-title">苏格拉底多轮私教</text>
+    <text class="tp-sub">反问引导思考，可针对细节持续追问</text>
+  </view>
+
+  <view class="tp-modes">
+    <view class="tp-mode {{mode === item.value ? 'active' : ''}}" wx:for="{{modes}}" wx:key="value" data-mode="{{item.value}}" bindtap="onSelectMode">{{item.label}}</view>
+  </view>
+
+  <view class="tp-sessions">
+    <scroll-view class="tp-session-scroll" scroll-x>
+      <view
+        class="tp-session-chip {{sessionId === item.sessionId ? 'active' : ''}}"
+        wx:for="{{sessions}}"
+        wx:key="sessionId"
+        data-id="{{item.sessionId}}"
+        bindtap="onSelectSession"
+      >{{item.title}}</view>
+    </scroll-view>
+    <view class="tp-session-ops">
+      <view class="tp-op-btn" bindtap="onCreateSession">新建会话</view>
+      <view class="tp-op-btn tp-op-danger" wx:if="{{sessionId}}" bindtap="onDeleteSession">清空会话</view>
+    </view>
+  </view>
+
+  <view class="tp-degrade" wx:if="{{degradeTip}}">{{degradeTip}}</view>
+
+  <scroll-view class="tp-messages" scroll-y scroll-into-view="{{scrollToId}}">
+    <view wx:if="{{!sessionId}}" class="tp-empty">点击「新建会话」开启多轮追问</view>
+    <block wx:else>
+      <view class="tp-msg {{item.role === 'user' ? 'is-user' : 'is-assistant'}}" wx:for="{{messages}}" wx:key="messageId" id="msg-{{item.messageId}}">
+        <text class="tp-role">{{item.role === 'user' ? '我' : 'AI 私教'}}</text>
+        <view class="tp-bubble">{{item.content}}</view>
+        <view class="tp-sources" wx:if="{{item.ragSources && item.ragSources.length > 0}}">
+          <text class="tp-source-label">引用来源</text>
+          <text class="tp-source-tag" wx:for="{{item.ragSources}}" wx:for-item="src" wx:key="cardId">#{{src.cardId}} {{src.frontTitle}}</text>
+        </view>
+      </view>
+      <view class="tp-msg is-assistant" wx:if="{{sending}}">
+        <text class="tp-role">AI 私教</text>
+        <view class="tp-bubble tp-placeholder">正在思考引导思路…</view>
+      </view>
+    </block>
+  </scroll-view>
+
+  <view class="tp-input" wx:if="{{sessionId}}">
+    <textarea
+      class="tp-textarea"
+      value="{{inputText}}"
+      placeholder="继续追问细节，例如「能举个数值例子吗」"
+      maxlength="2000"
+      bindinput="onInput"
+    />
+    <view class="tp-input-bar">
+      <text class="tp-hint">近 10 轮上下文 · 每次追问消耗 1 次配额</text>
+      <view class="tp-send {{sending || !inputText ? 'disabled' : ''}}" bindtap="onSend">发送</view>
+    </view>
+  </view>
+</view>

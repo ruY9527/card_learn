@@ -1,5 +1,6 @@
 package com.card.learn.module.learning;
 
+import com.card.learn.module.community.support.StudyGroupPresenceSupport;
 import com.card.learn.module.incentive.mapper.BizExpLogMapper;
 import com.card.learn.module.incentive.service.ExpLevelService;
 import com.card.learn.module.learning.mapper.BizFocusSessionMapper;
@@ -35,12 +36,13 @@ class FocusSessionServiceTest {
     @Mock private BizFocusSessionMapper sessionMapper;
     @Mock private BizExpLogMapper expLogMapper;
     @Mock private ExpLevelService expLevelService;
+    @Mock private StudyGroupPresenceSupport presenceSupport;
 
     private FocusSessionServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new FocusSessionServiceImpl(sessionMapper, expLogMapper, expLevelService);
+        service = new FocusSessionServiceImpl(sessionMapper, expLogMapper, expLevelService, presenceSupport);
     }
 
     private BizFocusSession runningSession() {

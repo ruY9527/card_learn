@@ -184,6 +184,12 @@ const routes: RouteRecordRaw[] = [
         name: 'AdminContribution',
         component: () => import('@/views/feedback/contribution/index.vue'),
         meta: { title: '共创审核与激励' }
+      },
+      {
+        path: 'ops',
+        name: 'AdminOpsOverview',
+        component: () => import('@/views/stats/ops/index.vue'),
+        meta: { title: '运营可观测总览' }
       }
     ]
   },

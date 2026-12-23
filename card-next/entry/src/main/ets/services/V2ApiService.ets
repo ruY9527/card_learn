@@ -580,6 +580,41 @@ export class V2ApiService {
     const res = await HttpService.get<V2MilestoneCardVO>('/learning/report/milestone-card', { range })
     return res.data
   }
+
+  // ---------- v3.0 多轮 AI 私教与实时自习室伴学 ----------
+  static async tutorSessions(): Promise<V3TutorSessionVO[]> {
+    const res = await HttpService.get<V3TutorSessionVO[]>('/ai/tutor/sessions')
+    return res.data || []
+  }
+
+  static async tutorCreateSession(body?: Record<string, Object>): Promise<V3TutorSessionVO | null> {
+    const res = await HttpService.post<V3TutorSessionVO>('/ai/tutor/sessions', body)
+    return res.data
+  }
+
+  static async tutorMessages(sessionId: number): Promise<V3TutorMessageVO[]> {
+    const res = await HttpService.get<V3TutorMessageVO[]>(`/ai/tutor/sessions/${sessionId}/messages`)
+    return res.data || []
+  }
+
+  static async tutorSendMessage(sessionId: number, content: string): Promise<V3TutorReplyVO | null> {
+    const res = await HttpService.post<V3TutorReplyVO>(`/ai/tutor/sessions/${sessionId}/messages`, { content })
+    return res.data
+  }
+
+  static async tutorDeleteSession(sessionId: number): Promise<void> {
+    await HttpService.delete<void>(`/ai/tutor/sessions/${sessionId}`)
+  }
+
+  static async groupPresence(groupId: number): Promise<V3GroupPresenceVO | null> {
+    const res = await HttpService.get<V3GroupPresenceVO>(`/community/groups/${groupId}/presence`)
+    return res.data
+  }
+
+  static async groupCheer(groupId: number, targetUserId: number): Promise<V3GroupCheerVO | null> {
+    const res = await HttpService.post<V3GroupCheerVO>(`/community/groups/${groupId}/cheer`, { targetUserId })
+    return res.data
+  }
 }
 
 // ---------- v2.9 专注番茄钟 / 就绪度 / 战报 VO ----------
@@ -640,4 +675,68 @@ export class V2MilestoneCardVO {
   subjectTitle: string = ''
   beatPercentile: number = 0
   generatedAt: string = ''
+}
+
+// ---------- v3.0 多轮 AI 私教 / 实时自习室 VO ----------
+export class V3TutorSessionVO {
+  sessionId: number = 0
+  cardId: number = 0
+  subjectId: number = 0
+  title: string = ''
+  mode: string = ''
+  messageCount: number = 0
+  lastActiveAt: string = ''
+  createTime: string = ''
+}
+
+export class V3RagSourceVO {
+  cardId: number = 0
+  frontTitle: string = ''
+  relationType: string = ''
+}
+
+export class V3TutorMessageVO {
+  messageId: number = 0
+  sessionId: number = 0
+  role: string = ''
+  content: string = ''
+  ragSources: V3RagSourceVO[] = []
+  modelName: string = ''
+  tokenUsed: number = 0
+  createTime: string = ''
+}
+
+export class V3TutorReplyVO {
+  sessionId: number = 0
+  userMessage: V3TutorMessageVO = new V3TutorMessageVO()
+  assistantMessage: V3TutorMessageVO = new V3TutorMessageVO()
+  degraded: boolean = false
+  degradeReason: string = ''
+  remainingToday: number = 0
+  messageCount: number = 0
+}
+
+export class V3FocusMemberVO {
+  userId: number = 0
+  nickname: string = ''
+  avatar: string = ''
+  subjectId: number = 0
+  status: string = ''
+  remainingMinutes: number = 0
+  plannedMinutes: number = 0
+  cheerCount: number = 0
+}
+
+export class V3GroupPresenceVO {
+  groupId: number = 0
+  focusingCount: number = 0
+  members: V3FocusMemberVO[] = []
+}
+
+export class V3GroupCheerVO {
+  groupId: number = 0
+  targetUserId: number = 0
+  counted: boolean = false
+  cheerCount: number = 0
+  message: string = ''
 }

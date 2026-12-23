@@ -218,6 +218,15 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.0 (2026-12-23)
+
+**多轮 AI 苏格拉底私教、实时自习室与生产级 GA 焕新**
+- 幂等迁移 `sql/V3.0_20261223_ai_tutor_and_ops.sql`：仅新增 `biz_ai_tutor_session` 与 `biz_ai_tutor_message` 两张表，同步更新 `sql/UPGRADE_CHECKLIST.md`
+- Phase 1 多轮 AI 私教：新增 `module/ai/tutor` 与 `AiTutorController`（`/ai/tutor/sessions` GET/POST、`/ai/tutor/sessions/{sessionId}/messages` GET/POST、`DELETE /ai/tutor/sessions/{sessionId}`），复用 `RagContextRetriever` 注入关联图谱与薄弱预警，仅保留最近 10 轮上下文，严格校验会话归属防 IDOR，未配置/配额耗尽/超时优雅降级；Web `AiCompanionDrawer.vue` 新增「多轮追问」Tab（含 `TutorChatPanel.vue` 与引用角标跳转原卡），小程序新增 `pages/tutor/tutor` 并登记 `app.json` 与首页/个人中心入口
+- Phase 2 研友自习室实时伴学：新增 `StudyGroupPresenceSupport` 与 `GET /community/groups/{groupId}/presence`、`POST /community/groups/{groupId}/cheer`，联动专注会话 `start/finish` 维护 Redis 7 TTL 在线键（90 分钟），加油 1 小时内同对同目标仅计 1 次，仅暴露昵称/头像/专注状态/剩余分钟数，Redis 异常优雅降级；Web 自习室与小程序 `pages/plaza/plaza` 展示实时专注成员与一键加油，离开页面清除轮询定时器
+- Phase 3 运营可观测总览：新增 `OpsOverviewController`（`GET /admin/ops/overview`，仅管理员）聚合 DAU/今日刷卡/今日番茄钟、SM-2 vs FSRS 占比与校准人数、近 7 天 AI 调用与失败降级占比、待审草稿/图谱边/反馈积压；Web 新增 `/admin/ops`（`views/stats/ops/index.vue`，ECharts 双图与待办快捷跳转）
+- Phase 4 GA 加固：`card-ui/vite.config.ts` 配置 `manualChunks` 拆分 `element-plus`/`echarts`/`katex`/`marked` 等 vendor chunk；新增 `V3TutorAndPresenceTest`（防越权、10 轮截断、Redis 降级、运营统计聚合）；三原生端 `V2ApiService` 增量对齐 7 个端点契约；路由 289 → 297 条
+
 ### v2.9 (2026-12-23)
 
 **专注番茄钟、备考就绪度指数与阶段战报**

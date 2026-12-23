@@ -116,6 +116,11 @@
         <text class="tool-card-title">专注番茄钟</text>
         <text class="tool-card-sub">沉浸计时与战报</text>
       </view>
+      <view class="tool-card ds-card" bindtap="goTutor">
+        <view class="ds-icon ds-icon-book tool-card-icon"></view>
+        <text class="tool-card-title">多轮 AI 私教</text>
+        <text class="tool-card-sub">苏格拉底追问引导</text>
+      </view>
     </view>
   </block>
 

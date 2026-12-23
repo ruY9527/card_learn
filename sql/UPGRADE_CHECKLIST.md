@@ -1,4 +1,4 @@
-# 数据库升级顺序清单（v1.5 → v2.9）
+# 数据库升级顺序清单（v1.5 → v3.0）
 
 所有脚本均按**幂等**原则设计（`CREATE TABLE IF NOT EXISTS` / 存储过程检查列存在），请按以下顺序在 MySQL 8.0 执行：
 
@@ -12,6 +12,7 @@
 7. `sql/V2.0_20261219_exam_graph_rag.sql`
 8. `sql/V2.1_20261219_community_growth.sql`
 9. `sql/V2.9_20261223_focus_session.sql`（v2.9 新增 `biz_focus_session` 专注番茄钟会话表）
+10. `sql/V3.0_20261223_ai_tutor_and_ops.sql`（v3.0 新增 `biz_ai_tutor_session` 私教会话表与 `biz_ai_tutor_message` 私教消息明细表）
 
 > **v2.2 / v2.3 / v2.4 / v2.5 / v2.6 / v2.7 / v2.8**：无新增数据库表或字段迁移，升级应用包即可直接使用。
 

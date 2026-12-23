@@ -1,4 +1,5 @@
 DELETE	/admin/comment/{commentId}
+DELETE	/ai/tutor/sessions/{sessionId}
 DELETE	/card/{id}
 DELETE	/chapter/{chapterId}
 DELETE	/content/exam/papers/{paperId}
@@ -29,9 +30,12 @@ GET	/admin/incentive/goal/user
 GET	/admin/incentive/rank/streak
 GET	/admin/incentive/rank/total
 GET	/admin/incentive/rank/week
+GET	/admin/ops/overview
 GET	/ai/companion/feynman/history
 GET	/ai/companion/quota
 GET	/ai/config
+GET	/ai/tutor/sessions
+GET	/ai/tutor/sessions/{sessionId}/messages
 GET	/ai/usage/stats
 GET	/auth/activate
 GET	/captcha/generate
@@ -45,6 +49,7 @@ GET	/chapter/tree
 GET	/community/contributions/edges/pending
 GET	/community/contributions/my
 GET	/community/groups
+GET	/community/groups/{groupId}/presence
 GET	/community/groups/{groupId}/ranking
 GET	/content/exam/papers
 GET	/content/graph/card/{cardId}
@@ -180,6 +185,8 @@ POST	/ai/config/test
 POST	/ai/convert
 POST	/ai/convert/v2
 POST	/ai/ocr/extract-to-drafts
+POST	/ai/tutor/sessions
+POST	/ai/tutor/sessions/{sessionId}/messages
 POST	/auth/account/delete
 POST	/auth/email-code/send
 POST	/auth/email/register
@@ -199,6 +206,7 @@ POST	/community/contributions/feedback/{feedbackId}/reward
 POST	/community/groups
 POST	/community/groups/join
 POST	/community/groups/{groupId}/checkin
+POST	/community/groups/{groupId}/cheer
 POST	/community/groups/{groupId}/leave
 POST	/content/exam/papers
 POST	/content/exam/papers/{paperId}/questions

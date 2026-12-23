@@ -4,9 +4,12 @@ import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
 import com.card.learn.module.community.model.dto.StudyGroupCheckinDTO;
 import com.card.learn.module.community.model.dto.StudyGroupCreateDTO;
+import com.card.learn.module.community.model.vo.GroupCheerVO;
+import com.card.learn.module.community.model.vo.GroupPresenceVO;
 import com.card.learn.module.community.model.vo.GroupRankingVO;
 import com.card.learn.module.community.model.vo.StudyGroupVO;
 import com.card.learn.module.community.service.IStudyGroupService;
+import com.card.learn.module.community.support.StudyGroupPresenceSupport;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +35,7 @@ public class StudyGroupController {
 
     private final IStudyGroupService studyGroupService;
     private final SecurityUtils securityUtils;
+    private final StudyGroupPresenceSupport presenceSupport;
 
     @GetMapping
     @ApiOperation("查询公开或我加入的研友小组")
@@ -77,5 +81,19 @@ public class StudyGroupController {
     @ApiOperation("查询小组近7天打卡排行榜")
     public Result<GroupRankingVO> getRanking(@PathVariable Long groupId) {
         return Result.success(studyGroupService.getWeeklyRanking(securityUtils.getCurrentUserId(), groupId));
+    }
+
+    @GetMapping("/{groupId}/presence")
+    @ApiOperation("查询小组实时专注中的成员与剩余分钟数（v3.0）")
+    public Result<GroupPresenceVO> presence(@PathVariable Long groupId) {
+        return Result.success(presenceSupport.listPresence(securityUtils.getCurrentUserId(), groupId));
+    }
+
+    @PostMapping("/{groupId}/cheer")
+    @ApiOperation("给正在专注的研友送出加油鼓励（1小时内同对同目标仅计1次，v3.0）")
+    public Result<GroupCheerVO> cheer(@PathVariable Long groupId, @RequestBody Map<String, Object> body) {
+        Long targetUserId = body != null && body.get("targetUserId") != null
+                ? Long.valueOf(body.get("targetUserId").toString()) : null;
+        return Result.success(presenceSupport.cheer(securityUtils.getCurrentUserId(), groupId, targetUserId));
     }
 }

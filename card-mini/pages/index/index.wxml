@@ -171,6 +171,16 @@
       </view>
       <view class="ds-chevron"></view>
     </view>
+    <view class="quick-tool ds-card" bindtap="goTutor">
+      <view class="quick-tool-tray">
+        <view class="ds-icon ds-icon-book quick-tool-icon"></view>
+      </view>
+      <view class="quick-tool-texts">
+        <text class="quick-tool-title">多轮 AI 私教</text>
+        <text class="quick-tool-sub">苏格拉底追问与引导</text>
+      </view>
+      <view class="ds-chevron"></view>
+    </view>
   </view>
 
   <!-- ============ 科目网格 ============ -->

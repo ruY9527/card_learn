@@ -2,6 +2,7 @@ package com.card.learn.module.learning.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.community.support.StudyGroupPresenceSupport;
 import com.card.learn.module.incentive.mapper.BizExpLogMapper;
 import com.card.learn.module.incentive.model.entity.BizExpLog;
 import com.card.learn.module.incentive.service.ExpLevelService;
@@ -40,6 +41,7 @@ public class FocusSessionServiceImpl implements IFocusSessionService {
     private final BizFocusSessionMapper sessionMapper;
     private final BizExpLogMapper expLogMapper;
     private final ExpLevelService expLevelService;
+    private final StudyGroupPresenceSupport presenceSupport;
 
     @Override
     public BizFocusSession start(Long userId, FocusStartDTO dto) {
@@ -60,6 +62,7 @@ public class FocusSessionServiceImpl implements IFocusSessionService {
         session.setStatus(STATUS_RUNNING);
         session.setStartedAt(LocalDateTime.now());
         sessionMapper.insert(session);
+        presenceSupport.onFocusStart(userId, session);
         return session;
     }
 
@@ -86,6 +89,7 @@ public class FocusSessionServiceImpl implements IFocusSessionService {
         session.setStatus(aborted ? STATUS_ABORTED : STATUS_COMPLETED);
         session.setFinishedAt(LocalDateTime.now());
         sessionMapper.updateById(session);
+        presenceSupport.onFocusFinish(userId, session);
 
         int expAwarded = 0;
         int todayAwarded = countAwardedToday(userId);

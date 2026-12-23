@@ -52,7 +52,16 @@ const createV2Apis = (request) => ({
   finishFocusSession: (sessionId, data = {}) => request({ url: `/learning/focus/${sessionId}/finish`, method: 'POST', data, needAuth: true }),
   getFocusSummary: () => request({ url: '/learning/focus/summary', needAuth: true }),
   getReadiness: () => request({ url: '/learning/readiness', needAuth: true }),
-  getMilestoneCard: (range = '30d') => request({ url: '/learning/report/milestone-card', data: { range }, needAuth: true })
+  getMilestoneCard: (range = '30d') => request({ url: '/learning/report/milestone-card', data: { range }, needAuth: true }),
+
+  // v3.0 多轮 AI 苏格拉底私教与实时自习室伴学
+  listTutorSessions: () => request({ url: '/ai/tutor/sessions', needAuth: true }),
+  createTutorSession: (data = {}) => request({ url: '/ai/tutor/sessions', method: 'POST', data, needAuth: true }),
+  listTutorMessages: (sessionId) => request({ url: `/ai/tutor/sessions/${sessionId}/messages`, needAuth: true }),
+  sendTutorMessage: (sessionId, content) => request({ url: `/ai/tutor/sessions/${sessionId}/messages`, method: 'POST', data: { content }, needAuth: true }),
+  deleteTutorSession: (sessionId) => request({ url: `/ai/tutor/sessions/${sessionId}`, method: 'DELETE', needAuth: true }),
+  getGroupPresence: (groupId) => request({ url: `/community/groups/${groupId}/presence`, needAuth: true }),
+  cheerGroupMember: (groupId, targetUserId) => request({ url: `/community/groups/${groupId}/cheer`, method: 'POST', data: { targetUserId }, needAuth: true })
 })
 
 module.exports = { createV2Apis }

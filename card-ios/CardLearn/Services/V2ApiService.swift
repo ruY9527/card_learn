@@ -347,6 +347,13 @@ final class V2ApiService: BaseApiService {
         throw APIError.serverError(obj["message"] as? String ?? message)
     }
 
+    /// 后端返回 List<VO> 强类型数组时使用
+    private func sendArray<T: Decodable>(_ request: URLRequest, error message: String) async throws -> [T] {
+        let response: APIResponse<[T]> = try await send(request)
+        if response.code == 200, let data = response.data { return data }
+        throw APIError.serverError(response.message ?? message)
+    }
+
     /// 后端返回 List<Map<String, Object>> 动态数组时使用
     private func sendJSONArray(_ request: URLRequest, error message: String) async throws -> [[String: Any]] {
         let (data, _) = try await session.data(for: request)
@@ -401,6 +408,59 @@ final class V2ApiService: BaseApiService {
         let items = [URLQueryItem(name: "range", value: range)]
         let request = try buildRequest(path: "/learning/report/milestone-card", queryItems: items, method: "GET", body: nil, token: token)
         return try await sendData(request, error: "获取阶段战报失败")
+    }
+
+    // MARK: - v3.0 多轮 AI 私教与实时自习室伴学
+
+    /// GET /ai/tutor/sessions
+    func tutorSessions(token: String) async throws -> [V3TutorSessionVO] {
+        let request = try buildRequest(path: "/ai/tutor/sessions", method: "GET", body: nil, token: token)
+        return try await sendArray(request, error: "获取私教会话失败")
+    }
+
+    /// POST /ai/tutor/sessions
+    func tutorCreateSession(cardId: Int? = nil, subjectId: Int? = nil, title: String? = nil,
+                            mode: String? = nil, token: String) async throws -> V3TutorSessionVO {
+        var body: [String: Any] = [:]
+        if let cardId = cardId { body["cardId"] = cardId }
+        if let subjectId = subjectId { body["subjectId"] = subjectId }
+        if let title = title { body["title"] = title }
+        if let mode = mode { body["mode"] = mode }
+        let request = try buildRequest(path: "/ai/tutor/sessions", method: "POST", body: body.isEmpty ? nil : body, token: token)
+        return try await sendData(request, error: "创建私教会话失败")
+    }
+
+    /// GET /ai/tutor/sessions/{sessionId}/messages
+    func tutorMessages(sessionId: Int, token: String) async throws -> [V3TutorMessageVO] {
+        let request = try buildRequest(path: "/ai/tutor/sessions/\(sessionId)/messages", method: "GET", body: nil, token: token)
+        return try await sendArray(request, error: "获取私教消息失败")
+    }
+
+    /// POST /ai/tutor/sessions/{sessionId}/messages
+    func tutorSendMessage(sessionId: Int, content: String, token: String) async throws -> V3TutorReplyVO {
+        let body: [String: Any] = ["content": content]
+        let request = try buildRequest(path: "/ai/tutor/sessions/\(sessionId)/messages", method: "POST", body: body, token: token)
+        return try await sendData(request, error: "发送追问失败")
+    }
+
+    /// DELETE /ai/tutor/sessions/{sessionId}
+    func tutorDeleteSession(sessionId: Int, token: String) async throws {
+        let request = try buildRequest(path: "/ai/tutor/sessions/\(sessionId)", method: "DELETE", body: nil, token: token)
+        let response: APIResponse<EmptyPayload> = try await send(request)
+        if response.code != 200 { throw APIError.serverError(response.message ?? "删除私教会话失败") }
+    }
+
+    /// GET /community/groups/{groupId}/presence
+    func groupPresence(groupId: Int, token: String) async throws -> V3GroupPresenceVO {
+        let request = try buildRequest(path: "/community/groups/\(groupId)/presence", method: "GET", body: nil, token: token)
+        return try await sendData(request, error: "获取实时专注成员失败")
+    }
+
+    /// POST /community/groups/{groupId}/cheer
+    func groupCheer(groupId: Int, targetUserId: Int, token: String) async throws -> V3GroupCheerVO {
+        let body: [String: Any] = ["targetUserId": targetUserId]
+        let request = try buildRequest(path: "/community/groups/\(groupId)/cheer", method: "POST", body: body, token: token)
+        return try await sendData(request, error: "送出加油失败")
     }
 }
 
@@ -784,4 +844,69 @@ struct V2MilestoneCardVO: Codable {
     let subjectTitle: String?
     let beatPercentile: Int?
     let generatedAt: String?
+}
+
+// MARK: - v3.0 多轮 AI 私教 / 实时自习室 VO（字段名逐字对齐后端）
+
+struct V3TutorSessionVO: Codable {
+    let sessionId: Int?
+    let cardId: Int?
+    let subjectId: Int?
+    let title: String?
+    let mode: String?
+    let messageCount: Int?
+    let lastActiveAt: String?
+    let createTime: String?
+}
+
+struct V3RagSourceVO: Codable {
+    let cardId: Int?
+    let frontTitle: String?
+    let relationType: String?
+}
+
+struct V3TutorMessageVO: Codable {
+    let messageId: Int?
+    let sessionId: Int?
+    let role: String?
+    let content: String?
+    let ragSources: [V3RagSourceVO]?
+    let modelName: String?
+    let tokenUsed: Int?
+    let createTime: String?
+}
+
+struct V3TutorReplyVO: Codable {
+    let sessionId: Int?
+    let userMessage: V3TutorMessageVO?
+    let assistantMessage: V3TutorMessageVO?
+    let degraded: Bool?
+    let degradeReason: String?
+    let remainingToday: Int?
+    let messageCount: Int?
+}
+
+struct V3GroupPresenceVO: Codable {
+    let groupId: Int?
+    let focusingCount: Int?
+    let members: [V3FocusMemberVO]?
+
+    struct V3FocusMemberVO: Codable {
+        let userId: Int?
+        let nickname: String?
+        let avatar: String?
+        let subjectId: Int?
+        let status: String?
+        let remainingMinutes: Int?
+        let plannedMinutes: Int?
+        let cheerCount: Int?
+    }
+}
+
+struct V3GroupCheerVO: Codable {
+    let groupId: Int?
+    let targetUserId: Int?
+    let counted: Bool?
+    let cheerCount: Int?
+    let message: String?
 }

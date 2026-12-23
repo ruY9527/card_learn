@@ -28,7 +28,8 @@
     "pages/plaza/plaza",
     "pages/audio/audio",
     "pages/sprint/sprint",
-    "pages/focus/focus"
+    "pages/focus/focus",
+    "pages/tutor/tutor"
   ],
   "window": {
     "navigationBarTextStyle": "black",

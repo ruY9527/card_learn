@@ -85,3 +85,32 @@ export const getStudyGroupRanking = (groupId: number) =>
 
 export const listMyContributions = () =>
   request.get<any, { data: { totalExpAwarded: number; count: number; records: any[] } }>('/community/contributions/my')
+
+export interface GroupPresenceVO {
+  groupId: number
+  focusingCount: number
+  members: {
+    userId: number
+    nickname: string
+    avatar: string | null
+    subjectId: number | null
+    status: string
+    remainingMinutes: number
+    plannedMinutes: number
+    cheerCount: number
+  }[]
+}
+
+export interface GroupCheerVO {
+  groupId: number
+  targetUserId: number
+  counted: boolean
+  cheerCount: number
+  message: string
+}
+
+export const getStudyGroupPresence = (groupId: number) =>
+  request.get<any, { data: GroupPresenceVO }>(`/community/groups/${groupId}/presence`)
+
+export const cheerStudyGroupMember = (groupId: number, targetUserId: number) =>
+  request.post<any, { data: GroupCheerVO }>(`/community/groups/${groupId}/cheer`, { targetUserId })

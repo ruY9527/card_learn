@@ -12,6 +12,9 @@
         <button class="ai-companion-btn" @click="openAction('feynman')">
           <span class="ai-dot"></span><span>费曼自测</span>
         </button>
+        <button class="ai-companion-btn" @click="openAction('tutor')">
+          <span class="ai-dot"></span><span>多轮追问</span>
+        </button>
       </div>
       <span class="ai-quota" v-if="aiQuota">
         {{ aiQuota.dailyQuota <= 0 ? '今日 AI 不限次' : `今日剩余 ${aiQuota.remainingToday} / ${aiQuota.dailyQuota} 次` }}
@@ -26,8 +29,9 @@
       destroy-on-close
       @update:model-value="emit('update:modelValue', $event)"
     >
-      <div class="ai-drawer-body">
-        <template v-if="action === 'explain' || action === 'compare'">
+      <div class="ai-drawer-body" :class="{ 'is-tutor': action === 'tutor' }">
+        <TutorChatPanel v-if="action === 'tutor'" :card-id="cardId" @jump-card="emit('jump-card', $event)" />
+        <template v-else-if="action === 'explain' || action === 'compare'">
           <div v-if="loading" class="ai-loading">
             <el-icon class="is-loading"><Loading /></el-icon>
             <span>AI 正在生成，请稍候…</span>
@@ -101,8 +105,9 @@ import { explainCard, compareCard, submitFeynman } from '@/api/ai'
 import type { AiCompanionVO, AiQuotaVO, FeynmanRecordVO } from '@/api/ai'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 import { useUserStore } from '@/store/user'
+import TutorChatPanel from './TutorChatPanel.vue'
 
-type AiAction = 'explain' | 'compare' | 'feynman'
+type AiAction = 'explain' | 'compare' | 'feynman' | 'tutor'
 
 const props = defineProps<{
   modelValue: boolean
@@ -116,6 +121,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'open-action', action: AiAction): void
   (e: 'adopt-status', status: number): void
+  (e: 'jump-card', cardId: number): void
 }>()
 
 const userStore = useUserStore()
@@ -126,7 +132,8 @@ const result = ref<AiCompanionVO | null>(null)
 const feynmanAnswer = ref('')
 const feynmanResult = ref<FeynmanRecordVO | null>(null)
 
-const drawerTitle = computed(() => props.action === 'explain' ? 'AI 深入讲解' : props.action === 'compare' ? 'AI 易混对比' : '费曼自测')
+const drawerTitle = computed(() => props.action === 'explain' ? 'AI 深入讲解'
+  : props.action === 'compare' ? 'AI 易混对比' : props.action === 'tutor' ? '多轮苏格拉底私教' : '费曼自测')
 const openAction = (action: AiAction) => emit('open-action', action)
 
 const loadResult = async (forceRefresh = false) => {
@@ -176,7 +183,7 @@ watch(
     result.value = null
     feynmanResult.value = null
     feynmanAnswer.value = ''
-    if (props.action !== 'feynman') loadResult(false)
+    if (props.action === 'explain' || props.action === 'compare') loadResult(false)
   }
 )
 </script>
@@ -216,6 +223,7 @@ watch(
 }
 
 .ai-drawer-body {
+  &.is-tutor { height: 100%; }
   .ai-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 40px 0; color: #606266; }
   .ai-result-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; .model-name { font-size: 12px; color: #909399; } }
   .rag-tags, .related-tags { font-size: 12px; color: #909399; margin-bottom: 12px; }

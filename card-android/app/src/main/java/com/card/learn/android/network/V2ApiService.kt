@@ -295,6 +295,50 @@ interface V2ApiService {
         @Query("range") range: String = "30d",
         @Header("Authorization") token: String
     ): APIResponse<V2MilestoneCardVO>
+
+    // ---------- v3.0 多轮 AI 私教与实时自习室伴学（路径严禁前导 "/"） ----------
+    @GET("ai/tutor/sessions")
+    suspend fun tutorSessions(
+        @Header("Authorization") token: String
+    ): APIResponse<List<V3TutorSessionVO>>
+
+    @POST("ai/tutor/sessions")
+    suspend fun tutorCreateSession(
+        @Body body: Map<String, @JvmSuppressWildcards Any?>,
+        @Header("Authorization") token: String
+    ): APIResponse<V3TutorSessionVO>
+
+    @GET("ai/tutor/sessions/{sessionId}/messages")
+    suspend fun tutorMessages(
+        @Path("sessionId") sessionId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<List<V3TutorMessageVO>>
+
+    @POST("ai/tutor/sessions/{sessionId}/messages")
+    suspend fun tutorSendMessage(
+        @Path("sessionId") sessionId: Long,
+        @Body body: Map<String, @JvmSuppressWildcards String>,
+        @Header("Authorization") token: String
+    ): APIResponse<V3TutorReplyVO>
+
+    @DELETE("ai/tutor/sessions/{sessionId}")
+    suspend fun tutorDeleteSession(
+        @Path("sessionId") sessionId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<String>
+
+    @GET("community/groups/{groupId}/presence")
+    suspend fun groupPresence(
+        @Path("groupId") groupId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<V3GroupPresenceVO>
+
+    @POST("community/groups/{groupId}/cheer")
+    suspend fun groupCheer(
+        @Path("groupId") groupId: Long,
+        @Body body: Map<String, @JvmSuppressWildcards Long>,
+        @Header("Authorization") token: String
+    ): APIResponse<V3GroupCheerVO>
 }
 
 // MARK: - v1.9 - v2.3 VO 契约（字段名逐字对齐后端）
@@ -676,4 +720,68 @@ data class V2MilestoneCardVO(
     @SerializedName("subjectTitle") val subjectTitle: String?,
     @SerializedName("beatPercentile") val beatPercentile: Int?,
     @SerializedName("generatedAt") val generatedAt: String?
+)
+
+// ---------- v3.0 多轮 AI 私教 / 实时自习室 VO（字段名逐字对齐后端） ----------
+data class V3TutorSessionVO(
+    @SerializedName("sessionId") val sessionId: Long?,
+    @SerializedName("cardId") val cardId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("mode") val mode: String?,
+    @SerializedName("messageCount") val messageCount: Int?,
+    @SerializedName("lastActiveAt") val lastActiveAt: String?,
+    @SerializedName("createTime") val createTime: String?
+)
+
+data class V3RagSourceVO(
+    @SerializedName("cardId") val cardId: Long?,
+    @SerializedName("frontTitle") val frontTitle: String?,
+    @SerializedName("relationType") val relationType: String?
+)
+
+data class V3TutorMessageVO(
+    @SerializedName("messageId") val messageId: Long?,
+    @SerializedName("sessionId") val sessionId: Long?,
+    @SerializedName("role") val role: String?,
+    @SerializedName("content") val content: String?,
+    @SerializedName("ragSources") val ragSources: List<V3RagSourceVO>?,
+    @SerializedName("modelName") val modelName: String?,
+    @SerializedName("tokenUsed") val tokenUsed: Int?,
+    @SerializedName("createTime") val createTime: String?
+)
+
+data class V3TutorReplyVO(
+    @SerializedName("sessionId") val sessionId: Long?,
+    @SerializedName("userMessage") val userMessage: V3TutorMessageVO?,
+    @SerializedName("assistantMessage") val assistantMessage: V3TutorMessageVO?,
+    @SerializedName("degraded") val degraded: Boolean?,
+    @SerializedName("degradeReason") val degradeReason: String?,
+    @SerializedName("remainingToday") val remainingToday: Int?,
+    @SerializedName("messageCount") val messageCount: Int?
+)
+
+data class V3GroupPresenceVO(
+    @SerializedName("groupId") val groupId: Long?,
+    @SerializedName("focusingCount") val focusingCount: Int?,
+    @SerializedName("members") val members: List<V3FocusMemberVO>?
+)
+
+data class V3FocusMemberVO(
+    @SerializedName("userId") val userId: Long?,
+    @SerializedName("nickname") val nickname: String?,
+    @SerializedName("avatar") val avatar: String?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("status") val status: String?,
+    @SerializedName("remainingMinutes") val remainingMinutes: Int?,
+    @SerializedName("plannedMinutes") val plannedMinutes: Int?,
+    @SerializedName("cheerCount") val cheerCount: Int?
+)
+
+data class V3GroupCheerVO(
+    @SerializedName("groupId") val groupId: Long?,
+    @SerializedName("targetUserId") val targetUserId: Long?,
+    @SerializedName("counted") val counted: Boolean?,
+    @SerializedName("cheerCount") val cheerCount: Int?,
+    @SerializedName("message") val message: String?
 )

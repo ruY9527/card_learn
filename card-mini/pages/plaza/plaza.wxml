@@ -14,12 +14,29 @@
   </view>
 
   <view wx:if="{{tab === 'groups'}}">
+    <view class="pz-presence" wx:if="{{presenceGroupId}}">
+      <view class="pz-presence-head">
+        <text class="pz-presence-title">实时专注中（{{presence.focusingCount}} 人）</text>
+        <text class="pz-presence-sub">每 30 秒自动刷新</text>
+      </view>
+      <view wx:if="{{presence.members.length === 0}}" class="pz-presence-empty">当前暂无研友正在专注番茄钟</view>
+      <view class="pz-presence-item" wx:for="{{presence.members}}" wx:key="userId">
+        <view class="pz-presence-info">
+          <text class="pz-presence-name">{{item.nickname}}</text>
+          <text class="pz-presence-meta">剩余 {{item.remainingMinutes}} 分钟 · 收到 {{item.cheerCount}} 次加油</text>
+        </view>
+        <view class="pz-cheer-btn" data-gid="{{presenceGroupId}}" data-uid="{{item.userId}}" bindtap="onCheer">加油</view>
+      </view>
+    </view>
     <view wx:if="{{groups.length === 0}}" class="pz-empty">暂无公开自习室小组</view>
     <view wx:for="{{groups}}" wx:key="groupId" class="pz-card">
       <view class="pz-title">{{item.groupName}}</view>
       <view class="pz-meta">成员 {{item.memberCount}}/{{item.maxMembers}} · 邀请码 {{item.inviteCode}}</view>
       <button wx:if="{{!item.joined}}" class="pz-btn" data-id="{{item.groupId}}" bindtap="onJoinGroup">加入小组</button>
-      <button wx:else class="pz-btn-ok" data-id="{{item.groupId}}" bindtap="onCheckin">今日打卡</button>
+      <view wx:else class="pz-group-ops">
+        <button class="pz-btn-ok" data-id="{{item.groupId}}" bindtap="onCheckin">今日打卡</button>
+        <button class="pz-btn-ghost" data-id="{{item.groupId}}" bindtap="onSelectPresence">查看实时</button>
+      </view>
     </view>
   </view>
 </view>
