@@ -537,6 +537,10 @@ Page({
     wx.navigateTo({ url: '/pages/sprint/sprint' })
   },
 
+  goFocus() {
+    wx.navigateTo({ url: '/pages/focus/focus' })
+  },
+
   // 页面隐藏时关闭下拉面板
   onHide() {
     this.setData({

@@ -4,7 +4,10 @@
       <template #header>
         <div class="card-header">
           <span>知识点卡片管理</span>
-          <el-button type="primary" @click="handleAdd">新增</el-button>
+          <div style="display: flex; gap: 8px">
+            <el-button type="warning" @click="ocrDialogVisible = true">快速拍题 / 文本制卡</el-button>
+            <el-button type="primary" @click="handleAdd">新增</el-button>
+          </div>
         </div>
       </template>
       <el-form :inline="true" class="search-form">
@@ -234,6 +237,11 @@
         <el-button type="primary" :loading="tagLoading" @click="handleSaveTags">保存</el-button>
       </template>
     </el-dialog>
+    <OcrQuickDraftDialog
+      v-model="ocrDialogVisible"
+      :subject-id="queryParams.subjectId"
+      @saved="fetchData"
+    />
   </div>
 </template>
 
@@ -257,6 +265,7 @@ import { getChapterTree } from '@/api/deepStudy'
 import { flattenTree, getDifficultyTagType } from '@/utils/commonHelpers'
 import type { ChapterTreeVO } from '@/api/deepStudy'
 import { renderClozeMarkdown } from '@/utils/safeMarkdown'
+import OcrQuickDraftDialog from '@/components/OcrQuickDraftDialog.vue'
 
 interface CardWithTags extends Card {
   tags: Tag[]
@@ -264,6 +273,7 @@ interface CardWithTags extends Card {
 
 const formRef = ref<FormInstance>()
 const loading = ref(false)
+const ocrDialogVisible = ref(false)
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增卡片')
 const tableData = ref<CardWithTags[]>([])

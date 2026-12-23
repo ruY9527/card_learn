@@ -1,0 +1,60 @@
+<view class="fc-page">
+  <view class="fc-hero">
+    <view class="fc-hero-title">沉浸式专注番茄钟</view>
+    <view class="fc-hero-sub">有效专注 10 分钟以上可获经验奖励 · 每日最多 4 次</view>
+    <view class="fc-clock">{{displayTime}}</view>
+    <view class="fc-status">{{running ? '专注中，保持节奏' : '选择计划时长后开始'}}</view>
+  </view>
+
+  <view class="fc-options">
+    <view class="fc-option {{plannedMinutes === item ? 'active' : ''}}"
+          wx:for="{{minuteOptions}}" wx:key="*this"
+          data-minutes="{{item}}" bindtap="onSelectMinutes">{{item}} 分钟</view>
+  </view>
+
+  <view class="fc-actions">
+    <button wx:if="{{!running}}" class="fc-btn-primary" bindtap="onStart">开始专注</button>
+    <button wx:else class="fc-btn-success" bindtap="onFinish">完成并结算</button>
+    <button wx:if="{{running}}" class="fc-btn-ghost" bindtap="onAbort">放弃本轮</button>
+  </view>
+
+  <view wx:if="{{notice}}" class="fc-notice">{{notice}}</view>
+
+  <view class="fc-summary">
+    <view class="fc-summary-title">专注统计</view>
+    <view class="fc-summary-grid">
+      <view class="fc-summary-item">
+        <text class="fc-summary-num">{{summary.totalSessions}}</text>
+        <text class="fc-summary-label">累计会话</text>
+      </view>
+      <view class="fc-summary-item">
+        <text class="fc-summary-num">{{summary.totalMinutes}}</text>
+        <text class="fc-summary-label">累计分钟</text>
+      </view>
+      <view class="fc-summary-item">
+        <text class="fc-summary-num">{{summary.todayMinutes}}</text>
+        <text class="fc-summary-label">今日分钟</text>
+      </view>
+      <view class="fc-summary-item">
+        <text class="fc-summary-num">{{summary.todayAwardedCount}}/{{summary.dailyAwardLimit}}</text>
+        <text class="fc-summary-label">今日获奖次数</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="fc-milestone">
+    <view class="fc-summary-title">阶段战报</view>
+    <view class="fc-range-row">
+      <view class="fc-range {{range === item.value ? 'active' : ''}}"
+            wx:for="{{ranges}}" wx:key="value"
+            data-range="{{item.value}}" bindtap="onSelectRange">{{item.label}}</view>
+    </view>
+    <view wx:if="{{milestone}}" class="fc-milestone-body">
+      <view class="fc-milestone-line">学习天数 {{milestone.studyDays}} 天 · 最长连胜 {{milestone.maxStreak}} 天</view>
+      <view class="fc-milestone-line">掌握卡片 {{milestone.masteredCount}} 张 · 累计专注 {{milestone.totalFocusHours}} 小时</view>
+      <view class="fc-milestone-line">高产时段 {{milestone.peakHour}} · {{milestone.subjectTitle}}</view>
+      <view class="fc-milestone-line">击败研友 {{milestone.beatPercentile}}%</view>
+    </view>
+    <view wx:else class="fc-empty">暂无战报数据</view>
+  </view>
+</view>

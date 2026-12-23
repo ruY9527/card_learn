@@ -357,6 +357,51 @@ final class V2ApiService: BaseApiService {
         if code == 200, let payload = obj["data"] as? [[String: Any]] { return payload }
         throw APIError.serverError(obj["message"] as? String ?? message)
     }
+
+    // MARK: - v2.9 专注番茄钟、备考就绪度与阶段战报
+
+    /// POST /learning/focus/start
+    func focusStart(subjectId: Int? = nil, chapterId: Int? = nil, groupId: Int? = nil,
+                    mode: String? = nil, plannedMinutes: Int? = nil,
+                    token: String) async throws -> V2FocusSessionVO {
+        var body: [String: Any] = [:]
+        if let subjectId = subjectId { body["subjectId"] = subjectId }
+        if let chapterId = chapterId { body["chapterId"] = chapterId }
+        if let groupId = groupId { body["groupId"] = groupId }
+        if let mode = mode { body["mode"] = mode }
+        if let plannedMinutes = plannedMinutes { body["plannedMinutes"] = plannedMinutes }
+        let request = try buildRequest(path: "/learning/focus/start", method: "POST", body: body.isEmpty ? nil : body, token: token)
+        return try await sendData(request, error: "开始专注失败")
+    }
+
+    /// POST /learning/focus/{sessionId}/finish
+    func focusFinish(sessionId: Int, actualMinutes: Int, completedCards: Int? = nil,
+                     aborted: Bool? = nil, token: String) async throws -> V2FocusFinishResultVO {
+        var body: [String: Any] = ["actualMinutes": actualMinutes]
+        if let completedCards = completedCards { body["completedCards"] = completedCards }
+        if let aborted = aborted { body["aborted"] = aborted }
+        let request = try buildRequest(path: "/learning/focus/\(sessionId)/finish", method: "POST", body: body, token: token)
+        return try await sendData(request, error: "结算专注失败")
+    }
+
+    /// GET /learning/focus/summary
+    func focusSummary(token: String) async throws -> V2FocusSummaryVO {
+        let request = try buildRequest(path: "/learning/focus/summary", method: "GET", body: nil, token: token)
+        return try await sendData(request, error: "获取专注统计失败")
+    }
+
+    /// GET /learning/readiness
+    func readiness(token: String) async throws -> V2ReadinessResultVO {
+        let request = try buildRequest(path: "/learning/readiness", method: "GET", body: nil, token: token)
+        return try await sendData(request, error: "获取备考就绪度失败")
+    }
+
+    /// GET /learning/report/milestone-card?range=
+    func milestoneCard(range: String = "30d", token: String) async throws -> V2MilestoneCardVO {
+        let items = [URLQueryItem(name: "range", value: range)]
+        let request = try buildRequest(path: "/learning/report/milestone-card", queryItems: items, method: "GET", body: nil, token: token)
+        return try await sendData(request, error: "获取阶段战报失败")
+    }
 }
 
 // MARK: - v1.9 - v2.3 VO 契约（字段名逐字对齐后端）
@@ -678,4 +723,65 @@ struct V2SprintRiskReportVO: Codable {
         let retrievabilityPercent: Double?
         let failStreak: Int?
     }
+}
+
+// MARK: - v2.9 专注番茄钟 / 就绪度 / 战报 VO（字段名逐字对齐后端）
+
+struct V2FocusSessionVO: Codable {
+    let sessionId: Int?
+    let userId: Int?
+    let subjectId: Int?
+    let chapterId: Int?
+    let groupId: Int?
+    let mode: String?
+    let plannedMinutes: Int?
+    let actualMinutes: Int?
+    let completedCards: Int?
+    let status: String?
+    let startedAt: String?
+    let finishedAt: String?
+}
+
+struct V2FocusFinishResultVO: Codable {
+    let sessionId: Int?
+    let status: String?
+    let actualMinutes: Int?
+    let completedCards: Int?
+    let expAwarded: Int?
+    let todayAwardedCount: Int?
+}
+
+struct V2FocusSummaryVO: Codable {
+    let totalSessions: Int?
+    let completedSessions: Int?
+    let totalMinutes: Int?
+    let todayMinutes: Int?
+    let todayAwardedCount: Int?
+    let awardedExpToday: Int?
+    let dailyAwardLimit: Int?
+    let avgMinutes: Double?
+}
+
+struct V2ReadinessResultVO: Codable {
+    let totalScore: Int?
+    let fsrsScore: Double?
+    let roadmapScore: Double?
+    let examScore: Double?
+    let focusScore: Double?
+    let level: String?
+    let priorityDimension: String?
+    let prioritySuggestion: String?
+    let suggestions: [String]?
+}
+
+struct V2MilestoneCardVO: Codable {
+    let range: String?
+    let studyDays: Int?
+    let maxStreak: Int?
+    let masteredCount: Int?
+    let totalFocusHours: Double?
+    let peakHour: String?
+    let subjectTitle: String?
+    let beatPercentile: Int?
+    let generatedAt: String?
 }

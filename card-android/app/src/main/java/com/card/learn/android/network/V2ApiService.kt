@@ -265,6 +265,36 @@ interface V2ApiService {
         @Query("topK") topK: Int = 30,
         @Header("Authorization") token: String
     ): APIResponse<String>
+
+    // ---------- v2.9 专注番茄钟、备考就绪度与阶段战报 ----------
+    @POST("learning/focus/start")
+    suspend fun focusStart(
+        @Body body: Map<String, Any>? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<V2FocusSessionVO>
+
+    @POST("learning/focus/{sessionId}/finish")
+    suspend fun focusFinish(
+        @Path("sessionId") sessionId: Long,
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<V2FocusFinishResultVO>
+
+    @GET("learning/focus/summary")
+    suspend fun focusSummary(
+        @Header("Authorization") token: String
+    ): APIResponse<V2FocusSummaryVO>
+
+    @GET("learning/readiness")
+    suspend fun readiness(
+        @Header("Authorization") token: String
+    ): APIResponse<V2ReadinessResultVO>
+
+    @GET("learning/report/milestone-card")
+    suspend fun milestoneCard(
+        @Query("range") range: String = "30d",
+        @Header("Authorization") token: String
+    ): APIResponse<V2MilestoneCardVO>
 }
 
 // MARK: - v1.9 - v2.3 VO 契约（字段名逐字对齐后端）
@@ -586,4 +616,64 @@ data class V2RiskCardItem(
     @SerializedName("riskLevel") val riskLevel: String?,
     @SerializedName("retrievabilityPercent") val retrievabilityPercent: Double?,
     @SerializedName("failStreak") val failStreak: Int?
+)
+
+// ---------- v2.9 专注番茄钟 / 就绪度 / 战报 VO ----------
+data class V2FocusSessionVO(
+    @SerializedName("sessionId") val sessionId: Long?,
+    @SerializedName("userId") val userId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("groupId") val groupId: Long?,
+    @SerializedName("mode") val mode: String?,
+    @SerializedName("plannedMinutes") val plannedMinutes: Int?,
+    @SerializedName("actualMinutes") val actualMinutes: Int?,
+    @SerializedName("completedCards") val completedCards: Int?,
+    @SerializedName("status") val status: String?,
+    @SerializedName("startedAt") val startedAt: String?,
+    @SerializedName("finishedAt") val finishedAt: String?
+)
+
+data class V2FocusFinishResultVO(
+    @SerializedName("sessionId") val sessionId: Long?,
+    @SerializedName("status") val status: String?,
+    @SerializedName("actualMinutes") val actualMinutes: Int?,
+    @SerializedName("completedCards") val completedCards: Int?,
+    @SerializedName("expAwarded") val expAwarded: Int?,
+    @SerializedName("todayAwardedCount") val todayAwardedCount: Int?
+)
+
+data class V2FocusSummaryVO(
+    @SerializedName("totalSessions") val totalSessions: Int?,
+    @SerializedName("completedSessions") val completedSessions: Int?,
+    @SerializedName("totalMinutes") val totalMinutes: Int?,
+    @SerializedName("todayMinutes") val todayMinutes: Int?,
+    @SerializedName("todayAwardedCount") val todayAwardedCount: Int?,
+    @SerializedName("awardedExpToday") val awardedExpToday: Int?,
+    @SerializedName("dailyAwardLimit") val dailyAwardLimit: Int?,
+    @SerializedName("avgMinutes") val avgMinutes: Double?
+)
+
+data class V2ReadinessResultVO(
+    @SerializedName("totalScore") val totalScore: Int?,
+    @SerializedName("fsrsScore") val fsrsScore: Double?,
+    @SerializedName("roadmapScore") val roadmapScore: Double?,
+    @SerializedName("examScore") val examScore: Double?,
+    @SerializedName("focusScore") val focusScore: Double?,
+    @SerializedName("level") val level: String?,
+    @SerializedName("priorityDimension") val priorityDimension: String?,
+    @SerializedName("prioritySuggestion") val prioritySuggestion: String?,
+    @SerializedName("suggestions") val suggestions: List<String>?
+)
+
+data class V2MilestoneCardVO(
+    @SerializedName("range") val range: String?,
+    @SerializedName("studyDays") val studyDays: Int?,
+    @SerializedName("maxStreak") val maxStreak: Int?,
+    @SerializedName("masteredCount") val masteredCount: Int?,
+    @SerializedName("totalFocusHours") val totalFocusHours: Double?,
+    @SerializedName("peakHour") val peakHour: String?,
+    @SerializedName("subjectTitle") val subjectTitle: String?,
+    @SerializedName("beatPercentile") val beatPercentile: Int?,
+    @SerializedName("generatedAt") val generatedAt: String?
 )

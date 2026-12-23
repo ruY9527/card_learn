@@ -45,7 +45,14 @@ const createV2Apis = (request) => ({
 
   // v2.3 考前高危遗忘预测与速查讲义
   getSprintRiskReport: (params = {}) => request({ url: '/learning/sprint/risk-report', data: params, needAuth: true }),
-  getSprintCheatSheet: (params = {}) => request({ url: '/learning/sprint/cheat-sheet', data: params, needAuth: true })
+  getSprintCheatSheet: (params = {}) => request({ url: '/learning/sprint/cheat-sheet', data: params, needAuth: true }),
+
+  // v2.9 专注番茄钟、备考就绪度与阶段战报
+  startFocusSession: (data = {}) => request({ url: '/learning/focus/start', method: 'POST', data, needAuth: true }),
+  finishFocusSession: (sessionId, data = {}) => request({ url: `/learning/focus/${sessionId}/finish`, method: 'POST', data, needAuth: true }),
+  getFocusSummary: () => request({ url: '/learning/focus/summary', needAuth: true }),
+  getReadiness: () => request({ url: '/learning/readiness', needAuth: true }),
+  getMilestoneCard: (range = '30d') => request({ url: '/learning/report/milestone-card', data: { range }, needAuth: true })
 })
 
 module.exports = { createV2Apis }

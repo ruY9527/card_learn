@@ -27,7 +27,8 @@
     "pages/exam/exam",
     "pages/plaza/plaza",
     "pages/audio/audio",
-    "pages/sprint/sprint"
+    "pages/sprint/sprint",
+    "pages/focus/focus"
   ],
   "window": {
     "navigationBarTextStyle": "black",

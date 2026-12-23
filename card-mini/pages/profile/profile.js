@@ -589,6 +589,10 @@ Page({
     wx.navigateTo({ url: '/pages/sprint/sprint' })
   },
 
+  goFocus() {
+    wx.navigateTo({ url: '/pages/focus/focus' })
+  },
+
   // 下拉刷新
   onPullDownRefresh() {
     this.checkLoginStatus()

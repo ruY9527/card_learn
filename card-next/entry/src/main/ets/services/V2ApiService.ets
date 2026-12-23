@@ -554,4 +554,90 @@ export class V2ApiService {
     const res = await HttpService.get<string>('/learning/sprint/cheat-sheet', params)
     return res.data || ''
   }
+
+  // ---------- v2.9 专注番茄钟、备考就绪度与阶段战报 ----------
+  static async focusStart(body?: Record<string, Object>): Promise<V2FocusSessionVO | null> {
+    const res = await HttpService.post<V2FocusSessionVO>('/learning/focus/start', body)
+    return res.data
+  }
+
+  static async focusFinish(sessionId: number, body: Record<string, Object>): Promise<V2FocusFinishResultVO | null> {
+    const res = await HttpService.post<V2FocusFinishResultVO>(`/learning/focus/${sessionId}/finish`, body)
+    return res.data
+  }
+
+  static async focusSummary(): Promise<V2FocusSummaryVO | null> {
+    const res = await HttpService.get<V2FocusSummaryVO>('/learning/focus/summary')
+    return res.data
+  }
+
+  static async readiness(): Promise<V2ReadinessResultVO | null> {
+    const res = await HttpService.get<V2ReadinessResultVO>('/learning/readiness')
+    return res.data
+  }
+
+  static async milestoneCard(range: string = '30d'): Promise<V2MilestoneCardVO | null> {
+    const res = await HttpService.get<V2MilestoneCardVO>('/learning/report/milestone-card', { range })
+    return res.data
+  }
+}
+
+// ---------- v2.9 专注番茄钟 / 就绪度 / 战报 VO ----------
+export class V2FocusSessionVO {
+  sessionId: number = 0
+  userId: number = 0
+  subjectId: number | null = null
+  chapterId: number | null = null
+  groupId: number | null = null
+  mode: string = ''
+  plannedMinutes: number = 25
+  actualMinutes: number = 0
+  completedCards: number = 0
+  status: string = ''
+  startedAt: string | null = null
+  finishedAt: string | null = null
+}
+
+export class V2FocusFinishResultVO {
+  sessionId: number = 0
+  status: string = ''
+  actualMinutes: number = 0
+  completedCards: number = 0
+  expAwarded: number = 0
+  todayAwardedCount: number = 0
+}
+
+export class V2FocusSummaryVO {
+  totalSessions: number = 0
+  completedSessions: number = 0
+  totalMinutes: number = 0
+  todayMinutes: number = 0
+  todayAwardedCount: number = 0
+  awardedExpToday: number = 0
+  dailyAwardLimit: number = 4
+  avgMinutes: number = 0
+}
+
+export class V2ReadinessResultVO {
+  totalScore: number = 0
+  fsrsScore: number = 0
+  roadmapScore: number = 0
+  examScore: number = 0
+  focusScore: number = 0
+  level: string = ''
+  priorityDimension: string = ''
+  prioritySuggestion: string = ''
+  suggestions: string[] = []
+}
+
+export class V2MilestoneCardVO {
+  range: string = ''
+  studyDays: number = 0
+  maxStreak: number = 0
+  masteredCount: number = 0
+  totalFocusHours: number = 0
+  peakHour: string = ''
+  subjectTitle: string = ''
+  beatPercentile: number = 0
+  generatedAt: string = ''
 }

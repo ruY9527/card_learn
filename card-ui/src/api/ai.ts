@@ -110,6 +110,11 @@ export interface AiCompanionVO {
   cacheHit: boolean
   contentHash: string
   relatedCardIds: number[]
+  ragSources?: Array<{
+    cardId: number
+    frontTitle: string
+    relationType: string
+  }>
 }
 
 export interface AiQuotaVO {

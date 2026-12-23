@@ -132,6 +132,12 @@ const routes: RouteRecordRaw[] = [
         name: 'LearnSprint',
         component: () => import('@/views/learn/sprint/index.vue'),
         meta: { title: '考前高危预测与速查讲义' }
+      },
+      {
+        path: 'focus',
+        name: 'LearnFocus',
+        component: () => import('@/views/learn/focus/index.vue'),
+        meta: { title: '专注番茄钟' }
       }
     ]
   },

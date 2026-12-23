@@ -161,6 +161,16 @@
       </view>
       <view class="ds-chevron"></view>
     </view>
+    <view class="quick-tool ds-card" bindtap="goFocus">
+      <view class="quick-tool-tray">
+        <view class="ds-icon ds-icon-quiz quick-tool-icon"></view>
+      </view>
+      <view class="quick-tool-texts">
+        <text class="quick-tool-title">专注番茄钟</text>
+        <text class="quick-tool-sub">沉浸计时与阶段战报</text>
+      </view>
+      <view class="ds-chevron"></view>
+    </view>
   </view>
 
   <!-- ============ 科目网格 ============ -->

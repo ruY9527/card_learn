@@ -5,7 +5,10 @@
         <el-icon><ArrowLeft /></el-icon>返回
       </el-button>
       <h1>错题本与我的卡组</h1>
+      <el-button type="primary" @click="ocrDialogVisible = true">快速拍题 / 文本制卡</el-button>
     </header>
+
+    <OcrQuickDraftDialog v-model="ocrDialogVisible" @saved="loadWrong" />
 
     <div class="page-body">
       <el-tabs v-model="activeTab" @tab-change="handleTabChange">
@@ -149,6 +152,7 @@
 <script setup lang="ts">
 import { reactive, ref, onMounted } from 'vue'
 import { ArrowLeft } from '@element-plus/icons-vue'
+import OcrQuickDraftDialog from '@/components/OcrQuickDraftDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getSubjectList } from '@/api/content'
 import {
@@ -162,6 +166,7 @@ import type {
 } from '@/api/deepStudy'
 
 const activeTab = ref('wrong')
+const ocrDialogVisible = ref(false)
 const subjects = ref<any[]>([])
 const summary = ref<WrongBookSummaryVO>({ totalCount: 0, todayDismissed: 0, subjectCounts: [] })
 const wrongCards = ref<WrongCardVO[]>([])

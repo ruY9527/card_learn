@@ -111,6 +111,11 @@
         <text class="tool-card-title">考前高危预测</text>
         <text class="tool-card-sub">速查讲义一键导出</text>
       </view>
+      <view class="tool-card ds-card" bindtap="goFocus">
+        <view class="ds-icon ds-icon-quiz tool-card-icon"></view>
+        <text class="tool-card-title">专注番茄钟</text>
+        <text class="tool-card-sub">沉浸计时与战报</text>
+      </view>
     </view>
   </block>
 

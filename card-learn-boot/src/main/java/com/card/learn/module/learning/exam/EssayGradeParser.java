@@ -24,11 +24,17 @@ public final class EssayGradeParser {
         private final BigDecimal scoreAwarded;
         private final int isCorrect;
         private final String feedback;
+        private final String gradeMode;
 
         public GradeResult(BigDecimal scoreAwarded, int isCorrect, String feedback) {
+            this(scoreAwarded, isCorrect, feedback, "LEXICAL_FALLBACK");
+        }
+
+        public GradeResult(BigDecimal scoreAwarded, int isCorrect, String feedback, String gradeMode) {
             this.scoreAwarded = scoreAwarded;
             this.isCorrect = isCorrect;
             this.feedback = feedback;
+            this.gradeMode = gradeMode;
         }
 
         public BigDecimal getScoreAwarded() {
@@ -41,6 +47,10 @@ public final class EssayGradeParser {
 
         public String getFeedback() {
             return feedback;
+        }
+
+        public String getGradeMode() {
+            return gradeMode;
         }
     }
 
@@ -55,7 +65,7 @@ public final class EssayGradeParser {
                 Matcher fm = FEEDBACK_PATTERN.matcher(rawLlmText);
                 String feedback = fm.find() ? fm.group(1) : "已完成智能评分";
                 int correct = isPassing(parsed, maxScore) ? 1 : 0;
-                return new GradeResult(parsed, correct, feedback);
+                return new GradeResult(parsed, correct, feedback, "LLM");
             }
         }
         return gradeByKeywordOverlap(userAnswer, referenceAnswer, maxScore);

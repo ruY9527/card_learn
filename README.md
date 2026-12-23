@@ -218,6 +218,25 @@ Android 额外支持：
 
 ## 版本历史
 
+### v2.9 (2026-12-23)
+
+**专注番茄钟、备考就绪度指数与阶段战报**
+- 幂等迁移 `sql/V2.9_20261223_focus_session.sql`：仅 `CREATE TABLE IF NOT EXISTS biz_focus_session`，同步更新 `sql/UPGRADE_CHECKLIST.md`
+- 专注会话闭环：新增 `FocusSessionController`（`/learning/focus/start`、`/learning/focus/{sessionId}/finish`、`/learning/focus/summary`），身份取自 `SecurityUtils`，经验奖励须实际时长 ≥ 10 分钟且每日最多 4 次有效番茄钟
+- 备考就绪度引擎：纯计算组件 `ExamReadinessCalculator`（FSRS 保留率 35% + 路线图按期度 25% + 模考趋势 25% + 近 7 天专注一致性 15%）与 `GET /learning/readiness`，输出总分、分项得分与提分优先级建议
+- 阶段战报：`GET /learning/report/milestone-card` 支持 `30d` / `100d` / `year`，输出学习天数、最长连胜、掌握总数、累计专注小时、高产时段、主打科目称号与击败研友百分位
+- 全端接入：Web 新增 `/learn/focus` 并在 `/learn/stats` 新增就绪度仪表盘与战报卡片弹窗；小程序新增 `pages/focus/focus` 与首页/个人中心入口；三原生端 `V2ApiService` 增量对齐 5 个端点契约
+- 新增 `ExamReadinessCalculatorTest`、`FocusSessionServiceTest`；路由 284 → 289 条
+
+### v2.8 (2026-12-23)
+
+**AI 简答真实批改、记忆资产备份恢复与拍题制卡桥接**
+- 真题简答批改闭环：`ExamEssayGrader` 接入 `AiConfigService` / `AiQuotaService` / `OpenAiCompatibleClient`，`AiPromptTemplates` 新增采分点批改 Prompt，复用 `EssayGradeParser.parseOrFallback` 分数钳位 `[0, fullScore]`，未配置 / 超限 / 异常自动降级至离线关键词评分并标记 `gradeMode: LLM | LEXICAL_FALLBACK`
+- 个人记忆资产备份：新增 `MemoryArchiveSupport` 与 `MemoryBackupController`（`GET /learning/backup/export`、`POST /learning/backup/restore`），支持 `dryRun` 预演与单事务幂等恢复，身份严格取自 `SecurityUtils`；Web 学习统计页接入一键导出与上传预演
+- 拍题快速制卡：新增 `OcrDraftController`（`POST /ai/ocr/extract-to-drafts`），支持图片 Base64（≤4MB）或原始文本透传 `AiCardService.convertV2`，Web 错题本与卡片管理页接入「快速拍题/文本制卡」弹窗
+- Web 刷卡页收官拆分：提取 `components/FlashcardStage.vue` 与 `components/AiCompanionDrawer.vue`（含 `ragSources` 引用标签），`study/index.vue` 主文件降至 465 行
+- 新增 `ExamEssayGraderTest`、`MemoryArchiveSupportTest`；路由 281 → 284 条，零新增数据库表
+
 ### v2.7 (2026-12-23)
 
 **三原生端齐平（iOS / Android / 鸿蒙 NEXT）与小程序能力收口**

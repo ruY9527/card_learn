@@ -198,6 +198,14 @@
           </div>
           <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
         </div>
+        <div class="shortcut-card" @click="$router.push('/learn/focus')">
+          <div class="shortcut-icon">⏱️</div>
+          <div class="shortcut-info">
+            <div class="shortcut-title">专注番茄钟</div>
+            <div class="shortcut-desc">沉浸计时自习，有效时长奖励经验</div>
+          </div>
+          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
+        </div>
       </div>
     </section>
 
