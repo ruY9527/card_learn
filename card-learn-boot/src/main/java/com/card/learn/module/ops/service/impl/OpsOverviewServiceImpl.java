@@ -3,6 +3,7 @@ package com.card.learn.module.ops.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.infrastructure.web.RateLimitSupport;
 import com.card.learn.module.ai.mapper.BizAiUsageLogMapper;
 import com.card.learn.module.ai.model.entity.BizAiUsageLog;
 import com.card.learn.module.community.mapper.BizFeedbackMapper;
@@ -15,7 +16,11 @@ import com.card.learn.module.learning.mapper.BizUserLearningProfileMapper;
 import com.card.learn.module.learning.model.entity.BizFocusSession;
 import com.card.learn.module.learning.model.entity.BizUserLearningProfile;
 import com.card.learn.module.ops.model.vo.OpsOverviewVO;
+import com.card.learn.module.ops.model.vo.RateLimitStatusVO;
+import com.card.learn.module.ops.model.vo.SlowApiVO;
 import com.card.learn.module.ops.service.IOpsOverviewService;
+import com.card.learn.module.system.mapper.SysRequestLogMapper;
+import com.card.learn.module.system.model.entity.SysRequestLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +28,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +56,8 @@ public class OpsOverviewServiceImpl implements IOpsOverviewService {
     private final BizCardDraftMapper cardDraftMapper;
     private final BizKnowledgeEdgeMapper knowledgeEdgeMapper;
     private final BizFeedbackMapper feedbackMapper;
+    private final SysRequestLogMapper sysRequestLogMapper;
+    private final RateLimitSupport rateLimitSupport;
 
     @Override
     public OpsOverviewVO getOverview() {
@@ -62,10 +71,85 @@ public class OpsOverviewServiceImpl implements IOpsOverviewService {
         return vo;
     }
 
+    @Override
+    public List<SlowApiVO> getSlowApis(int limit) {
+        requireAdmin();
+        int topN = Math.max(1, Math.min(50, limit));
+        LocalDateTime since = LocalDateTime.now().minusHours(24);
+        List<SysRequestLog> logs = sysRequestLogMapper.selectList(
+                new LambdaQueryWrapper<SysRequestLog>()
+                        .ge(SysRequestLog::getCreateTime, since)
+                        .select(SysRequestLog::getRequestMethod, SysRequestLog::getRequestUrl,
+                                SysRequestLog::getExecutionTime, SysRequestLog::getStatus));
+        Map<String, SlowApiVO> aggregated = new LinkedHashMap<String, SlowApiVO>();
+        Map<String, SlowApiAccumulator> accumulators = new LinkedHashMap<String, SlowApiAccumulator>();
+        if (logs != null) {
+            for (SysRequestLog log : logs) {
+                String url = log.getRequestUrl() == null || log.getRequestUrl().trim().isEmpty()
+                        ? "UNKNOWN" : log.getRequestUrl().trim();
+                String method = log.getRequestMethod() == null ? "UNKNOWN" : log.getRequestMethod().trim().toUpperCase();
+                String key = method + " " + url;
+                SlowApiVO item = aggregated.get(key);
+                if (item == null) {
+                    item = new SlowApiVO();
+                    item.setRequestMethod(method);
+                    item.setRequestUrl(url);
+                    aggregated.put(key, item);
+                }
+                long cost = log.getExecutionTime() == null ? 0L : Math.max(0L, log.getExecutionTime());
+                item.setRequestCount(item.getRequestCount() + 1);
+                item.setMaxExecutionTimeMs(Math.max(item.getMaxExecutionTimeMs(), cost));
+                if ("0".equals(log.getStatus())) {
+                    item.setErrorCount(item.getErrorCount() + 1);
+                }
+                SlowApiAccumulator acc = accumulators.get(key);
+                if (acc == null) {
+                    acc = new SlowApiAccumulator();
+                    accumulators.put(key, acc);
+                }
+                acc.totalCost += cost;
+            }
+        }
+        List<SlowApiVO> result = new ArrayList<SlowApiVO>();
+        for (Map.Entry<String, SlowApiVO> entry : aggregated.entrySet()) {
+            SlowApiVO item = entry.getValue();
+            SlowApiAccumulator acc = accumulators.get(entry.getKey());
+            item.setAvgExecutionTimeMs(
+                    item.getRequestCount() == 0 ? 0L : Math.round(acc.totalCost * 1.0 / item.getRequestCount()));
+            item.setErrorRatePercent(round2(item.getErrorCount() * 100.0 / item.getRequestCount()));
+            result.add(item);
+        }
+        Collections.sort(result, new Comparator<SlowApiVO>() {
+            @Override
+            public int compare(SlowApiVO a, SlowApiVO b) {
+                int cmp = Long.compare(b.getAvgExecutionTimeMs(), a.getAvgExecutionTimeMs());
+                return cmp != 0 ? cmp : Long.compare(b.getMaxExecutionTimeMs(), a.getMaxExecutionTimeMs());
+            }
+        });
+        return result.size() <= topN ? result : new ArrayList<SlowApiVO>(result.subList(0, topN));
+    }
+
+    @Override
+    public RateLimitStatusVO getRateLimitStatus() {
+        requireAdmin();
+        RateLimitSupport.StatusVO source = rateLimitSupport.getStatus();
+        RateLimitStatusVO vo = new RateLimitStatusVO();
+        vo.setLimitPerMinute(source.getLimitPerMinute());
+        vo.setWindowSeconds(source.getWindowSeconds());
+        vo.setBlockedLast1Hour(source.getBlockedLast1Hour());
+        vo.setFailOpenTotal(source.getFailOpenTotal());
+        vo.setProtectedPaths(new ArrayList<String>(source.getProtectedPaths()));
+        return vo;
+    }
+
     private void requireAdmin() {
         if (!securityUtils.isAdmin()) {
             throw new BusinessException("仅管理员可访问运营总览");
         }
+    }
+
+    private static class SlowApiAccumulator {
+        private long totalCost;
     }
 
     private OpsOverviewVO.ActiveBlock buildActive() {

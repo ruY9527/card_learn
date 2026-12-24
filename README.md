@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.1 (2026-12-24)
+
+**真题试卷导入导出、桌面端命令面板与生产限流加固（零新增表）**
+- Phase 1 真题试卷批量导入导出中心：新增纯组件 `ExamPaperFileCodec`（JSON 试卷包与结构化 Markdown 真题双向解析/导出，严格校验题型 SINGLE/MULTIPLE/ESSAY、选项与答案完整性并返回逐题错误明细）；扩展 `ExamPaperController` 新增 `POST /content/exam/import/preview`、`POST /content/exam/import/commit`、`GET /content/exam/papers/{paperId}/export?format=json|markdown`，预演缓存操作人隔离键 + 15 分钟 TTL，落库单事务回填总分/题数，管理接口严格校验 `securityUtils.isAdmin()`；Web `views/content/exam/index.vue` 增加「批量导入试卷（预演→确认）」弹窗与「导出 JSON / MD」按钮（复用 `downloadTextFile`）
+- Phase 2 Web 桌面化：新增 `components/CommandPalette/index.vue` 在 `learn/layout.vue` 全局挂载，支持 `Ctrl+K`/`Cmd+K` 唤起、`Esc` 关闭、方向键选择、`Enter` 模糊检索直达 16 个学习端页面；新增 `public/manifest.json`（主题色 `#4F63F0`）并在 `index.html` 引入
+- Phase 3 高成本接口频控与慢接口可观测：新增 `RateLimitSupport` + `RateLimitAspect`，对 `/ai/tutor/sessions/*/messages`、`/ai/ocr/extract-to-drafts`、`/learning/exam/attempts/*/grade-essay` 施加每用户每分钟上限（默认 20 次/分，可由 `sys_config` 的 `rate_limit_per_minute` 覆盖，Redis 异常 fail-open 放行并计数）；扩展 `OpsOverviewController` 新增 `GET /admin/ops/slow-apis?limit=10`（基于既有 `sys_request_log` 聚合近 24h 最慢 Top-N、平均耗时与错误率）与 `GET /admin/ops/rate-limit-status`；Web `/admin/ops` 新增慢接口表格与频控状态卡
+- Phase 4 回归加固：新增 `ExamPaperFileCodecTest`、`RateLimitSupportTest`；路由 297 → 302 条，五门禁全绿
+
 ### v3.0 (2026-12-23)
 
 **多轮 AI 苏格拉底私教、实时自习室与生产级 GA 焕新**

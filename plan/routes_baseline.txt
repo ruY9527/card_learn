@@ -31,6 +31,8 @@ GET	/admin/incentive/rank/streak
 GET	/admin/incentive/rank/total
 GET	/admin/incentive/rank/week
 GET	/admin/ops/overview
+GET	/admin/ops/rate-limit-status
+GET	/admin/ops/slow-apis
 GET	/ai/companion/feynman/history
 GET	/ai/companion/quota
 GET	/ai/config
@@ -52,6 +54,7 @@ GET	/community/groups
 GET	/community/groups/{groupId}/presence
 GET	/community/groups/{groupId}/ranking
 GET	/content/exam/papers
+GET	/content/exam/papers/{paperId}/export
 GET	/content/graph/card/{cardId}
 GET	/content/graph/similar/{cardId}
 GET	/content/graph/subject/{subjectId}
@@ -208,6 +211,8 @@ POST	/community/groups/join
 POST	/community/groups/{groupId}/checkin
 POST	/community/groups/{groupId}/cheer
 POST	/community/groups/{groupId}/leave
+POST	/content/exam/import/commit
+POST	/content/exam/import/preview
 POST	/content/exam/papers
 POST	/content/exam/papers/{paperId}/questions
 POST	/content/graph/edges

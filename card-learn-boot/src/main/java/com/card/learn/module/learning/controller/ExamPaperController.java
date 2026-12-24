@@ -1,10 +1,17 @@
 package com.card.learn.module.learning.controller;
 
+import com.card.learn.common.exception.BusinessException;
 import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.learning.model.dto.ExamPaperImportCommitDTO;
+import com.card.learn.module.learning.model.dto.ExamPaperImportDTO;
 import com.card.learn.module.learning.model.dto.ExamPaperSaveDTO;
 import com.card.learn.module.learning.model.dto.ExamQuestionSaveDTO;
+import com.card.learn.module.learning.model.vo.ExamPaperExportVO;
+import com.card.learn.module.learning.model.vo.ExamPaperImportCommitVO;
+import com.card.learn.module.learning.model.vo.ExamPaperImportPreviewVO;
 import com.card.learn.module.learning.model.vo.ExamPaperVO;
+import com.card.learn.module.learning.service.IExamPaperImportService;
 import com.card.learn.module.learning.service.IExamPaperService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -31,6 +38,7 @@ import java.util.List;
 public class ExamPaperController {
 
     private final IExamPaperService examPaperService;
+    private final IExamPaperImportService examPaperImportService;
     private final SecurityUtils securityUtils;
 
     @GetMapping("/papers")
@@ -68,5 +76,34 @@ public class ExamPaperController {
             @PathVariable Long paperId,
             @RequestBody List<ExamQuestionSaveDTO> questions) {
         return Result.success(examPaperService.addQuestions(paperId, questions));
+    }
+
+    @PostMapping("/import/preview")
+    @ApiOperation("Dry-Run 预演导入 JSON/Markdown 试卷包")
+    public Result<ExamPaperImportPreviewVO> previewImport(@RequestBody ExamPaperImportDTO dto) {
+        requireAdmin();
+        return Result.success(examPaperImportService.preview(dto, securityUtils.getCurrentUserId()));
+    }
+
+    @PostMapping("/import/commit")
+    @ApiOperation("确认落库预演试卷")
+    public Result<ExamPaperImportCommitVO> commitImport(@RequestBody ExamPaperImportCommitDTO dto) {
+        requireAdmin();
+        return Result.success(examPaperImportService.commit(dto, securityUtils.getCurrentUserId()));
+    }
+
+    @GetMapping("/papers/{paperId}/export")
+    @ApiOperation("导出指定试卷为 JSON 或 Markdown")
+    public Result<ExamPaperExportVO> exportPaper(
+            @PathVariable Long paperId,
+            @RequestParam(value = "format", defaultValue = "json") String format) {
+        requireAdmin();
+        return Result.success(examPaperImportService.export(paperId, format));
+    }
+
+    private void requireAdmin() {
+        if (!securityUtils.isAdmin()) {
+            throw new BusinessException("仅管理员可执行试卷导入导出");
+        }
     }
 }

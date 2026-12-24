@@ -83,6 +83,53 @@
         </el-col>
       </el-row>
     </el-card>
+
+    <el-row :gutter="16" style="margin-top: 16px">
+      <el-col :span="16">
+        <el-card shadow="hover">
+          <template #header><span>近 24h 慢接口 Top 10</span></template>
+          <el-table :data="slowApis" v-loading="loading" border size="small" max-height="320">
+            <el-table-column prop="requestMethod" label="方法" width="80" />
+            <el-table-column prop="requestUrl" label="接口路径" min-width="220" show-overflow-tooltip />
+            <el-table-column prop="requestCount" label="请求数" width="90" />
+            <el-table-column label="平均耗时" width="110">
+              <template #default="{ row }">{{ row.avgExecutionTimeMs }} ms</template>
+            </el-table-column>
+            <el-table-column label="最大耗时" width="110">
+              <template #default="{ row }">{{ row.maxExecutionTimeMs }} ms</template>
+            </el-table-column>
+            <el-table-column label="错误率" width="100">
+              <template #default="{ row }">{{ row.errorRatePercent }}%</template>
+            </el-table-column>
+          </el-table>
+          <div class="ops-footnote">基于既有 sys_request_log 近 24 小时写入记录聚合，按平均耗时降序</div>
+        </el-card>
+      </el-col>
+      <el-col :span="8">
+        <el-card shadow="hover">
+          <template #header><span>高成本接口频控状态</span></template>
+          <div v-if="rateLimitStatus" class="ops-rate-limit">
+            <div class="ops-metric">
+              <span class="ops-metric-label">每用户每分钟上限</span>
+              <span class="ops-metric-value">{{ rateLimitStatus.limitPerMinute }} 次/分</span>
+            </div>
+            <div class="ops-metric">
+              <span class="ops-metric-label">近 1 小时拦截次数</span>
+              <span class="ops-metric-value">{{ rateLimitStatus.blockedLast1Hour }}</span>
+            </div>
+            <div class="ops-metric">
+              <span class="ops-metric-label">Redis 异常放行次数</span>
+              <span class="ops-metric-value">{{ rateLimitStatus.failOpenTotal }}</span>
+            </div>
+            <div class="ops-footnote">
+              保护路径：
+              <div v-for="p in rateLimitStatus.protectedPaths" :key="p" class="ops-path">{{ p }}</div>
+            </div>
+          </div>
+          <div v-else class="ops-footnote">频控状态加载中…</div>
+        </el-card>
+      </el-col>
+    </el-row>
   </div>
 </template>
 
@@ -90,11 +137,20 @@
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import * as echarts from 'echarts'
 import { ElMessage } from 'element-plus'
-import { getOpsOverview, type OpsOverviewVO } from '@/api/ops'
+import {
+  getOpsOverview,
+  getSlowApis,
+  getRateLimitStatus,
+  type OpsOverviewVO,
+  type SlowApiVO,
+  type RateLimitStatusVO
+} from '@/api/ops'
 
 const loading = ref(false)
 const errorMessage = ref('')
 const overview = ref<OpsOverviewVO | null>(null)
+const slowApis = ref<SlowApiVO[]>([])
+const rateLimitStatus = ref<RateLimitStatusVO | null>(null)
 const algoChartRef = ref<HTMLElement | null>(null)
 const aiChartRef = ref<HTMLElement | null>(null)
 let algoChart: echarts.ECharts | null = null
@@ -149,6 +205,9 @@ const loadOverview = async () => {
     algoChart = null
     aiChart = null
     await renderCharts()
+    const [slowRes, rateRes] = await Promise.all([getSlowApis(10), getRateLimitStatus()])
+    slowApis.value = slowRes.data || []
+    rateLimitStatus.value = rateRes.data || null
   } catch {
     errorMessage.value = '运营总览加载失败，请确认管理员权限后重试'
     ElMessage.error(errorMessage.value)
@@ -183,4 +242,6 @@ onUnmounted(() => {
 .ops-footnote { font-size: 12px; color: #909399; margin-top: 8px; }
 .ops-backlog { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #606266; }
 .ops-backlog strong { font-size: 20px; color: #303133; }
+.ops-rate-limit { display: flex; flex-direction: column; gap: 14px; }
+.ops-path { font-family: monospace; font-size: 11px; color: #606266; margin-top: 2px; }
 </style>

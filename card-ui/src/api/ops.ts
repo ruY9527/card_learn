@@ -34,6 +34,32 @@ export interface OpsOverviewVO {
   generatedAt: string
 }
 
+export interface SlowApiVO {
+  requestMethod: string
+  requestUrl: string
+  requestCount: number
+  avgExecutionTimeMs: number
+  maxExecutionTimeMs: number
+  errorCount: number
+  errorRatePercent: number
+}
+
+export interface RateLimitStatusVO {
+  limitPerMinute: number
+  windowSeconds: number
+  blockedLast1Hour: number
+  failOpenTotal: number
+  protectedPaths: string[]
+}
+
 export const getOpsOverview = () => {
   return request.get<any, { data: OpsOverviewVO }>('/admin/ops/overview')
+}
+
+export const getSlowApis = (limit = 10) => {
+  return request.get<any, { data: SlowApiVO[] }>('/admin/ops/slow-apis', { params: { limit } })
+}
+
+export const getRateLimitStatus = () => {
+  return request.get<any, { data: RateLimitStatusVO }>('/admin/ops/rate-limit-status')
 }

@@ -5,6 +5,7 @@ import com.card.learn.infrastructure.ai.LlmChatRequest;
 import com.card.learn.infrastructure.ai.LlmRuntimeConfig;
 import com.card.learn.infrastructure.ai.OpenAiCompatibleClient;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.infrastructure.web.RateLimitSupport;
 import com.card.learn.module.ai.mapper.BizAiUsageLogMapper;
 import com.card.learn.module.ai.model.entity.BizAiUsageLog;
 import com.card.learn.module.ai.service.AiConfigService;
@@ -34,6 +35,7 @@ import com.card.learn.module.learning.mapper.BizUserLearningProfileMapper;
 import com.card.learn.module.learning.model.entity.BizUserLearningProfile;
 import com.card.learn.module.ops.model.vo.OpsOverviewVO;
 import com.card.learn.module.ops.service.impl.OpsOverviewServiceImpl;
+import com.card.learn.module.system.mapper.SysRequestLogMapper;
 import com.card.learn.module.system.service.ISysUserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -84,6 +86,8 @@ class V3TutorAndPresenceTest {
     @Mock private BizCardDraftMapper cardDraftMapper;
     @Mock private BizKnowledgeEdgeMapper knowledgeEdgeMapper;
     @Mock private BizFeedbackMapper feedbackMapper;
+    @Mock private SysRequestLogMapper sysRequestLogMapper;
+    @Mock private RateLimitSupport rateLimitSupport;
 
     private AiTutorServiceImpl tutorService() {
         return new AiTutorServiceImpl(sessionMapper, messageMapper, cardService, aiConfigService,
@@ -241,7 +245,7 @@ class V3TutorAndPresenceTest {
 
         OpsOverviewServiceImpl service = new OpsOverviewServiceImpl(securityUtils, dailyCountMapper,
                 focusSessionMapper, learningProfileMapper, aiUsageLogMapper, cardDraftMapper,
-                knowledgeEdgeMapper, feedbackMapper);
+                knowledgeEdgeMapper, feedbackMapper, sysRequestLogMapper, rateLimitSupport);
         OpsOverviewVO vo = service.getOverview();
 
         assertEquals(2, vo.getActive().getDau());

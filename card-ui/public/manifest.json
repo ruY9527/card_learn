@@ -1,0 +1,20 @@
+{
+  "name": "考研知识点学习卡片管理系统",
+  "short_name": "卡片学习",
+  "description": "408 计算机考研 / 308 护理综合多平台闪卡学习与备考系统",
+  "start_url": "/learn/home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#4F63F0",
+  "orientation": "any",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234F63F0'/%3E%3Crect x='44' y='48' width='104' height='96' rx='14' fill='white' opacity='0.95'/%3E%3Crect x='60' y='70' width='72' height='10' rx='5' fill='%234F63F0'/%3E%3Crect x='60' y='94' width='52' height='10' rx='5' fill='%234F63F0' opacity='0.6'/%3E%3Crect x='60' y='118' width='40' height='10' rx='5' fill='%234F63F0' opacity='0.4'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
