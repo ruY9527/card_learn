@@ -134,6 +134,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '考前高危预测与速查讲义' }
       },
       {
+        path: 'sprint/print',
+        name: 'LearnSprintPrint',
+        component: () => import('@/views/learn/sprint/print.vue'),
+        meta: { title: 'A4 考前打印讲义' }
+      },
+      {
         path: 'focus',
         name: 'LearnFocus',
         component: () => import('@/views/learn/focus/index.vue'),

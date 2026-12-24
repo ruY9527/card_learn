@@ -4,6 +4,7 @@
       <el-button link @click="$router.push('/learn/home')">返回学习中心</el-button>
       <h2>考前高危考点预测与速查讲义</h2>
       <div class="header-ops">
+        <el-button @click="$router.push('/learn/sprint/print')">A4 打印排版</el-button>
         <el-button type="primary" @click="downloadCheatSheet">导出 Markdown 速查表</el-button>
       </div>
     </div>

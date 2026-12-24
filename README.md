@@ -218,6 +218,13 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.5 (2026-12-24)
+
+**全局统一搜索、A4 考前打印讲义与全端契约对齐（零新增表）**
+- Phase 1 全局统一搜索：新增纯计算组件 `UnifiedSearchService` 与 `UnifiedSearchController`（`GET /learning/search?q=&subjectId=&limit=10`，登录态鉴权），关键词限制 2–64 字符、仅 MyBatis-Plus 参数化 LIKE 查询，分类聚合已审核卡片（Top-8）、章节（Top-5）、已发布真题题干（Top-5，查询字段与投影 VO 双重剥离 `answer`/`analysis`）；Web `components/CommandPalette/index.vue` 输入 ≥2 字符防抖调用并分组展示「页面跳转 / 知识点卡片 / 章节 / 真题」，支持回车直达
+- Phase 2 A4 考前打印讲义：新增 `views/learn/sprint/print.vue`（路由 `/learn/sprint/print`），复用 `GET /learning/sprint/risk-report?topK=50`，提供 `.no-print` 控制栏（显示答案/遮挡自测、单栏/双栏紧凑、全部/仅 HIGH、一键 `window.print()`），完善 `@media print` 与 `break-inside: avoid`；`views/learn/sprint/index.vue` 增加「A4 打印排版」入口
+- Phase 3 跨端契约与回归：将 `/learning/stats/weak-tags` 与 `/learning/search` 同步至小程序 `utils/api/v2.js` 及 iOS / Android / 鸿蒙 NEXT `V2ApiService`；新增 `UnifiedSearchTest`（关键词长度边界、空查询兜底、分组上限钳位、真题答案剥离安全断言）；路由 311 → 312 条，五门禁全绿
+
 ### v3.4 (2026-12-24)
 
 **薄弱标签诊断、Obsidian 双向增量同步与考试周快捷键效率（零新增表）**

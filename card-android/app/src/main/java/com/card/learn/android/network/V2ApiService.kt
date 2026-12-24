@@ -377,6 +377,22 @@ interface V2ApiService {
         @Query("limit") limit: Int? = null,
         @Header("Authorization") token: String
     ): APIResponse<List<V3SmartFilterCardVO>>
+
+    // ---------- v3.4 + v3.5 薄弱标签诊断与全局统一搜索（路径严禁前导 "/"） ----------
+    @GET("learning/stats/weak-tags")
+    suspend fun weakTags(
+        @Query("subjectId") subjectId: Long? = null,
+        @Query("limit") limit: Int? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<List<V3WeakTagVO>>
+
+    @GET("learning/search")
+    suspend fun unifiedSearch(
+        @Query("q") q: String,
+        @Query("subjectId") subjectId: Long? = null,
+        @Query("limit") limit: Int? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<V3UnifiedSearchVO>
 }
 
 // MARK: - v1.9 - v2.3 VO 契约（字段名逐字对齐后端）
@@ -925,4 +941,47 @@ data class V3SmartFilterCardVO(
     @SerializedName("status") val status: Int?,
     @SerializedName("failStreak") val failStreak: Int?,
     @SerializedName("clozeCount") val clozeCount: Int?
+)
+
+data class V3WeakTagVO(
+    @SerializedName("tagId") val tagId: Long?,
+    @SerializedName("tagName") val tagName: String?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("totalCards") val totalCards: Int?,
+    @SerializedName("learnedCards") val learnedCards: Int?,
+    @SerializedName("masteredCards") val masteredCards: Int?,
+    @SerializedName("weakCards") val weakCards: Int?,
+    @SerializedName("masteryRatePercent") val masteryRatePercent: Double?,
+    @SerializedName("avgRetrievabilityPercent") val avgRetrievabilityPercent: Double?
+)
+
+data class V3UnifiedSearchVO(
+    @SerializedName("keyword") val keyword: String?,
+    @SerializedName("cards") val cards: List<V3SearchCardHitVO>?,
+    @SerializedName("chapters") val chapters: List<V3SearchChapterHitVO>?,
+    @SerializedName("questions") val questions: List<V3SearchQuestionHitVO>?
+)
+
+data class V3SearchCardHitVO(
+    @SerializedName("cardId") val cardId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("cardType") val cardType: String?,
+    @SerializedName("frontContent") val frontContent: String?
+)
+
+data class V3SearchChapterHitVO(
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("chapterName") val chapterName: String?,
+    @SerializedName("description") val description: String?
+)
+
+data class V3SearchQuestionHitVO(
+    @SerializedName("questionId") val questionId: Long?,
+    @SerializedName("paperId") val paperId: Long?,
+    @SerializedName("paperTitle") val paperTitle: String?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("questionType") val questionType: String?,
+    @SerializedName("stem") val stem: String?
 )

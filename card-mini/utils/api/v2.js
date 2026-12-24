@@ -71,7 +71,13 @@ const createV2Apis = (request) => ({
 
   // v3.3 每日备考晨报与多维动态筛卡
   getTodayBriefing: () => request({ url: '/learning/briefing/today', needAuth: true }),
-  smartFilterCards: (params = {}) => request({ url: '/learning/cards/smart-filter', data: params, needAuth: true })
+  smartFilterCards: (params = {}) => request({ url: '/learning/cards/smart-filter', data: params, needAuth: true }),
+
+  // v3.4 跨章节薄弱标签诊断
+  getWeakTags: (params = {}) => request({ url: '/learning/stats/weak-tags', data: params, needAuth: true }),
+
+  // v3.5 全局统一搜索
+  unifiedSearch: (params = {}) => request({ url: '/learning/search', data: params, needAuth: true })
 })
 
 module.exports = { createV2Apis }

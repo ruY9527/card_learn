@@ -646,6 +646,18 @@ export class V2ApiService {
     const res = await HttpService.get<V3SmartFilterCardVO[]>('/learning/cards/smart-filter', params)
     return res.data || []
   }
+
+  // v3.4 跨章节薄弱标签诊断
+  static async weakTags(params?: Record<string, string | number>): Promise<V3WeakTagVO[]> {
+    const res = await HttpService.get<V3WeakTagVO[]>('/learning/stats/weak-tags', params)
+    return res.data || []
+  }
+
+  // v3.5 全局统一搜索
+  static async unifiedSearch(params?: Record<string, string | number>): Promise<V3UnifiedSearchVO | null> {
+    const res = await HttpService.get<V3UnifiedSearchVO>('/learning/search', params)
+    return res.data
+  }
 }
 
 // ---------- v2.9 专注番茄钟 / 就绪度 / 战报 VO ----------
@@ -872,4 +884,47 @@ export class V3SmartFilterCardVO {
   status: number = 0
   failStreak: number = 0
   clozeCount: number = 0
+}
+
+export class V3WeakTagVO {
+  tagId: number = 0
+  tagName: string = ''
+  subjectId: number = 0
+  totalCards: number = 0
+  learnedCards: number = 0
+  masteredCards: number = 0
+  weakCards: number = 0
+  masteryRatePercent: number = 0
+  avgRetrievabilityPercent: number = 0
+}
+
+export class V3UnifiedSearchVO {
+  keyword: string = ''
+  cards: V3SearchCardHitVO[] = []
+  chapters: V3SearchChapterHitVO[] = []
+  questions: V3SearchQuestionHitVO[] = []
+}
+
+export class V3SearchCardHitVO {
+  cardId: number = 0
+  subjectId: number = 0
+  chapterId: number = 0
+  cardType: string = ''
+  frontContent: string = ''
+}
+
+export class V3SearchChapterHitVO {
+  chapterId: number = 0
+  subjectId: number = 0
+  chapterName: string = ''
+  description: string = ''
+}
+
+export class V3SearchQuestionHitVO {
+  questionId: number = 0
+  paperId: number = 0
+  paperTitle: string = ''
+  subjectId: number = 0
+  questionType: string = ''
+  stem: string = ''
 }

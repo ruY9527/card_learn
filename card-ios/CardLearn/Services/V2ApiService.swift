@@ -509,6 +509,27 @@ final class V2ApiService: BaseApiService {
         let request = try buildRequest(path: "/learning/cards/smart-filter", queryItems: items, method: "GET", body: nil, token: token)
         return try await sendArray(request, error: "多维筛卡失败")
     }
+
+    // MARK: - v3.4 + v3.5 薄弱标签诊断与全局统一搜索
+
+    /// GET /learning/stats/weak-tags
+    func weakTags(subjectId: Int? = nil, limit: Int? = nil, token: String) async throws -> [V3WeakTagVO] {
+        var items = [URLQueryItem]()
+        if let subjectId = subjectId { items.append(URLQueryItem(name: "subjectId", value: String(subjectId))) }
+        if let limit = limit { items.append(URLQueryItem(name: "limit", value: String(limit))) }
+        let request = try buildRequest(path: "/learning/stats/weak-tags", queryItems: items, method: "GET", body: nil, token: token)
+        return try await sendArray(request, error: "获取薄弱标签榜失败")
+    }
+
+    /// GET /learning/search
+    func unifiedSearch(q: String, subjectId: Int? = nil, limit: Int? = nil, token: String) async throws -> V3UnifiedSearchVO {
+        var items = [URLQueryItem]()
+        items.append(URLQueryItem(name: "q", value: q))
+        if let subjectId = subjectId { items.append(URLQueryItem(name: "subjectId", value: String(subjectId))) }
+        if let limit = limit { items.append(URLQueryItem(name: "limit", value: String(limit))) }
+        let request = try buildRequest(path: "/learning/search", queryItems: items, method: "GET", body: nil, token: token)
+        return try await sendData(request, error: "全局搜索失败")
+    }
 }
 
 // MARK: - v1.9 - v2.3 VO 契约（字段名逐字对齐后端）
@@ -1042,4 +1063,49 @@ struct V3SmartFilterCardVO: Codable {
     let status: Int?
     let failStreak: Int?
     let clozeCount: Int?
+}
+
+// MARK: - v3.4 + v3.5 薄弱标签 / 全局统一搜索 VO（字段名逐字对齐后端）
+
+struct V3WeakTagVO: Codable {
+    let tagId: Int?
+    let tagName: String?
+    let subjectId: Int?
+    let totalCards: Int?
+    let learnedCards: Int?
+    let masteredCards: Int?
+    let weakCards: Int?
+    let masteryRatePercent: Double?
+    let avgRetrievabilityPercent: Double?
+}
+
+struct V3UnifiedSearchVO: Codable {
+    let keyword: String?
+    let cards: [V3SearchCardHitVO]?
+    let chapters: [V3SearchChapterHitVO]?
+    let questions: [V3SearchQuestionHitVO]?
+}
+
+struct V3SearchCardHitVO: Codable {
+    let cardId: Int?
+    let subjectId: Int?
+    let chapterId: Int?
+    let cardType: String?
+    let frontContent: String?
+}
+
+struct V3SearchChapterHitVO: Codable {
+    let chapterId: Int?
+    let subjectId: Int?
+    let chapterName: String?
+    let description: String?
+}
+
+struct V3SearchQuestionHitVO: Codable {
+    let questionId: Int?
+    let paperId: Int?
+    let paperTitle: String?
+    let subjectId: Int?
+    let questionType: String?
+    let stem: String?
 }

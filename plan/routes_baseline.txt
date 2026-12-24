@@ -120,6 +120,7 @@ GET	/learning/roadmap/active
 GET	/learning/roadmap/export-ics
 GET	/learning/roadmap/list
 GET	/learning/roadmap/today
+GET	/learning/search
 GET	/learning/sm2/progress
 GET	/learning/smart-review/profile
 GET	/learning/smart-review/queue
