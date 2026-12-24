@@ -5,13 +5,19 @@ import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.util.ClozeSyntaxUtil;
 import com.card.learn.module.learning.mapper.WrongBookMapper;
+import com.card.learn.module.learning.model.vo.SubjectWrongCountVO;
 import com.card.learn.module.learning.model.vo.WrongBookSummaryVO;
 import com.card.learn.module.learning.model.vo.WrongCardVO;
+import com.card.learn.module.learning.model.vo.WrongWeeklyDigestVO;
 import com.card.learn.module.learning.service.IWeakPointService;
 import com.card.learn.module.learning.service.IWrongBookService;
+import com.card.learn.module.learning.wrongbook.WrongWeeklyDigestBuilder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.util.List;
 
 /**
  * 自动错题本服务实现：动态归集，掌握后自动移出。
@@ -60,6 +66,16 @@ public class WrongBookServiceImpl implements IWrongBookService {
         // status=2 会删除 active 薄弱点；随后重置连续失败并标记掌握，形成“错题清零”反馈
         weakPointService.recordWeakPoint(userId, cardId, 2);
         wrongBookMapper.resetFailStreak(userId, cardId);
+    }
+
+    @Override
+    public WrongWeeklyDigestVO weeklyDigest(Long userId) {
+        requireUser(userId);
+        Page<WrongCardVO> page = wrongBookMapper.selectWrongCards(
+                new Page<WrongCardVO>(1, 500), userId, null, null, "recent");
+        List<WrongCardVO> cards = page == null ? null : page.getRecords();
+        List<SubjectWrongCountVO> subjectCounts = wrongBookMapper.selectSubjectCounts(userId);
+        return WrongWeeklyDigestBuilder.build(cards, subjectCounts, LocalDate.now());
     }
 
     private void requireUser(Long userId) {

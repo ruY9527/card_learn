@@ -127,6 +127,36 @@ export const replanRoadmap = (data?: { targetExamDate?: string; dailyNewCards?: 
 export const deleteRoadmap = (roadmapId: number) =>
   request.delete(`/learning/roadmap/${roadmapId}`)
 
+export interface RoadmapListItemVO {
+  roadmapId: number
+  title: string
+  targetExamDate: string
+  daysToExam: number
+  status: string
+  dailyNewCards: number
+  sprintReserveDays: number
+  totalTargetCards: number
+  totalCompletedCards: number
+  completionRatePercent: number
+  createTime?: string
+}
+
+export interface IcsExportVO {
+  fileName: string
+  content: string
+  mimeType: string
+  eventCount: number
+}
+
+export const listRoadmaps = () =>
+  request.get<any, { data: RoadmapListItemVO[] }>('/learning/roadmap/list')
+
+export const activateRoadmap = (roadmapId: number) =>
+  request.post<any, { data: RoadmapDetailVO }>(`/learning/roadmap/${roadmapId}/activate`)
+
+export const exportRoadmapIcs = () =>
+  request.get<any, { data: IcsExportVO }>('/learning/roadmap/export-ics')
+
 export interface FsrsCalibrateResultVO {
   calibrated: boolean
   sampleCount: number

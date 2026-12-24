@@ -4,7 +4,27 @@
       <el-button link @click="$router.push('/learn/home')">返回学习中心</el-button>
       <h2>自适应备考路线图</h2>
       <div class="header-ops">
+        <el-select
+          v-if="roadmapList.length > 0"
+          v-model="activeRoadmapId"
+          placeholder="切换考期路线图"
+          style="width: 240px"
+          @change="handleActivate"
+        >
+          <el-option
+            v-for="item in roadmapList"
+            :key="item.roadmapId"
+            :label="`${item.title}（${item.targetExamDate}）`"
+            :value="item.roadmapId"
+          >
+            <span>{{ item.title }}</span>
+            <span style="float: right; color: #909399; font-size: 12px">
+              {{ item.status === 'ACTIVE' ? '进行中' : item.status === 'COMPLETED' ? '已完成' : '已暂停' }}
+            </span>
+          </el-option>
+        </el-select>
         <el-button v-if="roadmap" @click="replanVisible = true">一键动态重排</el-button>
+        <el-button v-if="roadmap" @click="handleExportIcs">导出日历 (.ics)</el-button>
         <el-button type="primary" @click="createVisible = true">{{ roadmap ? '新建路线图' : '创建备考路线图' }}</el-button>
       </div>
     </div>
@@ -130,12 +150,18 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getSubjectList } from '@/api/content'
-import { createRoadmap, getActiveRoadmap, getTodayRoadmapTasks, replanRoadmap } from '@/api/fsrsRoadmap'
-import type { RoadmapDetailVO, RoadmapTodayVO } from '@/api/fsrsRoadmap'
+import {
+  activateRoadmap, createRoadmap, exportRoadmapIcs, getActiveRoadmap,
+  getTodayRoadmapTasks, listRoadmaps, replanRoadmap
+} from '@/api/fsrsRoadmap'
+import type { RoadmapDetailVO, RoadmapListItemVO, RoadmapTodayVO } from '@/api/fsrsRoadmap'
+import { downloadTextFile } from '@/utils/commonHelpers'
 
 const subjects = ref<any[]>([])
 const roadmap = ref<RoadmapDetailVO | null>(null)
 const todayTasks = ref<RoadmapTodayVO | null>(null)
+const roadmapList = ref<RoadmapListItemVO[]>([])
+const activeRoadmapId = ref<number | undefined>(undefined)
 const loading = ref(false)
 const submitting = ref(false)
 const createVisible = ref(false)
@@ -164,15 +190,42 @@ const statusType = (status: string) => {
 const loadAll = async () => {
   loading.value = true
   try {
-    const [activeRes, todayRes] = await Promise.all([getActiveRoadmap(), getTodayRoadmapTasks()])
+    const [activeRes, todayRes, listRes] = await Promise.all([
+      getActiveRoadmap(), getTodayRoadmapTasks(), listRoadmaps()
+    ])
     roadmap.value = activeRes.data
     todayTasks.value = todayRes.data
+    roadmapList.value = listRes.data || []
+    activeRoadmapId.value = roadmap.value?.roadmapId
     if (roadmap.value) {
       replanForm.dailyNewCards = roadmap.value.suggestedDailyNewCards || roadmap.value.dailyNewCards
       replanForm.targetExamDate = roadmap.value.targetExamDate
     }
   } finally {
     loading.value = false
+  }
+}
+
+const handleActivate = async (roadmapId: number) => {
+  if (!roadmapId || roadmapId === roadmap.value?.roadmapId) return
+  submitting.value = true
+  try {
+    await activateRoadmap(roadmapId)
+    ElMessage.success('已切换活跃考期路线图')
+    await loadAll()
+  } finally {
+    submitting.value = false
+  }
+}
+
+const handleExportIcs = async () => {
+  try {
+    const res = await exportRoadmapIcs()
+    const data = res.data
+    downloadTextFile(data.content, data.fileName, data.mimeType || 'text/calendar;charset=utf-8')
+    ElMessage.success(`已导出 ${data.eventCount} 个日程事件，可导入手机日历`)
+  } catch {
+    ElMessage.error('导出备考日历失败，请确认已有进行中的路线图')
   }
 }
 

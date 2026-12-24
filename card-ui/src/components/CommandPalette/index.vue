@@ -19,22 +19,22 @@
           <div v-if="filtered.length === 0" class="cp-empty">没有匹配的学习端页面</div>
           <button
             v-for="(item, index) in filtered"
-            :key="item.path"
+            :key="item.path || item.title"
             type="button"
             class="cp-item"
             :class="{ 'cp-item-active': index === activeIndex }"
             @mouseenter="activeIndex = index"
-            @click="navigate(item)"
+            @click="execute(item)"
           >
             <span class="cp-item-title">{{ item.title }}</span>
             <span class="cp-item-desc">{{ item.desc }}</span>
-            <span class="cp-item-path">{{ item.path }}</span>
+            <span class="cp-item-path">{{ item.path || '快捷动作' }}</span>
           </button>
         </div>
         <div class="cp-footer">
           <span>↑↓ 选择</span>
           <span>↵ 直达</span>
-          <span>共 {{ filtered.length }} 个页面</span>
+          <span>共 {{ filtered.length }} 项</span>
         </div>
       </div>
     </div>
@@ -44,12 +44,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { toggleThemeMode } from '@/composables/useThemeMode'
+import { exportRoadmapIcs } from '@/api/fsrsRoadmap'
+import { downloadTextFile } from '@/utils/commonHelpers'
+
+type CommandAction = 'toggle-theme' | 'export-ics' | 'go-weekly-digest'
 
 interface CommandItem {
-  path: string
+  path?: string
   title: string
   desc: string
   keywords: string
+  action?: CommandAction
 }
 
 const router = useRouter()
@@ -74,14 +81,17 @@ const commands: CommandItem[] = [
   { path: '/learn/plaza', title: '卡组广场与自习室', desc: '研友小组与实时伴学', keywords: 'plaza community 广场 自习室 研友 小组' },
   { path: '/learn/audio', title: '通勤语音听背', desc: '卡片语音朗读与听背', keywords: 'audio 听背 语音 音频' },
   { path: '/learn/sprint', title: '考前高危预测与速查讲义', desc: '考点预测与速查', keywords: 'sprint 冲刺 预测 讲义 高危' },
-  { path: '/learn/focus', title: '专注番茄钟', desc: '沉浸计时与阶段战报', keywords: 'focus pomodoro 番茄钟 专注 计时' }
+  { path: '/learn/focus', title: '专注番茄钟', desc: '沉浸计时与阶段战报', keywords: 'focus pomodoro 番茄钟 专注 计时' },
+  { title: '切换亮 / 暗色模式', desc: '桌面端主题切换并持久化', keywords: 'theme dark light 暗色 深色 亮色 主题 夜间', action: 'toggle-theme' },
+  { title: '导出备考日历 (.ics)', desc: '下载周里程碑与考试日日程', keywords: 'ics calendar 日历 导出 备考 日程', action: 'export-ics' },
+  { title: '本周错题复盘周报', desc: '直达错题本查看近 7 天复盘摘要', keywords: 'digest weekly 错题 周报 复盘 摘要', action: 'go-weekly-digest' }
 ]
 
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
   if (!q) return commands
   return commands.filter((item) =>
-    (item.title + ' ' + item.desc + ' ' + item.path + ' ' + item.keywords).toLowerCase().includes(q)
+    (item.title + ' ' + item.desc + ' ' + (item.path || '') + ' ' + item.keywords).toLowerCase().includes(q)
   )
 })
 
@@ -99,9 +109,30 @@ const open = async () => {
   inputRef.value?.focus()
 }
 
-const navigate = (item: CommandItem) => {
+const runAction = async (action: CommandAction) => {
+  try {
+    if (action === 'toggle-theme') {
+      const dark = toggleThemeMode()
+      ElMessage.success(dark ? '已切换至暗色模式' : '已切换至亮色模式')
+    } else if (action === 'export-ics') {
+      const res = await exportRoadmapIcs()
+      downloadTextFile(res.data.content, res.data.fileName, res.data.mimeType || 'text/calendar;charset=utf-8')
+      ElMessage.success(`已导出 ${res.data.eventCount} 个日程事件`)
+    } else if (action === 'go-weekly-digest') {
+      router.push('/learn/wrong-book')
+    }
+  } catch {
+    ElMessage.error('快捷动作执行失败，请稍后重试')
+  }
+}
+
+const execute = (item: CommandItem) => {
   close()
-  router.push(item.path)
+  if (item.action) {
+    runAction(item.action)
+  } else if (item.path) {
+    router.push(item.path)
+  }
 }
 
 const onInputKeydown = (e: KeyboardEvent) => {
@@ -116,7 +147,7 @@ const onInputKeydown = (e: KeyboardEvent) => {
   } else if (e.key === 'Enter') {
     e.preventDefault()
     const target = filtered.value[activeIndex.value]
-    if (target) navigate(target)
+    if (target) execute(target)
   }
 }
 

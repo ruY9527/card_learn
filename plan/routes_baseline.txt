@@ -114,6 +114,8 @@ GET	/learning/report/history
 GET	/learning/report/milestone-card
 GET	/learning/report/{id}
 GET	/learning/roadmap/active
+GET	/learning/roadmap/export-ics
+GET	/learning/roadmap/list
 GET	/learning/roadmap/today
 GET	/learning/sm2/progress
 GET	/learning/smart-review/profile
@@ -127,6 +129,7 @@ GET	/learning/sync/status
 GET	/learning/weak-points
 GET	/learning/wrong-book/list
 GET	/learning/wrong-book/summary
+GET	/learning/wrong-book/weekly-digest
 GET	/major/list
 GET	/major/page
 GET	/miniprogram/card/my
@@ -250,6 +253,7 @@ POST	/learning/review
 POST	/learning/review/simple
 POST	/learning/roadmap
 POST	/learning/roadmap/replan
+POST	/learning/roadmap/{roadmapId}/activate
 POST	/learning/smart-review/rebalance
 POST	/learning/sync/push
 POST	/learning/weak-points/{cardId}/review

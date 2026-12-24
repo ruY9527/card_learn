@@ -5,6 +5,7 @@ import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
 import com.card.learn.module.learning.model.vo.WrongBookSummaryVO;
 import com.card.learn.module.learning.model.vo.WrongCardVO;
+import com.card.learn.module.learning.model.vo.WrongWeeklyDigestVO;
 import com.card.learn.module.learning.service.IWrongBookService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -51,5 +52,11 @@ public class WrongBookController {
     public Result<Void> dismiss(@PathVariable Long cardId) {
         wrongBookService.dismiss(securityUtils.getCurrentUserId(), cardId);
         return Result.success();
+    }
+
+    @GetMapping("/weekly-digest")
+    @ApiOperation("近 7 天个人错题复盘周报（v3.2）")
+    public Result<WrongWeeklyDigestVO> weeklyDigest() {
+        return Result.success(wrongBookService.weeklyDigest(securityUtils.getCurrentUserId()));
     }
 }

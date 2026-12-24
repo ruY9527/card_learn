@@ -14,6 +14,40 @@
       <el-tabs v-model="activeTab" @tab-change="handleTabChange">
         <!-- 错题本 -->
         <el-tab-pane label="自动错题本" name="wrong">
+          <el-card v-if="digest" class="digest-card" shadow="never">
+            <template #header>
+              <div class="digest-head">
+                <span>本周错题复盘摘要（{{ digest.rangeStart }} ~ {{ digest.rangeEnd }}）</span>
+                <el-button link type="primary" @click="loadDigest">刷新</el-button>
+              </div>
+            </template>
+            <div class="digest-metrics">
+              <el-statistic title="近7天错题" :value="digest.recentWrongCount" />
+              <el-statistic title="连续失败≥2" :value="digest.repeatFailCount" />
+              <el-statistic title="下周建议每日攻克" :value="digest.suggestedDailyCards" suffix="张" />
+            </div>
+            <p class="digest-advice">{{ digest.advice }}</p>
+            <el-row :gutter="16">
+              <el-col :span="12">
+                <div class="digest-subtitle">按科目占比</div>
+                <div v-if="digest.subjectShares.length === 0" class="digest-empty">暂无错题分布</div>
+                <div v-for="s in digest.subjectShares" :key="s.subjectId" class="digest-share-row">
+                  <span>{{ s.subjectName }}</span>
+                  <el-progress :percentage="s.percent" :stroke-width="6" style="flex: 1; margin: 0 10px" />
+                  <span class="digest-share-num">{{ s.count }} 张 · {{ s.percent }}%</span>
+                </div>
+              </el-col>
+              <el-col :span="12">
+                <div class="digest-subtitle">重复失败 Top-5</div>
+                <div v-if="digest.topRepeatCards.length === 0" class="digest-empty">暂无连续失败卡片</div>
+                <el-table v-else :data="digest.topRepeatCards" size="small" border max-height="220">
+                  <el-table-column prop="subjectName" label="科目" width="90" />
+                  <el-table-column prop="frontContent" label="题目" show-overflow-tooltip />
+                  <el-table-column prop="failStreak" label="连败" width="60" />
+                </el-table>
+              </el-col>
+            </el-row>
+          </el-card>
           <div class="summary-row">
             <el-statistic title="当前错题" :value="summary.totalCount" />
             <el-statistic title="今日已消灭" :value="summary.todayDismissed" />
@@ -156,19 +190,20 @@ import OcrQuickDraftDialog from '@/components/OcrQuickDraftDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getSubjectList } from '@/api/content'
 import {
-  getWrongBookSummary, getWrongBookList, dismissWrongCard,
+  getWrongBookSummary, getWrongBookList, getWrongWeeklyDigest, dismissWrongCard,
   getDeckList, createDeck, deleteDeck, getDeckCards, addDeckCards,
   previewDeckShare, cloneDeck, getFavoriteList
 } from '@/api/deepStudy'
 import { downloadUserDeckExport } from '@/api/contentPipeline'
 import type {
-  WrongBookSummaryVO, WrongCardVO, UserDeckVO, DeckCardVO, DeckShareVO, FavoriteCardVO
+  WrongBookSummaryVO, WrongCardVO, WrongWeeklyDigestVO, UserDeckVO, DeckCardVO, DeckShareVO, FavoriteCardVO
 } from '@/api/deepStudy'
 
 const activeTab = ref('wrong')
 const ocrDialogVisible = ref(false)
 const subjects = ref<any[]>([])
 const summary = ref<WrongBookSummaryVO>({ totalCount: 0, todayDismissed: 0, subjectCounts: [] })
+const digest = ref<WrongWeeklyDigestVO | null>(null)
 const wrongCards = ref<WrongCardVO[]>([])
 const wrongTotal = ref(0)
 const wrongQuery = reactive({
@@ -191,6 +226,15 @@ const shareCode = ref('')
 const shareVisible = ref(false)
 const sharePreview = ref<DeckShareVO | null>(null)
 
+const loadDigest = async () => {
+  try {
+    const res = await getWrongWeeklyDigest()
+    digest.value = res.data
+  } catch {
+    digest.value = null
+  }
+}
+
 const loadWrong = async () => {
   loading.value = true
   try {
@@ -201,6 +245,7 @@ const loadWrong = async () => {
     summary.value = summaryRes.data
     wrongCards.value = listRes.data?.records || []
     wrongTotal.value = listRes.data?.total || 0
+    loadDigest()
   } finally {
     loading.value = false
   }
@@ -326,4 +371,12 @@ onMounted(async () => {
 .deck-share { font-size: 12px; color: #4f63f0; margin-top: 6px; }
 .deck-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .share-desc { color: #606266; }
+.digest-card { margin-bottom: 16px; }
+.digest-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.digest-metrics { display: flex; gap: 42px; padding: 4px 0 12px; }
+.digest-advice { font-size: 13px; color: #606266; margin: 0 0 14px; }
+.digest-subtitle { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.digest-share-row { display: flex; align-items: center; font-size: 12px; margin-bottom: 6px; }
+.digest-share-num { min-width: 96px; text-align: right; color: #606266; }
+.digest-empty { font-size: 12px; color: #909399; padding: 12px 0; }
 </style>

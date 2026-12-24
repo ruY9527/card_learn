@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.2 (2026-12-24)
+
+**多考期切换、RFC 5545 学习日历导出、错题周报与 Web 暗色模式（零新增表）**
+- Phase 1 多考期路线图：扩展 `StudyRoadmapController` 新增 `GET /learning/roadmap/list`、`POST /learning/roadmap/{roadmapId}/activate`，独立 `RoadmapMultiTermSupport` 校验归属防 IDOR 并单事务完成「旧 ACTIVE 置 PAUSED + 目标置 ACTIVE」；Web `views/learn/roadmap/index.vue` 顶部增加路线图切换选择器
+- Phase 2 iCalendar 导出：新增纯 Java 组件 `IcsCalendarExporter`（导出周里程碑 VEVENT、考前冲刺留白开始日与考试日事件，严格转义 `\`, `;`, `,`, `\n` 防 CRLF 注入）与 `GET /learning/roadmap/export-ics`；Web 增加「导出日历 (.ics)」按钮（复用 `downloadTextFile`，MIME `text/calendar;charset=utf-8`）
+- Phase 3 错题复盘周报：新增纯计算组件 `WrongWeeklyDigestBuilder`（聚合近 7 天错题分布、重复失败 Top-5、按科目占比与下周建议每日攻克张数，空数据兜底）与 `GET /learning/wrong-book/weekly-digest`；Web `views/learn/wrong-book/index.vue` 新增「本周错题复盘摘要」卡片
+- Phase 4 桌面体验与回归：新增 `composables/useThemeMode.ts`（`classList.toggle('dark')` + `localStorage` 持久化）并在 `main.ts` 引入 `element-plus/theme-chalk/dark/css-vars.css`；`CommandPalette` 新增亮/暗色切换、导出备考日历、直达本周错题周报三项快捷动作；新增 `IcsCalendarExporterTest`、`WrongWeeklyDigestBuilderTest`；路由 302 → 306 条，五门禁全绿
+
 ### v3.1 (2026-12-24)
 
 **真题试卷导入导出、桌面端命令面板与生产限流加固（零新增表）**

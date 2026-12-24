@@ -3,6 +3,7 @@ import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import 'element-plus/dist/index.css'
+import 'element-plus/theme-chalk/dark/css-vars.css'
 import 'katex/dist/katex.min.css'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 
@@ -11,6 +12,9 @@ import router from './router'
 import './styles/index.scss'
 import './styles/variables.scss'
 import './styles/dark-theme.scss'
+import { initThemeMode } from './composables/useThemeMode'
+
+initThemeMode()
 
 const app = createApp(App)
 

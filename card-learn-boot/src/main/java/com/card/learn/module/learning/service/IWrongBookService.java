@@ -3,6 +3,7 @@ package com.card.learn.module.learning.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.module.learning.model.vo.WrongBookSummaryVO;
 import com.card.learn.module.learning.model.vo.WrongCardVO;
+import com.card.learn.module.learning.model.vo.WrongWeeklyDigestVO;
 
 /**
  * 自动错题本服务
@@ -16,4 +17,7 @@ public interface IWrongBookService {
 
     /** 手动移出错题本：清除弱点标记并重置连续失败数 */
     void dismiss(Long userId, Long cardId);
+
+    /** 近 7 天个人错题复盘周报（v3.2） */
+    WrongWeeklyDigestVO weeklyDigest(Long userId);
 }

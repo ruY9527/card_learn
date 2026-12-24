@@ -225,6 +225,28 @@ export const getWrongBookList = (params: {
 export const dismissWrongCard = (cardId: number) =>
   request.post(`/learning/wrong-book/dismiss/${cardId}`)
 
+export interface WrongWeeklyDigestVO {
+  rangeStart: string
+  rangeEnd: string
+  totalWrongCount: number
+  recentWrongCount: number
+  repeatFailCount: number
+  suggestedDailyCards: number
+  advice: string
+  subjectShares: Array<{ subjectId: number; subjectName: string; count: number; percent: number }>
+  topRepeatCards: Array<{
+    cardId: number
+    subjectId: number
+    subjectName?: string
+    frontContent: string
+    failStreak: number
+    lastStudyTime: string
+  }>
+}
+
+export const getWrongWeeklyDigest = () =>
+  request.get<any, { data: WrongWeeklyDigestVO }>('/learning/wrong-book/weekly-digest')
+
 // ==================== 自定义卡组 ====================
 
 export const getDeckList = () =>
