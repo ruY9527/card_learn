@@ -27,3 +27,12 @@ app.use(createPinia())
 app.use(router)
 app.use(ElementPlus, { locale: zhCn })
 app.mount('#app')
+
+// v3.3 PWA：仅生产环境注册 Service Worker，避免干扰本地 Vite HMR 调试
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // 注册失败静默降级，不影响主流程
+    })
+  })
+}

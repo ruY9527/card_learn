@@ -13,6 +13,43 @@
     </view>
   </view>
 
+  <!-- ============ 今日备考晨报行动卡（v3.3） ============ -->
+  <view class="briefing-card" wx:if="{{hasToken && briefing}}">
+    <view class="briefing-head">
+      <view class="briefing-title-wrap">
+        <text class="briefing-badge">今日备考晨报</text>
+        <text class="briefing-date">{{briefing.date}}</text>
+      </view>
+      <view class="briefing-go" bindtap="goBriefingStudy">一键开刷</view>
+    </view>
+    <view class="briefing-roadmap" wx:if="{{briefing.hasActiveRoadmap}}">
+      {{briefing.roadmapTitle}} · 距考 {{briefing.daysToExam}} 天
+    </view>
+    <view class="briefing-metrics">
+      <view class="briefing-metric">
+        <text class="briefing-metric-value ds-num">{{briefing.todayDueReviewCount}}</text>
+        <text class="briefing-metric-label">今日到期复习</text>
+      </view>
+      <view class="briefing-metric">
+        <text class="briefing-metric-value ds-num">{{briefing.todayNewCardCount}}</text>
+        <text class="briefing-metric-label">路线图待新学</text>
+      </view>
+      <view class="briefing-metric">
+        <text class="briefing-metric-value ds-num">{{briefing.highRiskCards.length}}</text>
+        <text class="briefing-metric-label">考前高危卡</text>
+      </view>
+      <view class="briefing-metric">
+        <text class="briefing-metric-value ds-num">{{briefing.recentWrongCount}}</text>
+        <text class="briefing-metric-label">近 7 天错题</text>
+      </view>
+      <view class="briefing-metric">
+        <text class="briefing-metric-value ds-num">{{briefing.currentStreak}}</text>
+        <text class="briefing-metric-label">连续打卡</text>
+      </view>
+    </view>
+    <view class="briefing-advice">{{briefing.advice}}</view>
+  </view>
+
   <!-- ============ 智能复习负荷卡 ============ -->
   <view class="review-load-card {{smartQueue && smartQueue.overloadCount > 0 ? 'overload' : ''}}" wx:if="{{hasToken && smartQueue}}">
     <view class="review-load-head">

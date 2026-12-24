@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.3 (2026-12-24)
+
+**每日备考晨报、多维动态筛卡与 PWA Service Worker 离线增强（零新增表）**
+- Phase 1 每日备考晨报：新增纯聚合组件 `DailyBriefingBuilder`（聚合距考试天数、今日到期复习数、路线图待新学卡数、考前高危 Top-3、近 7 天错题数、连续打卡天数与行动建议文案优先级）与 `DailyBriefingSupport`、`DailyBriefingController`（`GET /learning/briefing/today`），身份取自 `SecurityUtils.getCurrentUserId()`；Web `views/learn/index.vue` 与小程序 `pages/index/index` 顶部接入「今日备考晨报」行动卡与「一键开刷」入口
+- Phase 2 多维动态筛卡：新增 `SmartFilterCardSupport` + `SmartFilterCardMatcher` + `SmartFilterCardController`（`GET /learning/cards/smart-filter`，支持 `subjectId`/`chapterId`/`minDifficulty`/`cardType`/`statusFilter`/`limit` 安全组合过滤，卡片维度以 MyBatis-Plus 参数化 LambdaQueryWrapper 下推，严禁 SQL 拼接）；Web 刷卡页新增「多维筛卡抽屉」，支持保存/加载常用筛选预设至 `localStorage`
+- Phase 3 Web PWA 离线增强：新增轻量原生 `public/sw.js`（静态资源 Cache-First + 版本号自动清理旧缓存；HTML 导航 Network-First + 离线提示；严禁缓存带 `Authorization` 的请求与 `/api/*` 敏感响应）；`main.ts` 仅 `import.meta.env.PROD` 注册 `/sw.js`；`views/learn/layout.vue` 监听 `online`/`offline` 显示轻量黄色断网提示条
+- Phase 4 跨端契约对齐与回归：同步 v3.2 + v3.3 共 6 个用户端接口至小程序 `utils/api/v2.js` 与 iOS/Android/鸿蒙 NEXT `V2ApiService`；新增 `DailyBriefingBuilderTest`、`SmartFilterCardTest`；路由 306 → 308 条，五门禁全绿
+
 ### v3.2 (2026-12-24)
 
 **多考期切换、RFC 5545 学习日历导出、错题周报与 Web 暗色模式（零新增表）**

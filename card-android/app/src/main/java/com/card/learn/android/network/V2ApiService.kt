@@ -339,6 +339,44 @@ interface V2ApiService {
         @Body body: Map<String, @JvmSuppressWildcards Long>,
         @Header("Authorization") token: String
     ): APIResponse<V3GroupCheerVO>
+
+    // ---------- v3.2 + v3.3 多考期路线图、错题周报、晨报与多维筛卡（路径严禁前导 "/"） ----------
+    @GET("learning/roadmap/list")
+    suspend fun roadmapList(
+        @Header("Authorization") token: String
+    ): APIResponse<List<V3RoadmapListItemVO>>
+
+    @POST("learning/roadmap/{roadmapId}/activate")
+    suspend fun roadmapActivate(
+        @Path("roadmapId") roadmapId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<V3RoadmapDetailVO>
+
+    @GET("learning/roadmap/export-ics")
+    suspend fun roadmapExportIcs(
+        @Header("Authorization") token: String
+    ): APIResponse<V3IcsExportVO>
+
+    @GET("learning/wrong-book/weekly-digest")
+    suspend fun wrongWeeklyDigest(
+        @Header("Authorization") token: String
+    ): APIResponse<V3WrongWeeklyDigestVO>
+
+    @GET("learning/briefing/today")
+    suspend fun todayBriefing(
+        @Header("Authorization") token: String
+    ): APIResponse<V3DailyBriefingVO>
+
+    @GET("learning/cards/smart-filter")
+    suspend fun smartFilterCards(
+        @Query("subjectId") subjectId: Long? = null,
+        @Query("chapterId") chapterId: Long? = null,
+        @Query("minDifficulty") minDifficulty: Int? = null,
+        @Query("cardType") cardType: String? = null,
+        @Query("statusFilter") statusFilter: String? = null,
+        @Query("limit") limit: Int? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<List<V3SmartFilterCardVO>>
 }
 
 // MARK: - v1.9 - v2.3 VO 契约（字段名逐字对齐后端）
@@ -784,4 +822,107 @@ data class V3GroupCheerVO(
     @SerializedName("counted") val counted: Boolean?,
     @SerializedName("cheerCount") val cheerCount: Int?,
     @SerializedName("message") val message: String?
+)
+
+// ---------- v3.2 + v3.3 路线图 / 错题周报 / 晨报 / 多维筛卡 VO（字段名逐字对齐后端） ----------
+
+data class V3RoadmapListItemVO(
+    @SerializedName("roadmapId") val roadmapId: Long?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("targetExamDate") val targetExamDate: String?,
+    @SerializedName("daysToExam") val daysToExam: Long?,
+    @SerializedName("status") val status: String?,
+    @SerializedName("dailyNewCards") val dailyNewCards: Int?,
+    @SerializedName("sprintReserveDays") val sprintReserveDays: Int?,
+    @SerializedName("totalTargetCards") val totalTargetCards: Int?,
+    @SerializedName("totalCompletedCards") val totalCompletedCards: Int?,
+    @SerializedName("completionRatePercent") val completionRatePercent: Double?,
+    @SerializedName("createTime") val createTime: String?
+)
+
+data class V3RoadmapMilestoneVO(
+    @SerializedName("milestoneId") val milestoneId: Long?,
+    @SerializedName("weekIndex") val weekIndex: Int?,
+    @SerializedName("startDate") val startDate: String?,
+    @SerializedName("endDate") val endDate: String?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("subjectName") val subjectName: String?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("chapterName") val chapterName: String?,
+    @SerializedName("targetCards") val targetCards: Int?,
+    @SerializedName("completedCards") val completedCards: Int?,
+    @SerializedName("status") val status: String?
+)
+
+data class V3RoadmapDetailVO(
+    @SerializedName("roadmapId") val roadmapId: Long?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("targetExamDate") val targetExamDate: String?,
+    @SerializedName("daysToExam") val daysToExam: Long?,
+    @SerializedName("subjectIds") val subjectIds: List<Long>?,
+    @SerializedName("dailyNewCards") val dailyNewCards: Int?,
+    @SerializedName("dailyMinutes") val dailyMinutes: Int?,
+    @SerializedName("sprintReserveDays") val sprintReserveDays: Int?,
+    @SerializedName("totalTargetCards") val totalTargetCards: Int?,
+    @SerializedName("totalCompletedCards") val totalCompletedCards: Int?,
+    @SerializedName("completionRatePercent") val completionRatePercent: Double?,
+    @SerializedName("overloaded") val overloaded: Boolean?,
+    @SerializedName("suggestedDailyNewCards") val suggestedDailyNewCards: Int?,
+    @SerializedName("paceStatus") val paceStatus: String?,
+    @SerializedName("behindCards") val behindCards: Int?,
+    @SerializedName("status") val status: String?,
+    @SerializedName("lastReplannedAt") val lastReplannedAt: String?,
+    @SerializedName("milestones") val milestones: List<V3RoadmapMilestoneVO>?
+)
+
+data class V3IcsExportVO(
+    @SerializedName("fileName") val fileName: String?,
+    @SerializedName("content") val content: String?,
+    @SerializedName("mimeType") val mimeType: String?,
+    @SerializedName("eventCount") val eventCount: Int?
+)
+
+data class V3WrongWeeklyDigestVO(
+    @SerializedName("rangeStart") val rangeStart: String?,
+    @SerializedName("rangeEnd") val rangeEnd: String?,
+    @SerializedName("totalWrongCount") val totalWrongCount: Int?,
+    @SerializedName("recentWrongCount") val recentWrongCount: Int?,
+    @SerializedName("repeatFailCount") val repeatFailCount: Int?,
+    @SerializedName("suggestedDailyCards") val suggestedDailyCards: Int?,
+    @SerializedName("advice") val advice: String?
+)
+
+data class V3DailyBriefingVO(
+    @SerializedName("date") val date: String?,
+    @SerializedName("hasActiveRoadmap") val hasActiveRoadmap: Boolean?,
+    @SerializedName("roadmapTitle") val roadmapTitle: String?,
+    @SerializedName("daysToExam") val daysToExam: Long?,
+    @SerializedName("todayDueReviewCount") val todayDueReviewCount: Int?,
+    @SerializedName("todayNewCardCount") val todayNewCardCount: Int?,
+    @SerializedName("recentWrongCount") val recentWrongCount: Int?,
+    @SerializedName("currentStreak") val currentStreak: Int?,
+    @SerializedName("advice") val advice: String?,
+    @SerializedName("highRiskCards") val highRiskCards: List<V3BriefingHighRiskCardVO>?
+)
+
+data class V3BriefingHighRiskCardVO(
+    @SerializedName("cardId") val cardId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("frontContent") val frontContent: String?,
+    @SerializedName("riskScore") val riskScore: Int?,
+    @SerializedName("riskLevel") val riskLevel: String?,
+    @SerializedName("failStreak") val failStreak: Int?
+)
+
+data class V3SmartFilterCardVO(
+    @SerializedName("cardId") val cardId: Long?,
+    @SerializedName("subjectId") val subjectId: Long?,
+    @SerializedName("chapterId") val chapterId: Long?,
+    @SerializedName("cardType") val cardType: String?,
+    @SerializedName("frontContent") val frontContent: String?,
+    @SerializedName("backContent") val backContent: String?,
+    @SerializedName("difficultyLevel") val difficultyLevel: Int?,
+    @SerializedName("status") val status: Int?,
+    @SerializedName("failStreak") val failStreak: Int?,
+    @SerializedName("clozeCount") val clozeCount: Int?
 )

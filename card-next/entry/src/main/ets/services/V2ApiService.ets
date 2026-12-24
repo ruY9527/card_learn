@@ -615,6 +615,37 @@ export class V2ApiService {
     const res = await HttpService.post<V3GroupCheerVO>(`/community/groups/${groupId}/cheer`, { targetUserId })
     return res.data
   }
+
+  // ---------- v3.2 + v3.3 多考期路线图、错题周报、晨报与多维筛卡 ----------
+  static async roadmapList(): Promise<V3RoadmapListItemVO[]> {
+    const res = await HttpService.get<V3RoadmapListItemVO[]>('/learning/roadmap/list')
+    return res.data || []
+  }
+
+  static async roadmapActivate(roadmapId: number): Promise<V3RoadmapDetailVO | null> {
+    const res = await HttpService.post<V3RoadmapDetailVO>(`/learning/roadmap/${roadmapId}/activate`)
+    return res.data
+  }
+
+  static async roadmapExportIcs(): Promise<V3IcsExportVO | null> {
+    const res = await HttpService.get<V3IcsExportVO>('/learning/roadmap/export-ics')
+    return res.data
+  }
+
+  static async wrongWeeklyDigest(): Promise<V3WrongWeeklyDigestVO | null> {
+    const res = await HttpService.get<V3WrongWeeklyDigestVO>('/learning/wrong-book/weekly-digest')
+    return res.data
+  }
+
+  static async todayBriefing(): Promise<V3DailyBriefingVO | null> {
+    const res = await HttpService.get<V3DailyBriefingVO>('/learning/briefing/today')
+    return res.data
+  }
+
+  static async smartFilterCards(params?: Record<string, string | number>): Promise<V3SmartFilterCardVO[]> {
+    const res = await HttpService.get<V3SmartFilterCardVO[]>('/learning/cards/smart-filter', params)
+    return res.data || []
+  }
 }
 
 // ---------- v2.9 专注番茄钟 / 就绪度 / 战报 VO ----------
@@ -739,4 +770,106 @@ export class V3GroupCheerVO {
   counted: boolean = false
   cheerCount: number = 0
   message: string = ''
+}
+
+// ---------- v3.2 + v3.3 路线图 / 错题周报 / 晨报 / 多维筛卡 VO（字段名逐字对齐后端） ----------
+export class V3RoadmapListItemVO {
+  roadmapId: number = 0
+  title: string = ''
+  targetExamDate: string = ''
+  daysToExam: number = 0
+  status: string = ''
+  dailyNewCards: number = 0
+  sprintReserveDays: number = 0
+  totalTargetCards: number = 0
+  totalCompletedCards: number = 0
+  completionRatePercent: number = 0
+  createTime: string = ''
+}
+
+export class V3RoadmapMilestoneVO {
+  milestoneId: number = 0
+  weekIndex: number = 0
+  startDate: string = ''
+  endDate: string = ''
+  subjectId: number = 0
+  subjectName: string = ''
+  chapterId: number = 0
+  chapterName: string = ''
+  targetCards: number = 0
+  completedCards: number = 0
+  status: string = ''
+}
+
+export class V3RoadmapDetailVO {
+  roadmapId: number = 0
+  title: string = ''
+  targetExamDate: string = ''
+  daysToExam: number = 0
+  subjectIds: number[] = []
+  dailyNewCards: number = 0
+  dailyMinutes: number = 0
+  sprintReserveDays: number = 0
+  totalTargetCards: number = 0
+  totalCompletedCards: number = 0
+  completionRatePercent: number = 0
+  overloaded: boolean = false
+  suggestedDailyNewCards: number = 0
+  paceStatus: string = ''
+  behindCards: number = 0
+  status: string = ''
+  lastReplannedAt: string = ''
+  milestones: V3RoadmapMilestoneVO[] = []
+}
+
+export class V3IcsExportVO {
+  fileName: string = ''
+  content: string = ''
+  mimeType: string = ''
+  eventCount: number = 0
+}
+
+export class V3WrongWeeklyDigestVO {
+  rangeStart: string = ''
+  rangeEnd: string = ''
+  totalWrongCount: number = 0
+  recentWrongCount: number = 0
+  repeatFailCount: number = 0
+  suggestedDailyCards: number = 0
+  advice: string = ''
+}
+
+export class V3DailyBriefingVO {
+  date: string = ''
+  hasActiveRoadmap: boolean = false
+  roadmapTitle: string = ''
+  daysToExam: number = 0
+  todayDueReviewCount: number = 0
+  todayNewCardCount: number = 0
+  recentWrongCount: number = 0
+  currentStreak: number = 0
+  advice: string = ''
+  highRiskCards: V3BriefingHighRiskCardVO[] = []
+}
+
+export class V3BriefingHighRiskCardVO {
+  cardId: number = 0
+  subjectId: number = 0
+  frontContent: string = ''
+  riskScore: number = 0
+  riskLevel: string = ''
+  failStreak: number = 0
+}
+
+export class V3SmartFilterCardVO {
+  cardId: number = 0
+  subjectId: number = 0
+  chapterId: number = 0
+  cardType: string = ''
+  frontContent: string = ''
+  backContent: string = ''
+  difficultyLevel: number = 0
+  status: number = 0
+  failStreak: number = 0
+  clozeCount: number = 0
 }

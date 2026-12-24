@@ -61,7 +61,17 @@ const createV2Apis = (request) => ({
   sendTutorMessage: (sessionId, content) => request({ url: `/ai/tutor/sessions/${sessionId}/messages`, method: 'POST', data: { content }, needAuth: true }),
   deleteTutorSession: (sessionId) => request({ url: `/ai/tutor/sessions/${sessionId}`, method: 'DELETE', needAuth: true }),
   getGroupPresence: (groupId) => request({ url: `/community/groups/${groupId}/presence`, needAuth: true }),
-  cheerGroupMember: (groupId, targetUserId) => request({ url: `/community/groups/${groupId}/cheer`, method: 'POST', data: { targetUserId }, needAuth: true })
+  cheerGroupMember: (groupId, targetUserId) => request({ url: `/community/groups/${groupId}/cheer`, method: 'POST', data: { targetUserId }, needAuth: true }),
+
+  // v3.2 多考期路线图、ICS 日历导出与错题周报
+  listRoadmaps: () => request({ url: '/learning/roadmap/list', needAuth: true }),
+  activateRoadmap: (roadmapId) => request({ url: `/learning/roadmap/${roadmapId}/activate`, method: 'POST', needAuth: true }),
+  exportRoadmapIcs: () => request({ url: '/learning/roadmap/export-ics', needAuth: true }),
+  getWrongWeeklyDigest: () => request({ url: '/learning/wrong-book/weekly-digest', needAuth: true }),
+
+  // v3.3 每日备考晨报与多维动态筛卡
+  getTodayBriefing: () => request({ url: '/learning/briefing/today', needAuth: true }),
+  smartFilterCards: (params = {}) => request({ url: '/learning/cards/smart-filter', data: params, needAuth: true })
 })
 
 module.exports = { createV2Apis }

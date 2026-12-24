@@ -462,6 +462,53 @@ final class V2ApiService: BaseApiService {
         let request = try buildRequest(path: "/community/groups/\(groupId)/cheer", method: "POST", body: body, token: token)
         return try await sendData(request, error: "送出加油失败")
     }
+
+    // MARK: - v3.2 + v3.3 多考期路线图、错题周报、晨报与多维筛卡
+
+    /// GET /learning/roadmap/list
+    func roadmapList(token: String) async throws -> [V3RoadmapListItemVO] {
+        let request = try buildRequest(path: "/learning/roadmap/list", method: "GET", body: nil, token: token)
+        return try await sendArray(request, error: "获取路线图列表失败")
+    }
+
+    /// POST /learning/roadmap/{roadmapId}/activate
+    func roadmapActivate(roadmapId: Int, token: String) async throws -> V3RoadmapDetailVO {
+        let request = try buildRequest(path: "/learning/roadmap/\(roadmapId)/activate", method: "POST", body: nil, token: token)
+        return try await sendData(request, error: "切换活跃路线图失败")
+    }
+
+    /// GET /learning/roadmap/export-ics
+    func roadmapExportIcs(token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/roadmap/export-ics", method: "GET", body: nil, token: token)
+        return try await sendJSON(request, error: "导出学习日历失败")
+    }
+
+    /// GET /learning/wrong-book/weekly-digest
+    func wrongWeeklyDigest(token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/wrong-book/weekly-digest", method: "GET", body: nil, token: token)
+        return try await sendJSON(request, error: "获取错题周报失败")
+    }
+
+    /// GET /learning/briefing/today
+    func todayBriefing(token: String) async throws -> V3DailyBriefingVO {
+        let request = try buildRequest(path: "/learning/briefing/today", method: "GET", body: nil, token: token)
+        return try await sendData(request, error: "获取今日备考晨报失败")
+    }
+
+    /// GET /learning/cards/smart-filter
+    func smartFilterCards(subjectId: Int? = nil, chapterId: Int? = nil, minDifficulty: Int? = nil,
+                          cardType: String? = nil, statusFilter: String? = nil, limit: Int? = nil,
+                          token: String) async throws -> [V3SmartFilterCardVO] {
+        var items = [URLQueryItem]()
+        if let subjectId = subjectId { items.append(URLQueryItem(name: "subjectId", value: String(subjectId))) }
+        if let chapterId = chapterId { items.append(URLQueryItem(name: "chapterId", value: String(chapterId))) }
+        if let minDifficulty = minDifficulty { items.append(URLQueryItem(name: "minDifficulty", value: String(minDifficulty))) }
+        if let cardType = cardType { items.append(URLQueryItem(name: "cardType", value: cardType)) }
+        if let statusFilter = statusFilter { items.append(URLQueryItem(name: "statusFilter", value: statusFilter)) }
+        if let limit = limit { items.append(URLQueryItem(name: "limit", value: String(limit))) }
+        let request = try buildRequest(path: "/learning/cards/smart-filter", queryItems: items, method: "GET", body: nil, token: token)
+        return try await sendArray(request, error: "多维筛卡失败")
+    }
 }
 
 // MARK: - v1.9 - v2.3 VO 契约（字段名逐字对齐后端）
@@ -909,4 +956,90 @@ struct V3GroupCheerVO: Codable {
     let counted: Bool?
     let cheerCount: Int?
     let message: String?
+}
+
+// MARK: - v3.2 + v3.3 路线图 / 晨报 / 多维筛卡 VO（字段名逐字对齐后端）
+
+struct V3RoadmapListItemVO: Codable {
+    let roadmapId: Int?
+    let title: String?
+    let targetExamDate: String?
+    let daysToExam: Int?
+    let status: String?
+    let dailyNewCards: Int?
+    let sprintReserveDays: Int?
+    let totalTargetCards: Int?
+    let totalCompletedCards: Int?
+    let completionRatePercent: Double?
+    let createTime: String?
+}
+
+struct V3RoadmapMilestoneVO: Codable {
+    let milestoneId: Int?
+    let weekIndex: Int?
+    let startDate: String?
+    let endDate: String?
+    let subjectId: Int?
+    let subjectName: String?
+    let chapterId: Int?
+    let chapterName: String?
+    let targetCards: Int?
+    let completedCards: Int?
+    let status: String?
+}
+
+struct V3RoadmapDetailVO: Codable {
+    let roadmapId: Int?
+    let title: String?
+    let targetExamDate: String?
+    let daysToExam: Int?
+    let subjectIds: [Int]?
+    let dailyNewCards: Int?
+    let dailyMinutes: Int?
+    let sprintReserveDays: Int?
+    let totalTargetCards: Int?
+    let totalCompletedCards: Int?
+    let completionRatePercent: Double?
+    let overloaded: Bool?
+    let suggestedDailyNewCards: Int?
+    let paceStatus: String?
+    let behindCards: Int?
+    let status: String?
+    let lastReplannedAt: String?
+    let milestones: [V3RoadmapMilestoneVO]?
+}
+
+struct V3DailyBriefingVO: Codable {
+    let date: String?
+    let hasActiveRoadmap: Bool?
+    let roadmapTitle: String?
+    let daysToExam: Int?
+    let todayDueReviewCount: Int?
+    let todayNewCardCount: Int?
+    let recentWrongCount: Int?
+    let currentStreak: Int?
+    let advice: String?
+    let highRiskCards: [V3BriefingHighRiskCardVO]?
+
+    struct V3BriefingHighRiskCardVO: Codable {
+        let cardId: Int?
+        let subjectId: Int?
+        let frontContent: String?
+        let riskScore: Int?
+        let riskLevel: String?
+        let failStreak: Int?
+    }
+}
+
+struct V3SmartFilterCardVO: Codable {
+    let cardId: Int?
+    let subjectId: Int?
+    let chapterId: Int?
+    let cardType: String?
+    let frontContent: String?
+    let backContent: String?
+    let difficultyLevel: Int?
+    let status: Int?
+    let failStreak: Int?
+    let clozeCount: Int?
 }

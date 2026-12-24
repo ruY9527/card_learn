@@ -10,7 +10,8 @@ const {
   markAllNotificationsRead,
   getSmartReviewQueue,
   rebalanceSmartReview,
-  updateSmartReviewProfile
+  updateSmartReviewProfile,
+  getTodayBriefing
 } = require('../../utils/request')
 
 Page({
@@ -39,6 +40,7 @@ Page({
     unreadCount: 0,
     smartQueue: null,
     reviewLoadPercent: 0,
+    briefing: null,
     showNotifySheet: false,
     notifications: [],
     showCapEditor: false,
@@ -78,12 +80,26 @@ Page({
         unreadCount: 0,
         smartQueue: null,
         reviewLoadPercent: 0,
+        briefing: null,
         notifications: []
       })
       return
     }
     this.fetchUnreadCount()
     this.fetchSmartReviewQueue()
+    this.fetchTodayBriefing()
+  },
+
+  // 拉取今日备考晨报（v3.3）
+  fetchTodayBriefing() {
+    getTodayBriefing().then(res => {
+      this.setData({ briefing: res.data || null })
+    }).catch(() => {})
+  },
+
+  // 晨报「一键开刷」入口：跳转刷卡页
+  goBriefingStudy() {
+    wx.navigateTo({ url: '/pages/study/study' })
   },
 
   // 拉取未读通知数

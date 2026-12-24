@@ -91,6 +91,8 @@ GET	/incentive/rank/week
 GET	/learning/admin/review-plan
 GET	/learning/audio-playlist
 GET	/learning/backup/export
+GET	/learning/briefing/today
+GET	/learning/cards/smart-filter
 GET	/learning/deck/list
 GET	/learning/deck/share/{shareCode}
 GET	/learning/deck/{deckId}/cards
