@@ -65,6 +65,53 @@
   font-size: 28rpx;
   margin-top: 12rpx;
 }
+.ex-resume-banner {
+  background: #EEF1FF;
+  border: 1rpx solid #D7DFFB;
+  border-radius: 18rpx;
+  padding: 22rpx 24rpx;
+  margin-bottom: 18rpx;
+}
+.ex-resume-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #3D4B8C;
+  margin-bottom: 12rpx;
+}
+.ex-resume-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 12rpx 0;
+  border-top: 1rpx solid #D7DFFB;
+}
+.ex-resume-info { flex: 1; }
+.ex-resume-paper {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1F2430;
+}
+.ex-resume-time {
+  font-size: 22rpx;
+  color: #6B7280;
+  margin-top: 4rpx;
+}
+.ex-resume-btn {
+  background: #4F63F0;
+  color: #FFFFFF;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  margin: 0;
+  padding: 0 20rpx;
+  line-height: 60rpx;
+}
+.ex-countdown {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #4F63F0;
+  margin: 6rpx 0 12rpx;
+}
 .ex-empty {
   text-align: center;
   color: #8C93A3;

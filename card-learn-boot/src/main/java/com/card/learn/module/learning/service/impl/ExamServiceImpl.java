@@ -9,6 +9,7 @@ import com.card.learn.common.constant.StudyStatus;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.mapper.BizCardDraftMapper;
 import com.card.learn.module.content.model.entity.BizCardDraft;
+import com.card.learn.module.learning.exam.ExamAttemptResumeSupport;
 import com.card.learn.module.learning.exam.ExamPaperScorer;
 import com.card.learn.module.learning.mapper.BizExamAnswerMapper;
 import com.card.learn.module.learning.mapper.BizExamAttemptMapper;
@@ -57,6 +58,7 @@ public class ExamServiceImpl implements IExamService {
     private final BizCardDraftMapper cardDraftMapper;
     private final ILearningService learningService;
     private final ObjectMapper objectMapper;
+    private final ExamAttemptResumeSupport examAttemptResumeSupport;
 
     @Override
     public List<ExamPaperVO> listPublishedPapers(Long userId, Long subjectId) {
@@ -133,6 +135,16 @@ public class ExamServiceImpl implements IExamService {
             vo.getQuestions().add(toQuestionVO(q, null, false));
         }
         return vo;
+    }
+
+    @Override
+    public ExamStartVO resumeAttempt(Long userId, Long attemptId) {
+        return examAttemptResumeSupport.resumeAttempt(userId, attemptId, LocalDateTime.now());
+    }
+
+    @Override
+    public List<ExamAttemptSummaryVO> listInProgress(Long userId) {
+        return examAttemptResumeSupport.listInProgress(userId);
     }
 
     @Override

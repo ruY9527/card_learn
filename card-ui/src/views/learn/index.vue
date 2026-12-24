@@ -81,55 +81,8 @@
       </div>
     </section>
 
-    <!-- 今日备考晨报行动卡（v3.3） -->
-    <section v-if="briefing" class="briefing-section">
-      <div class="briefing-card">
-        <div class="briefing-head">
-          <div class="briefing-title-wrap">
-            <span class="briefing-badge">今日备考晨报</span>
-            <span class="briefing-date">{{ briefing.date }}</span>
-            <span v-if="briefing.hasActiveRoadmap" class="briefing-roadmap">
-              {{ briefing.roadmapTitle || '活跃路线图' }} · 距考 {{ briefing.daysToExam }} 天
-            </span>
-          </div>
-          <el-button type="primary" size="small" class="briefing-go" @click="$router.push('/learn/study')">
-            一键开刷
-          </el-button>
-        </div>
-        <div class="briefing-metrics">
-          <div class="briefing-metric" @click="$router.push('/learn/study?status=review')">
-            <span class="briefing-metric-value">{{ briefing.todayDueReviewCount }}</span>
-            <span class="briefing-metric-label">今日到期复习</span>
-          </div>
-          <div class="briefing-metric" @click="$router.push('/learn/roadmap')">
-            <span class="briefing-metric-value">{{ briefing.todayNewCardCount }}</span>
-            <span class="briefing-metric-label">路线图待新学</span>
-          </div>
-          <div class="briefing-metric" @click="$router.push('/learn/sprint')">
-            <span class="briefing-metric-value">{{ briefing.highRiskCards.length }}</span>
-            <span class="briefing-metric-label">考前高危卡</span>
-          </div>
-          <div class="briefing-metric" @click="$router.push('/learn/wrong-book')">
-            <span class="briefing-metric-value">{{ briefing.recentWrongCount }}</span>
-            <span class="briefing-metric-label">近 7 天错题</span>
-          </div>
-          <div class="briefing-metric">
-            <span class="briefing-metric-value">{{ briefing.currentStreak }}</span>
-            <span class="briefing-metric-label">连续打卡(天)</span>
-          </div>
-        </div>
-        <div class="briefing-advice">{{ briefing.advice }}</div>
-        <div v-if="briefing.highRiskCards.length > 0" class="briefing-risk-row">
-          <span class="briefing-risk-label">优先抢救：</span>
-          <span
-            v-for="riskCard in briefing.highRiskCards"
-            :key="riskCard.cardId"
-            class="briefing-risk-chip"
-            @click="$router.push('/learn/study')"
-          >{{ riskCard.frontContent }}</span>
-        </div>
-      </div>
-    </section>
+    <!-- 今日备考晨报行动卡（v3.3，v3.6 抽离为独立组件） -->
+    <DailyBriefingCard :briefing="briefing" />
 
     <!-- 统计卡片 -->
     <section class="stats-section">
@@ -165,99 +118,8 @@
       </div>
     </section>
 
-    <!-- 快捷入口 -->
-    <section class="shortcuts-section">
-      <div class="shortcuts-grid">
-        <div class="shortcut-card primary" @click="$router.push('/learn/study')">
-          <div class="shortcut-icon">🎯</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">开始刷卡片</div>
-            <div class="shortcut-desc">选择科目，开始高效学习</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/chapters')">
-          <div class="shortcut-icon">🌳</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">按章节学习</div>
-            <div class="shortcut-desc">沿教材目录推进，查看章节掌握率</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/wrong-book')">
-          <div class="shortcut-icon">📕</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">错题本与卡组</div>
-            <div class="shortcut-desc">错题清零、收藏与自建卡组</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/quiz')">
-          <div class="shortcut-icon">⏱️</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">考前冲刺快测</div>
-            <div class="shortcut-desc">限时组卷，生成薄弱诊断报告</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/roadmap')">
-          <div class="shortcut-icon">🧭</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">自适应路线图</div>
-            <div class="shortcut-desc">按考期拆解周里程碑与今日任务</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/exam')">
-          <div class="shortcut-icon">📝</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">真题模考中心</div>
-            <div class="shortcut-desc">限时答题、自动判分与错题回流</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/sprint')">
-          <div class="shortcut-icon">⚠️</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">考前风险预测</div>
-            <div class="shortcut-desc">定位高危遗忘考点并导出速查表</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/graph')">
-          <div class="shortcut-icon">🕸️</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">知识关联图谱</div>
-            <div class="shortcut-desc">前置依赖、易混对比与相似推荐</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/audio')">
-          <div class="shortcut-icon">🎧</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">通勤语音听背</div>
-            <div class="shortcut-desc">TTS 顺序朗读，碎片时间磨耳朵</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/plaza')">
-          <div class="shortcut-icon">👥</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">卡组广场与自习室</div>
-            <div class="shortcut-desc">订阅公开卡组、组队打卡周榜</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-        <div class="shortcut-card" @click="$router.push('/learn/focus')">
-          <div class="shortcut-icon">⏱️</div>
-          <div class="shortcut-info">
-            <div class="shortcut-title">专注番茄钟</div>
-            <div class="shortcut-desc">沉浸计时自习，有效时长奖励经验</div>
-          </div>
-          <el-icon class="shortcut-arrow"><ArrowRight /></el-icon>
-        </div>
-      </div>
-    </section>
+    <!-- 快捷入口（v3.6 抽离为独立组件） -->
+    <LearnShortcutsGrid />
 
     <!-- 今日推荐 -->
     <section v-if="recommendCards.length > 0" class="recommend-section">
@@ -294,7 +156,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowRight, User, SwitchButton, WarningFilled } from '@element-plus/icons-vue'
+import { User, SwitchButton, WarningFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import { getLearnStats, getSprintConfigData, getRecommendCards, deleteAccount } from '@/api/learn'
 import { getTodayBriefing } from '@/api/briefing'
@@ -302,6 +164,8 @@ import type { DailyBriefingVO } from '@/api/briefing'
 import { updateProfile } from '@/api/auth'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import NotificationBell from '@/components/NotificationBell.vue'
+import DailyBriefingCard from './components/DailyBriefingCard.vue'
+import LearnShortcutsGrid from './components/LearnShortcutsGrid.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -391,30 +255,11 @@ onMounted(async () => {
 </script>
 
 <style scoped lang="scss">
-.learn-home {
-  min-height: 100vh;
-  background: #f5f7fb;
-  padding-bottom: 80px;
-}
+.learn-home { min-height: 100vh; background: #f5f7fb; padding-bottom: 80px; }
 
 // ========== 顶部导航 ==========
-.learn-nav {
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
-  position: sticky;
-  top: 0;
-  z-index: 50;
-}
-
-.nav-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 32px;
-  height: 64px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
+.learn-nav { background: #fff; border-bottom: 1px solid #f0f0f0; position: sticky; top: 0; z-index: 50; }
+.nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
 
 .nav-brand {
   display: flex;
@@ -484,11 +329,7 @@ onMounted(async () => {
 }
 
 // ========== 欢迎区 ==========
-.welcome-section {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 32px 32px 0;
-}
+.welcome-section { max-width: 1200px; margin: 0 auto; padding: 32px 32px 0; }
 
 .welcome-inner {
   display: flex;
@@ -547,138 +388,11 @@ onMounted(async () => {
   }
 }
 
-.sprint-date {
-  font-size: 12px;
-  opacity: 0.7;
-  margin-top: 4px;
-}
-
-// ========== 今日备考晨报行动卡（v3.3） ==========
-.briefing-section {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px 32px 0;
-}
-
-.briefing-card {
-  background: #fff;
-  border-radius: 20px;
-  padding: 24px 28px;
-  border: 1px solid #e8ebf5;
-  box-shadow: 0 6px 24px rgba(26, 29, 38, 0.04);
-}
-
-.briefing-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-  flex-wrap: wrap;
-}
-
-.briefing-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.briefing-badge {
-  font-size: 14px;
-  font-weight: 700;
-  color: #4F63F0;
-  background: #4F63F015;
-  padding: 4px 12px;
-  border-radius: 10px;
-}
-
-.briefing-date, .briefing-roadmap {
-  font-size: 12px;
-  color: #909399;
-}
-
-.briefing-metrics {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-}
-
-.briefing-metric {
-  background: #f8f9fd;
-  border-radius: 12px;
-  padding: 14px 12px;
-  text-align: center;
-  cursor: pointer;
-  transition: background 0.2s;
-
-  &:hover { background: #eef1fc; }
-}
-
-.briefing-metric-value {
-  display: block;
-  font-size: 24px;
-  font-weight: 800;
-  color: #1a1a2e;
-  line-height: 1.2;
-}
-
-.briefing-metric-label {
-  display: block;
-  font-size: 12px;
-  color: #909399;
-  margin-top: 4px;
-}
-
-.briefing-advice {
-  margin-top: 16px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #4F63F00d;
-  color: #3d4b8c;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.briefing-risk-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-
-.briefing-risk-label {
-  font-size: 12px;
-  color: #909399;
-  flex-shrink: 0;
-}
-
-.briefing-risk-chip {
-  font-size: 12px;
-  color: #c45656;
-  background: #fef0f0;
-  border-radius: 8px;
-  padding: 4px 10px;
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
+.sprint-date { font-size: 12px; opacity: 0.7; margin-top: 4px; }
 
 // ========== 统计卡片 ==========
-.stats-section {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 24px 32px;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-}
+.stats-section { max-width: 1200px; margin: 0 auto; padding: 24px 32px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 
 .stat-card {
   background: #fff;
@@ -725,88 +439,6 @@ onMounted(async () => {
   font-size: 13px;
   color: #999;
   margin-top: 2px;
-}
-
-// ========== 快捷入口 ==========
-.shortcuts-section {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 32px;
-}
-
-.shortcuts-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-}
-
-.shortcut-card {
-  background: #fff;
-  border-radius: 16px;
-  padding: 28px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  border: 1px solid #f0f0f0;
-  cursor: pointer;
-  transition: all 0.3s;
-
-  &.primary {
-    background: linear-gradient(135deg, #667eea10, #764ba210);
-    border-color: #667eea30;
-
-    &:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 12px 40px rgba(102, 126, 234, 0.15);
-      border-color: #667eea60;
-    }
-  }
-
-  &.disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.shortcut-icon {
-  font-size: 36px;
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f8f9fd;
-  border-radius: 16px;
-  flex-shrink: 0;
-}
-
-.shortcut-info {
-  flex: 1;
-}
-
-.shortcut-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: #1a1a2e;
-  margin-bottom: 4px;
-}
-
-.shortcut-desc {
-  font-size: 13px;
-  color: #999;
-}
-
-.shortcut-arrow {
-  color: #667eea;
-  font-size: 20px;
-}
-
-.coming-soon {
-  font-size: 12px;
-  color: #bbb;
-  background: #f5f5f5;
-  padding: 4px 12px;
-  border-radius: 10px;
 }
 
 // ========== 今日推荐 ==========
@@ -945,20 +577,7 @@ onMounted(async () => {
     padding: 28px 24px;
   }
 
-  .briefing-metrics {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .shortcuts-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .recommend-grid {
-    grid-template-columns: 1fr;
-  }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .recommend-grid { grid-template-columns: 1fr; }
 }
 </style>

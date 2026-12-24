@@ -98,6 +98,8 @@ GET	/learning/deck/list
 GET	/learning/deck/share/{shareCode}
 GET	/learning/deck/{deckId}/cards
 GET	/learning/deck/{deckId}/export
+GET	/learning/exam/attempts/in-progress
+GET	/learning/exam/attempts/{attemptId}
 GET	/learning/exam/history
 GET	/learning/exam/papers
 GET	/learning/favorite/check

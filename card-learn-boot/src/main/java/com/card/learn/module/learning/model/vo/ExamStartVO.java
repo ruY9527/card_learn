@@ -21,5 +21,9 @@ public class ExamStartVO implements Serializable {
     private Integer durationMinutes;
     private BigDecimal totalScore;
     private LocalDateTime startedAt;
+
+    /** v3.6 断点续考实时剩余秒数（最小钳位 0），仅恢复接口填充 */
+    private Integer remainingSeconds;
+
     private List<ExamQuestionVO> questions = new ArrayList<ExamQuestionVO>();
 }

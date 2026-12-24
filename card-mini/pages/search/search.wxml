@@ -1,0 +1,65 @@
+<view class="search-page">
+  <view class="search-bar">
+    <view class="search-input-wrap">
+      <text class="search-icon">搜索</text>
+      <input
+        class="search-input"
+        placeholder="搜索知识点、章节或真题（至少 2 字）"
+        value="{{keyword}}"
+        bindinput="onKeywordInput"
+      />
+      <view wx:if="{{keyword}}" class="search-clear" bindtap="onClearKeyword">清除</view>
+    </view>
+  </view>
+
+  <view wx:if="{{searching}}" class="search-hint">正在检索…</view>
+
+  <!-- 空关键词：跨章节薄弱标签榜 -->
+  <view wx:if="{{!hasSearched && !searching}}" class="search-section">
+    <view class="search-section-title">跨章节薄弱标签榜</view>
+    <view wx:if="{{weakTags.length === 0}}" class="search-empty">暂无薄弱标签数据，继续积累学习记录后再来查看</view>
+    <view wx:else class="tag-grid">
+      <view
+        wx:for="{{weakTags}}"
+        wx:key="tagId"
+        class="tag-chip"
+        data-tag="{{item.tagName}}"
+        bindtap="onTapWeakTag"
+      >
+        <text class="tag-name">{{item.tagName}}</text>
+        <text class="tag-meta">薄弱 {{item.weakCards}} / {{item.totalCards}} · 掌握 {{item.masteryRatePercent}}%</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 分组搜索结果 -->
+  <view wx:if="{{hasSearched && !searching}}">
+    <view wx:if="{{cards.length === 0 && chapters.length === 0 && questions.length === 0}}" class="search-empty">
+      没有匹配内容，试试其他关键词
+    </view>
+
+    <view wx:if="{{cards.length > 0}}" class="search-section">
+      <view class="search-section-title">知识点卡片</view>
+      <view wx:for="{{cards}}" wx:key="cardId" class="result-card" data-cardid="{{item.cardId}}" data-subjectid="{{item.subjectId}}" bindtap="onTapCard">
+        <view class="result-title">{{item.frontContent}}</view>
+        <view class="result-meta">{{item.cardType || 'QA'}} · 卡片 #{{item.cardId}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{chapters.length > 0}}" class="search-section">
+      <view class="search-section-title">章节</view>
+      <view wx:for="{{chapters}}" wx:key="chapterId" class="result-card" data-subjectid="{{item.subjectId}}" bindtap="onTapChapter">
+        <view class="result-title">{{item.chapterName}}</view>
+        <view wx:if="{{item.description}}" class="result-meta">{{item.description}}</view>
+      </view>
+    </view>
+
+    <view wx:if="{{questions.length > 0}}" class="search-section">
+      <view class="search-section-title">真题（仅题干）</view>
+      <view wx:for="{{questions}}" wx:key="questionId" class="result-card" bindtap="onTapQuestion">
+        <view class="result-title">{{item.stem}}</view>
+        <view class="result-meta">{{item.paperTitle || '已发布真题'}} · {{item.questionType || ''}}</view>
+      </view>
+    </view>
+  </view>
+</view>

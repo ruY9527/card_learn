@@ -102,6 +102,10 @@ Page({
     wx.navigateTo({ url: '/pages/study/study' })
   },
 
+  goSearchPage() {
+    wx.navigateTo({ url: '/pages/search/search' })
+  },
+
   // 拉取未读通知数
   fetchUnreadCount() {
     getUnreadNotificationCount().then(res => {

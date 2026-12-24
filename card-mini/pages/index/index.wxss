@@ -511,6 +511,26 @@
  * 五、首页通知入口与智能复习负荷卡
  * ================================================================ */
 
+.home-search-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 20rpx var(--space-page) 0;
+  padding: 18rpx 24rpx;
+  background: #FFFFFF;
+  border: 1rpx solid #E4E8F2;
+  border-radius: 16rpx;
+}
+.home-search-label {
+  font-size: 26rpx;
+  color: #8C93A3;
+}
+.home-search-action {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #4F63F0;
+}
+
 .home-topbar {
   display: flex;
   align-items: center;

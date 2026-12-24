@@ -1,10 +1,20 @@
 <view class="ex-page">
   <view class="ex-header">
     <view class="ex-title">真题模考中心</view>
-    <view class="ex-sub">限时答题 · 自动判分 · 错题一键回流</view>
+    <view class="ex-sub">限时答题 · 断点续考 · 自动判分</view>
   </view>
 
   <view wx:if="{{mode === 'list'}}">
+    <view wx:if="{{inProgressAttempts.length > 0}}" class="ex-resume-banner">
+      <view class="ex-resume-title">继续未完成模考</view>
+      <view wx:for="{{inProgressAttempts}}" wx:key="attemptId" class="ex-resume-item">
+        <view class="ex-resume-info">
+          <view class="ex-resume-paper">{{item.paperTitle || '试卷 #' + item.paperId}}</view>
+          <view class="ex-resume-time">开考 {{item.startedAt}}</view>
+        </view>
+        <button class="ex-resume-btn" data-id="{{item.attemptId}}" bindtap="onResumeExam">继续作答</button>
+      </view>
+    </view>
     <view wx:if="{{papers.length === 0}}" class="ex-empty">暂无已发布真题试卷</view>
     <view wx:for="{{papers}}" wx:key="paperId" class="ex-card">
       <view class="ex-card-title">{{item.title}}</view>
@@ -16,11 +26,13 @@
   <view wx:if="{{mode === 'taking' && session}}">
     <view class="ex-card">
       <view class="ex-card-title">{{session.title}}</view>
+      <view class="ex-countdown">剩余 {{countdownText}}</view>
       <view wx:for="{{session.questions}}" wx:key="questionId" class="ex-q">
         <view class="ex-q-stem">{{item.questionNo}}. [{{item.questionType}}] {{item.stem}}</view>
-        <input class="ex-input" placeholder="输入答案（如 A 或 AC）" data-qid="{{item.questionId}}" bindinput="onAnswerInput" />
+        <input class="ex-input" placeholder="输入答案（如 A 或 AC）" value="{{answers[item.questionId] || ''}}" data-qid="{{item.questionId}}" bindinput="onAnswerInput" />
       </view>
       <button class="ex-btn" bindtap="onSubmitExam">交卷判分</button>
+      <button class="ex-btn-ghost" bindtap="onBackList">返回试卷列表</button>
     </view>
   </view>
 

@@ -41,6 +41,7 @@ export interface ExamStartVO {
   durationMinutes: number
   totalScore: number
   startedAt: string
+  remainingSeconds?: number
   questions: ExamQuestionVO[]
 }
 
@@ -115,6 +116,12 @@ export const listExamPapers = (subjectId?: number) =>
 
 export const startExamAttempt = (paperId: number) =>
   request.post<any, { data: ExamStartVO }>('/learning/exam/attempts/start', { paperId })
+
+export const resumeExamAttempt = (attemptId: number) =>
+  request.get<any, { data: ExamStartVO }>(`/learning/exam/attempts/${attemptId}`)
+
+export const listInProgressAttempts = () =>
+  request.get<any, { data: ExamAttemptSummaryVO[] }>('/learning/exam/attempts/in-progress')
 
 export const saveExamAnswer = (attemptId: number, data: { questionId: number; userAnswer: string; spentSeconds?: number }) =>
   request.post(`/learning/exam/attempts/${attemptId}/save`, data)

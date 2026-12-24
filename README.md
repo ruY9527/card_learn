@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.6 (2026-12-24)
+
+**模考断点续考、小程序统一搜索与学习首页瘦身（零新增表）**
+- Phase 1 模考断点续考：新增 `ExamAttemptResumeSupport` 辅助组件（保持 `ExamServiceImpl` ≤ 400 行），扩展 `IExamService`/`ExamServiceImpl`/`ExamController` 两条 GET 路由 `GET /learning/exam/attempts/{attemptId}` 与 `GET /learning/exam/attempts/in-progress`，严格校验 `attempt.userId == currentUserId` 防 IDOR，`IN_PROGRESS` 会话强制剥离 `answer`/`analysis`/判分结果并回显 `userAnswer` 与实时 `remainingSeconds`（最小钳位 0），已交卷拒绝按进行中态恢复；Web `examGraph.ts` 新增 `resumeExamAttempt`/`listInProgressAttempts`，`views/learn/exam/index.vue` 增加「继续未完成模考」横幅、精确倒计时与卸载清理定时器；小程序 `utils/api/v2.js` 与 `pages/exam/exam.*` 同步接入断点续考
+- Phase 2 小程序统一搜索：新增 `card-mini/pages/search/search`（.json/.wxml/.wxss/.js），复用 `unifiedSearch`/`getWeakTags`，空关键词展示跨章节薄弱标签榜（点击标签直接检索），≥2 字符分组展示知识点卡片/章节/真题（无答案解析）；登记 `app.json` 并在首页增加轻量搜索入口条
+- Phase 3 Web 学习首页瘦身：拆出 `views/learn/components/DailyBriefingCard.vue` 与 `LearnShortcutsGrid.vue`，`learn/index.vue` 由 964 行降至 583 行，视觉与交互零回归
+- Phase 4 回归与文档：新增 `ExamResumeTest`（答案解析剥离、userAnswer 回显、remainingSeconds 钳位、越权与已交卷拒绝）；路由 312 → 314 条，五门禁全绿
+
 ### v3.5 (2026-12-24)
 
 **全局统一搜索、A4 考前打印讲义与全端契约对齐（零新增表）**

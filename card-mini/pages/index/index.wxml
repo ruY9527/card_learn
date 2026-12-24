@@ -1,6 +1,12 @@
 <!--pages/index/index.wxml-->
 <view class="page">
 
+  <!-- ============ 轻量统一搜索入口（v3.6） ============ -->
+  <view class="home-search-entry" bindtap="goSearchPage">
+    <text class="home-search-label">搜索知识点、章节与真题</text>
+    <text class="home-search-action">进入搜索</text>
+  </view>
+
   <!-- ============ 顶部通知入口 ============ -->
   <view class="home-topbar" wx:if="{{hasToken}}">
     <view class="home-greeting">

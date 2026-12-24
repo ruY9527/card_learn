@@ -10,6 +10,20 @@
 
     <!-- 试卷大厅 -->
     <template v-if="mode === 'list'">
+      <div v-if="inProgressAttempts.length > 0" class="resume-banner">
+        <div class="resume-banner-head">
+          <span class="resume-banner-title">继续未完成模考</span>
+          <span class="resume-banner-sub">检测到 {{ inProgressAttempts.length }} 场进行中的限时作答，点击可恢复已暂存答案与剩余倒计时</span>
+        </div>
+        <div class="resume-banner-list">
+          <div v-for="a in inProgressAttempts" :key="a.attemptId" class="resume-banner-item">
+            <span class="resume-paper-title">{{ a.paperTitle || '试卷 #' + a.paperId }}</span>
+            <span class="resume-started">开考 {{ a.startedAt }}</span>
+            <el-button type="primary" size="small" @click="handleResume(a.attemptId)">继续作答</el-button>
+          </div>
+        </div>
+      </div>
+
       <el-card style="margin-bottom: 16px" v-loading="loading">
         <template #header><span>已发布试卷</span></template>
         <el-empty v-if="papers.length === 0" description="暂无已发布真题试卷，可在管理端导入发布" />
@@ -52,7 +66,12 @@
         <template #header>
           <div class="card-head">
             <span>{{ session.title }}（限时 {{ session.durationMinutes }} 分钟）</span>
-            <el-button type="primary" @click="handleSubmit">交卷判分</el-button>
+            <div class="card-head-right">
+              <span class="countdown" :class="{ 'countdown-urgent': remainingSeconds <= 60 }">
+                剩余 {{ formatCountdown(remainingSeconds) }}
+              </span>
+              <el-button type="primary" @click="handleSubmit">交卷判分</el-button>
+            </div>
           </div>
         </template>
         <div
@@ -128,7 +147,9 @@ import { ElMessage } from 'element-plus'
 import {
   convertExamWrongToCards,
   listExamHistory,
+  listInProgressAttempts,
   listExamPapers,
+  resumeExamAttempt,
   saveExamAnswer,
   startExamAttempt,
   submitExamAttempt,
@@ -138,14 +159,19 @@ import {
   type ExamStartVO
 } from '@/api/examGraph'
 
+const ACTIVE_ATTEMPT_KEY = 'exam_active_attempt_id'
+
 const loading = ref(false)
 const mode = ref<'list' | 'taking' | 'report'>('list')
 const papers = ref<ExamPaperVO[]>([])
 const history = ref<ExamAttemptSummaryVO[]>([])
+const inProgressAttempts = ref<ExamAttemptSummaryVO[]>([])
 const session = ref<ExamStartVO | null>(null)
 const report = ref<ExamReportVO | null>(null)
 const answers = reactive<Record<number, string>>({})
 const activeQuestionIndex = ref(0)
+const remainingSeconds = ref(0)
+let countdownTimer: ReturnType<typeof setInterval> | null = null
 
 const isTypingTarget = (target: EventTarget | null): boolean => {
   const el = target as HTMLElement | null
@@ -158,7 +184,11 @@ const handleKeydown = (e: KeyboardEvent) => {
   if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return
   const key = e.key.toLowerCase()
   if (key === 'escape') {
-    if (mode.value === 'taking') mode.value = 'list'
+    if (mode.value === 'taking') {
+      stopCountdown()
+      mode.value = 'list'
+      loadAll()
+    }
     return
   }
   if (mode.value !== 'taking' || !session.value || session.value.questions.length === 0) return
@@ -177,19 +207,103 @@ const handleKeydown = (e: KeyboardEvent) => {
   }
 }
 
-onMounted(() => window.addEventListener('keydown', handleKeydown))
-onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
+const stopCountdown = () => {
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
+}
+
+const formatCountdown = (seconds: number): string => {
+  const safe = Math.max(0, seconds)
+  const h = Math.floor(safe / 3600)
+  const m = Math.floor((safe % 3600) / 60)
+  const s = safe % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
+}
+
+const startCountdown = (seconds: number) => {
+  stopCountdown()
+  remainingSeconds.value = Math.max(0, seconds)
+  countdownTimer = setInterval(() => {
+    if (remainingSeconds.value <= 1) {
+      remainingSeconds.value = 0
+      stopCountdown()
+      ElMessage.warning('模考时间已到，正在自动交卷')
+      handleSubmit()
+      return
+    }
+    remainingSeconds.value -= 1
+  }, 1000)
+}
+
+const applySession = (vo: ExamStartVO, seconds: number) => {
+  session.value = vo
+  Object.keys(answers).forEach((k) => delete answers[Number(k)])
+  for (const q of vo.questions || []) {
+    if (q.userAnswer) answers[q.questionId] = q.userAnswer
+  }
+  activeQuestionIndex.value = 0
+  mode.value = 'taking'
+  try {
+    localStorage.setItem(ACTIVE_ATTEMPT_KEY, String(vo.attemptId))
+  } catch {
+    // 忽略存储不可用
+  }
+  startCountdown(seconds)
+}
 
 const loadAll = async () => {
   loading.value = true
   try {
-    const [pRes, hRes] = await Promise.all([listExamPapers(), listExamHistory()])
+    const [pRes, hRes, ipRes] = await Promise.all([
+      listExamPapers(),
+      listExamHistory(),
+      listInProgressAttempts()
+    ])
     papers.value = pRes.data || []
     history.value = hRes.data || []
+    inProgressAttempts.value = ipRes.data || []
   } finally {
     loading.value = false
   }
 }
+
+const handleResume = async (attemptId: number) => {
+  const res = await resumeExamAttempt(attemptId)
+  const vo = res.data
+  applySession(vo, vo.remainingSeconds ?? 0)
+}
+
+const autoResumeActiveAttempt = async () => {
+  let saved: string | null = null
+  try {
+    saved = localStorage.getItem(ACTIVE_ATTEMPT_KEY)
+  } catch {
+    return
+  }
+  if (!saved || !/^\d+$/.test(saved)) return
+  try {
+    await handleResume(Number(saved))
+  } catch {
+    try {
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY)
+    } catch {
+      // 忽略存储不可用
+    }
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+  loadAll()
+  autoResumeActiveAttempt()
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  stopCountdown()
+})
 
 const parseOptions = (raw?: string): { key: string; text: string }[] => {
   if (!raw) return []
@@ -203,10 +317,8 @@ const parseOptions = (raw?: string): { key: string; text: string }[] => {
 
 const handleStart = async (paperId: number) => {
   const res = await startExamAttempt(paperId)
-  session.value = res.data
-  Object.keys(answers).forEach((k) => delete answers[Number(k)])
-  activeQuestionIndex.value = 0
-  mode.value = 'taking'
+  const vo = res.data
+  applySession(vo, Math.max(0, (vo.durationMinutes || 0) * 60))
 }
 
 const persistAnswer = async (questionId: number) => {
@@ -219,9 +331,17 @@ const persistAnswer = async (questionId: number) => {
 
 const handleSubmit = async () => {
   if (!session.value) return
-  const res = await submitExamAttempt(session.value.attemptId)
+  stopCountdown()
+  const attemptId = session.value.attemptId
+  const res = await submitExamAttempt(attemptId)
   report.value = res.data
+  session.value = null
   mode.value = 'report'
+  try {
+    localStorage.removeItem(ACTIVE_ATTEMPT_KEY)
+  } catch {
+    // 忽略存储不可用
+  }
   ElMessage.success('交卷成功，已生成诊断报告')
   loadAll()
 }
@@ -232,14 +352,29 @@ const handleConvertWrong = async () => {
   const d = res.data
   ElMessage.success(`已生成 ${d.draftsCreated} 张闪卡草稿，回流 ${d.syncedToScheduler} 张卡片至复习队列`)
 }
-
-onMounted(loadAll)
 </script>
 
 <style scoped>
 .exam-page { padding: 4px 0; }
 .subpage-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.card-head { display: flex; align-items: center; justify-content: space-between; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card-head-right { display: flex; align-items: center; gap: 12px; }
+.countdown { font-size: 14px; font-weight: 700; color: #4F63F0; font-variant-numeric: tabular-nums; }
+.countdown-urgent { color: #f56c6c; }
+.resume-banner {
+  background: #eef1ff;
+  border: 1px solid #d7dffb;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+}
+.resume-banner-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.resume-banner-title { font-size: 15px; font-weight: 700; color: #3d4b8c; }
+.resume-banner-sub { font-size: 12px; color: #6b7280; }
+.resume-banner-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.resume-banner-item { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.resume-paper-title { font-size: 14px; font-weight: 600; color: #1f2937; }
+.resume-started { font-size: 12px; color: #6b7280; margin-right: auto; }
 .question-item { padding: 12px 0; border-bottom: 1px solid var(--el-border-color-lighter); transition: background .2s; }
 .question-active { background: var(--el-fill-color-light); border-radius: 6px; }
 .q-title { font-weight: 500; margin-bottom: 10px; }

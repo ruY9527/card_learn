@@ -77,7 +77,11 @@ const createV2Apis = (request) => ({
   getWeakTags: (params = {}) => request({ url: '/learning/stats/weak-tags', data: params, needAuth: true }),
 
   // v3.5 全局统一搜索
-  unifiedSearch: (params = {}) => request({ url: '/learning/search', data: params, needAuth: true })
+  unifiedSearch: (params = {}) => request({ url: '/learning/search', data: params, needAuth: true }),
+
+  // v3.6 模考断点续考
+  resumeExamAttempt: (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}`, needAuth: true }),
+  listInProgressAttempts: () => request({ url: '/learning/exam/attempts/in-progress', needAuth: true })
 })
 
 module.exports = { createV2Apis }

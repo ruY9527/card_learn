@@ -29,7 +29,8 @@
     "pages/audio/audio",
     "pages/sprint/sprint",
     "pages/focus/focus",
-    "pages/tutor/tutor"
+    "pages/tutor/tutor",
+    "pages/search/search"
   ],
   "window": {
     "navigationBarTextStyle": "black",

@@ -45,11 +45,23 @@ public class ExamController {
         return Result.success(examService.listPublishedPapers(securityUtils.getCurrentUserId(), subjectId));
     }
 
+    @GetMapping("/attempts/in-progress")
+    @ApiOperation("查询本人未交卷的模考会话摘要列表")
+    public Result<List<ExamAttemptSummaryVO>> listInProgressAttempts() {
+        return Result.success(examService.listInProgress(securityUtils.getCurrentUserId()));
+    }
+
     @PostMapping("/attempts/start")
     @ApiOperation("开始一场限时模考")
     public Result<ExamStartVO> startAttempt(@RequestBody ExamStartDTO dto) {
         Long paperId = dto == null ? null : dto.getPaperId();
         return Result.success(examService.startAttempt(securityUtils.getCurrentUserId(), paperId));
+    }
+
+    @GetMapping("/attempts/{attemptId}")
+    @ApiOperation("恢复本人进行中的模考会话（剥离答案解析并回显暂存答案与剩余秒数）")
+    public Result<ExamStartVO> resumeAttempt(@PathVariable Long attemptId) {
+        return Result.success(examService.resumeAttempt(securityUtils.getCurrentUserId(), attemptId));
     }
 
     @PostMapping("/attempts/{attemptId}/save")
