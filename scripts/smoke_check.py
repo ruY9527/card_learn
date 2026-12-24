@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""上线后轻量冒烟检查脚本（v2.5，纯标准库零依赖）"""
+"""上线后轻量冒烟检查脚本（v3.4，纯标准库零依赖）"""
 
 import argparse
 import sys
@@ -7,8 +7,11 @@ import urllib.error
 import urllib.request
 
 
-def probe(url, expected_statuses):
-    req = urllib.request.Request(url, method="GET")
+def probe(url, expected_statuses, token=None):
+    headers = {}
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    req = urllib.request.Request(url, method="GET", headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:
             code = resp.getcode()
@@ -26,6 +29,7 @@ def probe(url, expected_statuses):
 def main():
     parser = argparse.ArgumentParser(description="Card Learn post-deploy smoke checker")
     parser.add_argument("--base-url", default="http://127.0.0.1:8080", help="Backend base URL")
+    parser.add_argument("--token", default=None, help="Optional JWT bearer token for authenticated probes")
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
 
@@ -37,6 +41,15 @@ def main():
         (f"{base}/learning/sprint/risk-report", {401, 403}),
     ]
     all_ok = all(probe(url, statuses) for url, statuses in checks)
+
+    if args.token:
+        authed = [
+            f"{base}/learning/briefing/today",
+            f"{base}/learning/stats/weak-tags",
+            f"{base}/learning/roadmap/active",
+        ]
+        all_ok = all(probe(url, {200}, token=args.token) for url in authed) and all_ok
+
     if not all_ok:
         sys.exit(1)
     print("RESULT: SMOKE CHECK PASSED")

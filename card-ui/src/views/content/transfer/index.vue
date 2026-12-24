@@ -98,6 +98,54 @@
       </el-col>
     </el-row>
 
+    <!-- Obsidian Frontmatter 双向增量同步 -->
+    <el-card style="margin-top: 16px">
+      <template #header>
+        <div class="header-row">
+          <span>Obsidian 增量同步（YAML Frontmatter · contentHash 精确差异）</span>
+          <el-button size="small" :loading="obsidianExporting" @click="handleObsidianExport">导出 Obsidian Markdown</el-button>
+        </div>
+      </template>
+      <div class="obsidian-desc">
+        导出带 <code>cardId / subjectId / chapter / cardType / tags / contentHash</code> 的 Markdown 讲义；
+        在本地 Obsidian 编辑后粘贴回传，系统基于 contentHash 精确识别 CREATE / UPDATE / UNCHANGED / INVALID。
+        先预演差异再确认落库；普通用户仅写入自身待审草稿，管理员可直接更新主库卡片。
+      </div>
+      <el-form label-width="90px">
+        <el-form-item label="Markdown 内容">
+          <el-input
+            v-model="obsidianText"
+            type="textarea"
+            :rows="8"
+            placeholder="粘贴带 YAML Frontmatter 的 Obsidian Markdown 文档（多篇用 <!-- OBSIDIAN_CARD_SEPARATOR --> 分隔）"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" plain :loading="obsidianSyncing" @click="handleObsidianSync(true)">预演差异 (Dry-Run)</el-button>
+          <el-button type="success" :loading="obsidianSyncing" :disabled="!obsidianResult" @click="handleObsidianSync(false)">确认应用变更</el-button>
+        </el-form-item>
+      </el-form>
+      <el-alert
+        v-if="obsidianResult"
+        :title="`${obsidianResult.dryRun ? '预演统计' : '应用完成'}：新增 ${obsidianResult.createCount} ｜ 更新 ${obsidianResult.updateCount} ｜ 未变更 ${obsidianResult.unchangedCount} ｜ 非法 ${obsidianResult.invalidCount} ｜ 已落库 ${obsidianResult.appliedCount}`"
+        :type="obsidianResult.invalidCount > 0 ? 'warning' : 'success'"
+        :closable="false"
+        style="margin-bottom: 10px"
+      />
+      <el-table v-if="obsidianResult" :data="obsidianResult.items" border size="small" max-height="280">
+        <el-table-column prop="cardId" label="cardId" width="90" />
+        <el-table-column prop="action" label="分类" width="110">
+          <template #default="{ row }">
+            <el-tag :type="row.action === 'INVALID' ? 'danger' : row.action === 'UNCHANGED' ? 'info' : row.action === 'UPDATE' ? 'warning' : 'success'" size="small">
+              {{ row.action }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="chapter" label="章节" width="140" show-overflow-tooltip />
+        <el-table-column prop="reason" label="说明" min-width="200" show-overflow-tooltip />
+      </el-table>
+    </el-card>
+
     <!-- 审计日志 -->
     <el-card style="margin-top: 16px">
       <template #header>
@@ -128,10 +176,13 @@ import { getSubjectList } from '@/api/content'
 import {
   commitTransferImport,
   downloadAdminExport,
+  exportObsidianMarkdown,
   getTransferLogs,
-  previewTransferImport
+  previewTransferImport,
+  syncObsidianMarkdown
 } from '@/api/contentPipeline'
-import type { ImportPreviewVO, TransferLogVO } from '@/api/contentPipeline'
+import type { ImportPreviewVO, ObsidianSyncVO, TransferLogVO } from '@/api/contentPipeline'
+import { downloadTextFile } from '@/utils/commonHelpers'
 
 const subjects = ref<any[]>([])
 const importFile = ref<File | null>(null)
@@ -144,6 +195,39 @@ const commitOpts = reactive({ target: 'PUBLISHED', duplicateStrategy: 'SKIP', au
 const exportForm = reactive({ subjectId: undefined as number | undefined, format: 'MARKDOWN' })
 const exporting = ref(false)
 const logs = ref<TransferLogVO[]>([])
+
+const obsidianText = ref('')
+const obsidianExporting = ref(false)
+const obsidianSyncing = ref(false)
+const obsidianResult = ref<ObsidianSyncVO | null>(null)
+
+const handleObsidianExport = async () => {
+  obsidianExporting.value = true
+  try {
+    const res = await exportObsidianMarkdown()
+    obsidianText.value = res.data || ''
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    downloadTextFile(obsidianText.value, `obsidian-cards-${stamp}.md`, 'text/markdown;charset=utf-8')
+    ElMessage.success('Obsidian Markdown 已导出并填入编辑区')
+  } finally {
+    obsidianExporting.value = false
+  }
+}
+
+const handleObsidianSync = async (dryRun: boolean) => {
+  if (!obsidianText.value.trim()) {
+    ElMessage.warning('请先导出或粘贴 Obsidian Markdown 内容')
+    return
+  }
+  obsidianSyncing.value = true
+  try {
+    const res = await syncObsidianMarkdown({ markdownText: obsidianText.value, dryRun })
+    obsidianResult.value = res.data
+    ElMessage.success(dryRun ? '差异预演完成，请确认是否应用变更' : '增量同步已应用')
+  } finally {
+    obsidianSyncing.value = false
+  }
+}
 
 const handlePreview = async () => {
   if (!importForm.subjectId || !importFile.value) {
@@ -216,5 +300,16 @@ onMounted(async () => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+.obsidian-desc {
+  font-size: 13px;
+  color: #606266;
+  line-height: 1.7;
+  margin-bottom: 14px;
+}
+.obsidian-desc code {
+  background: var(--el-fill-color-light);
+  padding: 1px 4px;
+  border-radius: 3px;
 }
 </style>

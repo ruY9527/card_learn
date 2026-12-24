@@ -208,6 +208,34 @@ export const downloadUserDeckExport = async (deckId: number, format: string) => 
   triggerBlobDownload(res, `deck_${deckId}.${ext}`)
 }
 
+// ===== v3.4: Obsidian Frontmatter 双向增量同步 =====
+export interface ObsidianSyncItemVO {
+  cardId?: number
+  subjectId?: number
+  chapter?: string
+  cardType?: string
+  tags?: string[]
+  contentHash?: string
+  action: string
+  reason?: string
+}
+
+export interface ObsidianSyncVO {
+  dryRun: boolean
+  createCount: number
+  updateCount: number
+  unchangedCount: number
+  invalidCount: number
+  appliedCount: number
+  items: ObsidianSyncItemVO[]
+}
+
+export const exportObsidianMarkdown = (subjectId?: number) =>
+  request.get<any, { data: string }>('/content/transfer/obsidian/export', { params: { subjectId } })
+
+export const syncObsidianMarkdown = (data: { markdownText: string; dryRun: boolean }) =>
+  request.post<any, { data: ObsidianSyncVO }>('/content/transfer/obsidian/sync', data)
+
 // ===== Phase 4: 存量题库健康度巡检 =====
 export const getQualityReport = (subjectId?: number) =>
   request.get<any, { data: CardQualityReportVO }>('/content/quality/report', { params: { subjectId } })

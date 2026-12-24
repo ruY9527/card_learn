@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.4 (2026-12-24)
+
+**薄弱标签诊断、Obsidian 双向增量同步与考试周快捷键效率（零新增表）**
+- Phase 1 薄弱标签诊断：新增纯计算组件 `TagMasteryAnalyzer`（跨章节聚合每个标签的 `totalCards`/`learnedCards`/`masteredCards`/`weakCards`/`masteryRatePercent`/`avgRetrievabilityPercent`，复用 `Sm2ToFsrsMigrator.snapshotWithFsrs` 与 `FsrsAlgorithm.retrievability`，按薄弱程度降序）与 `WeakTagSupport`、`WeakTagController`（`GET /learning/stats/weak-tags`，登录态鉴权，可选 `subjectId`/`limit` 默认 20）；Web `views/learn/stats/index.vue` 新增「跨章节薄弱标签榜」卡片，点击一键跳转刷题
+- Phase 2 Obsidian 增量同步：新增纯 JDK 行解析编解码组件 `ObsidianMarkdownCodec`（导出带标准 YAML Frontmatter：`cardId`/`subjectId`/`chapter`/`cardType`/`tags`/`contentHash`，解析并基于 `contentHash` 精确分类 `CREATE`/`UPDATE`/`UNCHANGED`/`INVALID`，无第三方 YAML 库）与 `ObsidianSyncSupport`；扩展 `CardTransferController`：`GET /content/transfer/obsidian/export`、`POST /content/transfer/obsidian/sync`（`{ markdownText, dryRun }`），SecurityConfig 为两条路由放行登录态，普通用户仅写入自身待审草稿 `biz_card_draft`、管理员可直改主库卡片；Web `views/content/transfer/index.vue` 新增「Obsidian 增量同步」区块
+- Phase 3 效率与冒烟增强：`views/learn/exam/index.vue` 与 `wrong-book/index.vue` 增加 `J/K` 切题/切行、`Esc` 关闭弹窗快捷键（忽略输入框聚焦态）；`scripts/smoke_check.py` 新增可选 `--token <jwt>` 参数，携带 Bearer Token 时额外探测 `/learning/briefing/today`、`/learning/stats/weak-tags`、`/learning/roadmap/active` 返回 200
+- Phase 4 回归与文档：新增 `TagMasteryAnalyzerTest`、`ObsidianMarkdownCodecTest`；路由 308 → 311 条，五门禁全绿
+
 ### v3.3 (2026-12-24)
 
 **每日备考晨报、多维动态筛卡与 PWA Service Worker 离线增强（零新增表）**

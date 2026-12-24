@@ -67,6 +67,7 @@ GET	/content/quality/report
 GET	/content/quality/semantic-duplicates
 GET	/content/transfer/export
 GET	/content/transfer/logs
+GET	/content/transfer/obsidian/export
 GET	/dashboard/day-detail
 GET	/dashboard/learn-trend
 GET	/dashboard/learning-stats
@@ -125,6 +126,7 @@ GET	/learning/smart-review/queue
 GET	/learning/sprint/cheat-sheet
 GET	/learning/sprint/risk-report
 GET	/learning/stats
+GET	/learning/stats/weak-tags
 GET	/learning/subject-progress
 GET	/learning/sync/pack
 GET	/learning/sync/status
@@ -229,6 +231,7 @@ POST	/content/pipeline/jobs/{jobId}/retry
 POST	/content/quality/merge-duplicates
 POST	/content/transfer/import/commit
 POST	/content/transfer/import/preview
+POST	/content/transfer/obsidian/sync
 POST	/incentive/goal/set
 POST	/learning/backup/restore
 POST	/learning/deck

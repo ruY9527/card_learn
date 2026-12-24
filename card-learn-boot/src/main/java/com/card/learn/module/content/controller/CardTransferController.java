@@ -4,11 +4,14 @@ import com.card.learn.common.model.PageResultVO;
 import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
 import com.card.learn.module.content.model.dto.ImportCommitDTO;
+import com.card.learn.module.content.model.dto.ObsidianSyncDTO;
 import com.card.learn.module.content.model.vo.ImportPreviewVO;
 import com.card.learn.module.content.model.vo.ImportSummaryVO;
+import com.card.learn.module.content.model.vo.ObsidianSyncVO;
 import com.card.learn.module.content.model.vo.TransferLogVO;
 import com.card.learn.module.content.service.ICardTransferService;
 import com.card.learn.module.content.transfer.CardFileExporter;
+import com.card.learn.module.content.transfer.ObsidianSyncSupport;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 public class CardTransferController {
 
     private final ICardTransferService transferService;
+    private final ObsidianSyncSupport obsidianSyncSupport;
     private final SecurityUtils securityUtils;
 
     @PostMapping("/import/preview")
@@ -72,6 +76,19 @@ public class CardTransferController {
             @RequestParam(value = "pageSize", defaultValue = "10") int pageSize,
             @RequestParam(value = "direction", required = false) String direction) {
         return Result.success(transferService.pageTransferLogs(pageNum, pageSize, direction));
+    }
+
+    @GetMapping("/obsidian/export")
+    @ApiOperation("导出带 YAML Frontmatter 的 Obsidian Markdown 讲义")
+    public Result<String> exportObsidian(@RequestParam(value = "subjectId", required = false) Long subjectId) {
+        return Result.success(obsidianSyncSupport.exportMarkdown(subjectId, securityUtils.getCurrentUserId()));
+    }
+
+    @PostMapping("/obsidian/sync")
+    @ApiOperation("Obsidian Frontmatter 增量预演或应用变更")
+    public Result<ObsidianSyncVO> syncObsidian(@RequestBody ObsidianSyncDTO dto) {
+        Long userId = securityUtils.getCurrentUserId();
+        return Result.success(obsidianSyncSupport.sync(dto, userId, securityUtils.isAdmin()));
     }
 
     public static ResponseEntity<byte[]> buildDownloadResponse(CardFileExporter.ExportPayload payload) {

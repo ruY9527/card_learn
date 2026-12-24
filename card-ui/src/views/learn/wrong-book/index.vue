@@ -66,7 +66,7 @@
               <el-option label="最近学习优先" value="recent" />
             </el-select>
           </div>
-          <el-table :data="wrongCards" v-loading="loading" border>
+          <el-table :data="wrongCards" v-loading="loading" border :row-class-name="wrongRowClassName" @row-click="handleRowClick">
             <el-table-column prop="cardId" label="ID" width="80" />
             <el-table-column prop="subjectName" label="科目" width="120" />
             <el-table-column prop="frontContent" label="题目" show-overflow-tooltip />
@@ -184,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onMounted } from 'vue'
+import { reactive, ref, onMounted, onUnmounted } from 'vue'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import OcrQuickDraftDialog from '@/components/OcrQuickDraftDialog.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -225,6 +225,44 @@ const deckCards = ref<DeckCardVO[]>([])
 const shareCode = ref('')
 const shareVisible = ref(false)
 const sharePreview = ref<DeckShareVO | null>(null)
+const activeWrongRow = ref(-1)
+
+const wrongRowClassName = ({ rowIndex }: { rowIndex: number }) => activeWrongRow.value === rowIndex ? 'active-wrong-row' : ''
+const handleRowClick = (row: WrongCardVO) => {
+  const idx = wrongCards.value.findIndex((c) => c.cardId === row.cardId)
+  activeWrongRow.value = idx
+}
+
+const isTypingTarget = (target: EventTarget | null): boolean => {
+  const el = target as HTMLElement | null
+  if (!el || !el.tagName) return false
+  const tag = el.tagName.toUpperCase()
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable
+}
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return
+  const key = e.key.toLowerCase()
+  if (key === 'escape') {
+    if (ocrDialogVisible.value) ocrDialogVisible.value = false
+    else if (createDialogVisible.value) createDialogVisible.value = false
+    else if (pickerVisible.value) pickerVisible.value = false
+    else if (cardsVisible.value) cardsVisible.value = false
+    else if (shareVisible.value) shareVisible.value = false
+    return
+  }
+  if (activeTab.value !== 'wrong' || wrongCards.value.length === 0) return
+  if (key === 'j') {
+    activeWrongRow.value = Math.min(wrongCards.value.length - 1, activeWrongRow.value + 1)
+    e.preventDefault()
+  } else if (key === 'k') {
+    activeWrongRow.value = Math.max(0, activeWrongRow.value - 1)
+    e.preventDefault()
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', handleKeydown))
+onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 
 const loadDigest = async () => {
   try {
@@ -379,4 +417,5 @@ onMounted(async () => {
 .digest-share-row { display: flex; align-items: center; font-size: 12px; margin-bottom: 6px; }
 .digest-share-num { min-width: 96px; text-align: right; color: #606266; }
 .digest-empty { font-size: 12px; color: #909399; padding: 12px 0; }
+:deep(.active-wrong-row) { background: var(--el-fill-color-light); cursor: pointer; }
 </style>

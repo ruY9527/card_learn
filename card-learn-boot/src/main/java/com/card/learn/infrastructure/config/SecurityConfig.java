@@ -59,6 +59,9 @@ public class SecurityConfig {
             .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             .and()
             .authorizeRequests()
+            // v3.4 Obsidian 增量同步：登录用户可导出/预演，普通用户仅写自身待审草稿，
+            // 仅管理员可直接更新主库（由 ObsidianSyncSupport 按 isAdmin() 判定）
+            .antMatchers("/content/transfer/obsidian/export", "/content/transfer/obsidian/sync").authenticated()
             // 后台管理接口：强制管理员角色
             .antMatchers(
                 "/system/**",

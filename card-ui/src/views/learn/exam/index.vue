@@ -55,7 +55,12 @@
             <el-button type="primary" @click="handleSubmit">交卷判分</el-button>
           </div>
         </template>
-        <div v-for="q in session.questions" :key="q.questionId" class="question-item">
+        <div
+          v-for="(q, idx) in session.questions"
+          :key="q.questionId"
+          class="question-item"
+          :class="{ 'question-active': activeQuestionIndex === idx }"
+        >
           <div class="q-title">
             <el-tag size="small" style="margin-right: 8px">{{ q.questionType }}</el-tag>
             <span>第 {{ q.questionNo }} 题（{{ q.score }} 分）：{{ q.stem }}</span>
@@ -118,7 +123,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   convertExamWrongToCards,
@@ -140,6 +145,40 @@ const history = ref<ExamAttemptSummaryVO[]>([])
 const session = ref<ExamStartVO | null>(null)
 const report = ref<ExamReportVO | null>(null)
 const answers = reactive<Record<number, string>>({})
+const activeQuestionIndex = ref(0)
+
+const isTypingTarget = (target: EventTarget | null): boolean => {
+  const el = target as HTMLElement | null
+  if (!el || !el.tagName) return false
+  const tag = el.tagName.toUpperCase()
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable
+}
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return
+  const key = e.key.toLowerCase()
+  if (key === 'escape') {
+    if (mode.value === 'taking') mode.value = 'list'
+    return
+  }
+  if (mode.value !== 'taking' || !session.value || session.value.questions.length === 0) return
+  if (key === 'j') {
+    activeQuestionIndex.value = Math.min(session.value.questions.length - 1, activeQuestionIndex.value + 1)
+  } else if (key === 'k') {
+    activeQuestionIndex.value = Math.max(0, activeQuestionIndex.value - 1)
+  } else {
+    return
+  }
+  e.preventDefault()
+  const items = document.querySelectorAll('.question-item')
+  const el = items[activeQuestionIndex.value] as HTMLElement | undefined
+  if (el && typeof el.scrollIntoView === 'function') {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', handleKeydown))
+onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 
 const loadAll = async () => {
   loading.value = true
@@ -166,6 +205,7 @@ const handleStart = async (paperId: number) => {
   const res = await startExamAttempt(paperId)
   session.value = res.data
   Object.keys(answers).forEach((k) => delete answers[Number(k)])
+  activeQuestionIndex.value = 0
   mode.value = 'taking'
 }
 
@@ -200,7 +240,8 @@ onMounted(loadAll)
 .exam-page { padding: 4px 0; }
 .subpage-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; }
-.question-item { padding: 12px 0; border-bottom: 1px solid var(--el-border-color-lighter); }
+.question-item { padding: 12px 0; border-bottom: 1px solid var(--el-border-color-lighter); transition: background .2s; }
+.question-active { background: var(--el-fill-color-light); border-radius: 6px; }
 .q-title { font-weight: 500; margin-bottom: 10px; }
 .q-input { padding-left: 4px; }
 </style>

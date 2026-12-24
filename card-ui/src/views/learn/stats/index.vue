@@ -88,6 +88,31 @@
     </el-row>
 
     <el-card style="margin-top: 16px">
+      <template #header><span>跨章节薄弱标签榜</span></template>
+      <el-table :data="weakTags" v-loading="loading" border size="small" max-height="320">
+        <el-table-column prop="tagName" label="考点标签" min-width="160" />
+        <el-table-column prop="totalCards" label="关联卡片" width="95" />
+        <el-table-column prop="weakCards" label="薄弱卡片" width="95" />
+        <el-table-column label="掌握率" width="120">
+          <template #default="{ row }">
+            <el-progress :percentage="row.masteryRatePercent || 0" :stroke-width="6" :color="row.masteryRatePercent < 50 ? '#e6a23c' : '#67c23a'" />
+          </template>
+        </el-table-column>
+        <el-table-column label="平均记忆保留率" width="140">
+          <template #default="{ row }">{{ row.avgRetrievabilityPercent ?? 0 }}%</template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="$router.push(row.subjectId ? `/learn/study/${row.subjectId}` : '/learn/study')">
+              去攻克
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div v-if="weakTags.length === 0 && !loading" class="weak-tags-empty">暂无标签掌握度数据，先去刷题积累学习进度吧</div>
+    </el-card>
+
+    <el-card style="margin-top: 16px">
       <template #header><span>个人记忆资产备份与恢复</span></template>
       <div class="backup-desc">
         一键导出 FSRS 记忆稳定性/难度、SM-2 复习计划、收藏夹、自定义卡组与算法偏好（不含密码/Token）；
@@ -154,6 +179,7 @@ const loading = ref(false)
 const levelInfo = ref<any>({})
 const streakInfo = ref<any>({})
 const weakPoints = ref<any[]>([])
+const weakTags = ref<any[]>([])
 const achievements = ref<any[]>([])
 const exporting = ref(false)
 const restoring = ref(false)
@@ -235,10 +261,11 @@ const confirmRestore = async () => {
 const loadAll = async () => {
   loading.value = true
   try {
-    const [lvRes, streakRes, weakRes, achRes, readinessRes]: any[] = await Promise.allSettled([
+    const [lvRes, streakRes, weakRes, weakTagRes, achRes, readinessRes]: any[] = await Promise.allSettled([
       request.get('/incentive/level'),
       request.get('/incentive/streak'),
       request.get('/report/weak-points'),
+      request.get('/learning/stats/weak-tags', { params: { limit: 20 } }),
       request.get('/incentive/achievements'),
       getReadiness()
     ])
@@ -246,6 +273,7 @@ const loadAll = async () => {
     if (readinessRes.status === 'fulfilled') readiness.value = readinessRes.value.data || null
     if (streakRes.status === 'fulfilled') streakInfo.value = streakRes.value.data || {}
     if (weakRes.status === 'fulfilled') weakPoints.value = weakRes.value.data?.records || weakRes.value.data || []
+    if (weakTagRes.status === 'fulfilled') weakTags.value = weakTagRes.value.data || []
     if (achRes.status === 'fulfilled') achievements.value = achRes.value.data || []
   } finally {
     loading.value = false
@@ -295,5 +323,11 @@ onMounted(loadAll)
 .milestone-card {
   margin-top: 16px;
   h3 { text-align: center; color: #4f63f0; margin-bottom: 14px; }
+}
+.weak-tags-empty {
+  font-size: 13px;
+  color: #909399;
+  padding: 16px 0;
+  text-align: center;
 }
 </style>
