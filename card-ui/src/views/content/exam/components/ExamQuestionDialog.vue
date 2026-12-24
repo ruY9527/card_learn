@@ -1,0 +1,325 @@
+<template>
+  <el-dialog
+    v-model="visible"
+    :title="`题目管理 - ${paper?.title || ''}`"
+    width="880px"
+    :close-on-click-modal="false"
+  >
+    <el-tabs v-model="questionTab">
+      <el-tab-pane label="单题新增" name="single">
+        <el-form :model="questionForm" label-width="92px" class="question-form">
+          <el-row :gutter="12">
+            <el-col :span="8">
+              <el-form-item label="题型">
+                <el-select v-model="questionForm.questionType" style="width: 100%">
+                  <el-option label="单选题" value="SINGLE" />
+                  <el-option label="多选题" value="MULTIPLE" />
+                  <el-option label="简答题" value="ESSAY" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="题号">
+                <el-input-number v-model="questionForm.questionNo" :min="1" controls-position="right" style="width: 100%" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="分值">
+                <el-input-number v-model="questionForm.score" :min="0.5" :max="100" :precision="1" style="width: 100%" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-form-item label="题干" required>
+            <el-input v-model="questionForm.stem" type="textarea" :rows="3" placeholder="请输入题干" />
+          </el-form-item>
+          <template v-if="questionForm.questionType !== 'ESSAY'">
+            <el-form-item label="选项 A">
+              <el-input v-model="options.A" placeholder="选项 A 内容" />
+            </el-form-item>
+            <el-form-item label="选项 B">
+              <el-input v-model="options.B" placeholder="选项 B 内容" />
+            </el-form-item>
+            <el-form-item label="选项 C">
+              <el-input v-model="options.C" placeholder="选项 C 内容" />
+            </el-form-item>
+            <el-form-item label="选项 D">
+              <el-input v-model="options.D" placeholder="选项 D 内容" />
+            </el-form-item>
+          </template>
+          <el-form-item label="标准答案" required>
+            <el-input
+              v-model="questionForm.answer"
+              :placeholder="questionForm.questionType === 'ESSAY' ? '请输入参考答案要点' : '如 A 或 AC'"
+            />
+          </el-form-item>
+          <el-form-item label="解析">
+            <el-input v-model="questionForm.analysis" type="textarea" :rows="2" placeholder="可选：答案解析" />
+          </el-form-item>
+          <el-form-item label="难度">
+            <el-radio-group v-model="questionForm.difficultyLevel">
+              <el-radio-button :label="1">1 易</el-radio-button>
+              <el-radio-button :label="2">2</el-radio-button>
+              <el-radio-button :label="3">3 中</el-radio-button>
+              <el-radio-button :label="4">4</el-radio-button>
+              <el-radio-button :label="5">5 难</el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" plain @click="appendQuestion">加入待导入列表</el-button>
+            <span class="form-hint">可连续添加多道题后一次性提交</span>
+          </el-form-item>
+        </el-form>
+      </el-tab-pane>
+      <el-tab-pane label="批量导入 JSON" name="batch">
+        <div class="batch-tip">
+          粘贴 <code>ExamQuestionSaveDTO</code> 数组 JSON（字段：questionType、stem、optionsJson、answer、analysis、score、difficultyLevel、questionNo），
+          其中 <code>optionsJson</code> 为 <code>[{"key":"A","text":"选项内容"}]</code> 字符串。
+        </div>
+        <el-input
+          v-model="batchJson"
+          type="textarea"
+          :rows="10"
+          placeholder='[{"questionType":"SINGLE","stem":"题干","optionsJson":"[{\"key\":\"A\",\"text\":\"选项A\"}]","answer":"A","score":2,"difficultyLevel":3}]'
+        />
+        <div class="batch-actions">
+          <el-button @click="fillBatchExample">填入示例</el-button>
+          <el-button type="primary" plain @click="parseBatchJson">解析并加入列表</el-button>
+        </div>
+      </el-tab-pane>
+    </el-tabs>
+
+    <div class="pending-header">
+      <span>待导入题目（{{ pendingQuestions.length }}）</span>
+      <el-button v-if="pendingQuestions.length > 0" link type="danger" @click="pendingQuestions = []">清空</el-button>
+    </div>
+    <el-table :data="pendingQuestions" border size="small" max-height="220">
+      <el-table-column prop="questionNo" label="题号" width="70" />
+      <el-table-column label="题型" width="90">
+        <template #default="{ row }">{{ questionTypeLabel(row.questionType) }}</template>
+      </el-table-column>
+      <el-table-column prop="stem" label="题干" min-width="220" show-overflow-tooltip />
+      <el-table-column prop="answer" label="答案" width="120" show-overflow-tooltip />
+      <el-table-column prop="score" label="分值" width="70" />
+      <el-table-column label="操作" width="80">
+        <template #default="{ row }">
+          <el-button link type="danger" @click="removePending(row)">移除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <template #footer>
+      <el-button @click="visible = false">取消</el-button>
+      <el-button
+        type="primary"
+        :loading="questionSaving"
+        :disabled="pendingQuestions.length === 0"
+        @click="submitQuestions"
+      >确认导入 {{ pendingQuestions.length }} 道题</el-button>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import request from '@/api/request'
+
+export interface ExamPaperRef {
+  paperId: number
+  subjectId: number
+  title: string
+  questionCount: number
+}
+
+export interface ExamQuestionPayload {
+  subjectId?: number
+  questionNo?: number
+  questionType: string
+  stem: string
+  optionsJson?: string
+  answer: string
+  analysis?: string
+  score?: number
+  difficultyLevel?: number
+}
+
+const props = defineProps<{ modelValue: boolean; paper: ExamPaperRef | null }>()
+const emit = defineEmits<{ (e: 'update:modelValue', value: boolean): void; (e: 'imported'): void }>()
+
+const visible = computed({
+  get: () => props.modelValue,
+  set: (value: boolean) => emit('update:modelValue', value)
+})
+
+const questionSaving = ref(false)
+const questionTab = ref('single')
+const pendingQuestions = ref<ExamQuestionPayload[]>([])
+const batchJson = ref('')
+const options = reactive({ A: '', B: '', C: '', D: '' })
+const questionForm = reactive({
+  questionNo: 1,
+  questionType: 'SINGLE',
+  stem: '',
+  answer: '',
+  analysis: '',
+  score: 2,
+  difficultyLevel: 3
+})
+
+const questionTypeLabel = (type?: string) => {
+  if (type === 'MULTIPLE') return '多选题'
+  if (type === 'ESSAY') return '简答题'
+  return '单选题'
+}
+
+watch(() => props.modelValue, (open) => {
+  if (open && props.paper) {
+    pendingQuestions.value = []
+    questionForm.questionNo = (props.paper.questionCount || 0) + 1
+  }
+})
+
+const appendQuestion = () => {
+  if (!questionForm.stem || !questionForm.stem.trim()) {
+    ElMessage.warning('请填写题干')
+    return
+  }
+  if (!questionForm.answer || !questionForm.answer.trim()) {
+    ElMessage.warning('请填写标准答案（后端必填）')
+    return
+  }
+  const item: ExamQuestionPayload = {
+    subjectId: props.paper?.subjectId,
+    questionNo: questionForm.questionNo,
+    questionType: questionForm.questionType,
+    stem: questionForm.stem.trim(),
+    answer: questionForm.answer.trim(),
+    analysis: questionForm.analysis || undefined,
+    score: questionForm.score,
+    difficultyLevel: questionForm.difficultyLevel
+  }
+  if (questionForm.questionType !== 'ESSAY') {
+    item.optionsJson = JSON.stringify(
+      (['A', 'B', 'C', 'D'] as const)
+        .filter((key) => options[key].trim())
+        .map((key) => ({ key, text: options[key].trim() }))
+    )
+  }
+  pendingQuestions.value.push(item)
+  questionForm.questionNo += 1
+  questionForm.stem = ''
+  questionForm.answer = ''
+  questionForm.analysis = ''
+  options.A = ''
+  options.B = ''
+  options.C = ''
+  options.D = ''
+}
+
+const fillBatchExample = () => {
+  batchJson.value = JSON.stringify([
+    {
+      questionType: 'SINGLE',
+      stem: '在 TCP/IP 参考模型中，负责端到端可靠传输的是哪一层？',
+      optionsJson: JSON.stringify([
+        { key: 'A', text: '网络层' },
+        { key: 'B', text: '传输层' },
+        { key: 'C', text: '数据链路层' },
+        { key: 'D', text: '应用层' }
+      ]),
+      answer: 'B',
+      analysis: '传输层提供端到端的可靠字节流服务。',
+      score: 2,
+      difficultyLevel: 2
+    }
+  ], null, 2)
+}
+
+const parseBatchJson = () => {
+  try {
+    const parsed = JSON.parse(batchJson.value)
+    if (!Array.isArray(parsed)) {
+      ElMessage.error('批量导入内容必须是 JSON 数组')
+      return
+    }
+    const valid = parsed.filter((q: any) => q && typeof q.stem === 'string' && q.stem.trim() && typeof q.answer === 'string' && q.answer.trim())
+    if (valid.length === 0) {
+      ElMessage.warning('未解析到包含 stem 与 answer 的有效题目')
+      return
+    }
+    valid.forEach((q: any) => {
+      pendingQuestions.value.push({
+        subjectId: q.subjectId ?? props.paper?.subjectId,
+        questionNo: q.questionNo,
+        questionType: q.questionType || 'SINGLE',
+        stem: String(q.stem).trim(),
+        optionsJson: typeof q.optionsJson === 'string' ? q.optionsJson : (q.optionsJson ? JSON.stringify(q.optionsJson) : undefined),
+        answer: String(q.answer).trim(),
+        analysis: q.analysis,
+        score: q.score,
+        difficultyLevel: q.difficultyLevel
+      })
+    })
+    ElMessage.success(`已解析 ${valid.length} 道题加入待导入列表`)
+    batchJson.value = ''
+  } catch {
+    ElMessage.error('JSON 解析失败，请检查格式')
+  }
+}
+
+const removePending = (row: ExamQuestionPayload) => {
+  const idx = pendingQuestions.value.indexOf(row)
+  if (idx >= 0) pendingQuestions.value.splice(idx, 1)
+}
+
+const submitQuestions = async () => {
+  if (!props.paper || pendingQuestions.value.length === 0) return
+  questionSaving.value = true
+  try {
+    const res = await request.post<any, { data: number }>(
+      `/content/exam/papers/${props.paper.paperId}/questions`,
+      pendingQuestions.value
+    )
+    ElMessage.success(`成功导入 ${res.data} 道题目`)
+    pendingQuestions.value = []
+    emit('imported')
+  } finally {
+    questionSaving.value = false
+  }
+}
+</script>
+
+<style scoped>
+.question-form .el-form-item {
+  margin-bottom: 14px;
+}
+.form-hint {
+  margin-left: 12px;
+  font-size: 12px;
+  color: #909399;
+}
+.batch-tip {
+  font-size: 13px;
+  color: #606266;
+  line-height: 1.7;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: #f5f7fb;
+  border-radius: 6px;
+}
+.batch-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pending-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+}
+</style>

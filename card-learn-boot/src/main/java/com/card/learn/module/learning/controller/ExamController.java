@@ -14,6 +14,7 @@ import com.card.learn.module.learning.service.IExamService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,6 +63,13 @@ public class ExamController {
     @ApiOperation("恢复本人进行中的模考会话（剥离答案解析并回显暂存答案与剩余秒数）")
     public Result<ExamStartVO> resumeAttempt(@PathVariable Long attemptId) {
         return Result.success(examService.resumeAttempt(securityUtils.getCurrentUserId(), attemptId));
+    }
+
+    @DeleteMapping("/attempts/{attemptId}")
+    @ApiOperation("放弃并删除本人进行中的模考会话及暂存答案（已交卷拒绝删除）")
+    public Result<Void> discardAttempt(@PathVariable Long attemptId) {
+        examService.discardAttempt(securityUtils.getCurrentUserId(), attemptId);
+        return Result.success();
     }
 
     @PostMapping("/attempts/{attemptId}/save")

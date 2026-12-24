@@ -8,6 +8,7 @@ DELETE	/content/pipeline/jobs/{jobId}
 DELETE	/feedback/{id}
 DELETE	/learning/deck/{deckId}
 DELETE	/learning/deck/{deckId}/cards
+DELETE	/learning/exam/attempts/{attemptId}
 DELETE	/learning/roadmap/{roadmapId}
 DELETE	/major/{id:\\d+}
 DELETE	/miniprogram/card/my/{id}

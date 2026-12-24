@@ -20,6 +20,7 @@
             <span class="resume-paper-title">{{ a.paperTitle || '试卷 #' + a.paperId }}</span>
             <span class="resume-started">开考 {{ a.startedAt }}</span>
             <el-button type="primary" size="small" @click="handleResume(a.attemptId)">继续作答</el-button>
+            <el-button type="danger" plain size="small" @click="handleDiscard(a.attemptId)">放弃</el-button>
           </div>
         </div>
       </div>
@@ -46,6 +47,7 @@
 
       <el-card>
         <template #header><span>模考历史</span></template>
+        <ExamScoreTrendChart :history="history" />
         <el-table :data="history" size="small" border>
           <el-table-column prop="paperTitle" label="试卷" min-width="200" />
           <el-table-column prop="status" label="状态" width="110" />
@@ -70,6 +72,7 @@
               <span class="countdown" :class="{ 'countdown-urgent': remainingSeconds <= 60 }">
                 剩余 {{ formatCountdown(remainingSeconds) }}
               </span>
+              <el-button type="danger" plain @click="handleDiscard(session.attemptId, true)">放弃本次模考</el-button>
               <el-button type="primary" @click="handleSubmit">交卷判分</el-button>
             </div>
           </div>
@@ -143,9 +146,11 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import ExamScoreTrendChart from './components/ExamScoreTrendChart.vue'
 import {
   convertExamWrongToCards,
+  discardExamAttempt,
   listExamHistory,
   listInProgressAttempts,
   listExamPapers,
@@ -274,6 +279,37 @@ const handleResume = async (attemptId: number) => {
   const res = await resumeExamAttempt(attemptId)
   const vo = res.data
   applySession(vo, vo.remainingSeconds ?? 0)
+}
+
+const clearActiveAttemptIfMatch = (attemptId: number) => {
+  try {
+    if (localStorage.getItem(ACTIVE_ATTEMPT_KEY) === String(attemptId)) {
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY)
+    }
+  } catch {
+    // 忽略存储不可用
+  }
+}
+
+const handleDiscard = async (attemptId: number, fromTaking = false) => {
+  try {
+    await ElMessageBox.confirm(
+      '放弃后将永久删除本次未交卷模考及已暂存答案，且无法恢复，确定继续？',
+      '放弃本次模考',
+      { type: 'warning', confirmButtonText: '确定放弃', cancelButtonText: '再想想' }
+    )
+  } catch {
+    return
+  }
+  await discardExamAttempt(attemptId)
+  if (fromTaking) {
+    stopCountdown()
+    session.value = null
+    mode.value = 'list'
+  }
+  clearActiveAttemptIfMatch(attemptId)
+  ElMessage.success('已放弃本次模考')
+  loadAll()
 }
 
 const autoResumeActiveAttempt = async () => {

@@ -79,9 +79,10 @@ const createV2Apis = (request) => ({
   // v3.5 全局统一搜索
   unifiedSearch: (params = {}) => request({ url: '/learning/search', data: params, needAuth: true }),
 
-  // v3.6 模考断点续考
+  // v3.6 + v3.7 模考断点续考与放弃
   resumeExamAttempt: (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}`, needAuth: true }),
-  listInProgressAttempts: () => request({ url: '/learning/exam/attempts/in-progress', needAuth: true })
+  listInProgressAttempts: () => request({ url: '/learning/exam/attempts/in-progress', needAuth: true }),
+  discardExamAttempt: (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}`, method: 'DELETE', needAuth: true })
 })
 
 module.exports = { createV2Apis }

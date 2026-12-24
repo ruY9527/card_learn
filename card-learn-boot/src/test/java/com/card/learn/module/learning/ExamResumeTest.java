@@ -1,7 +1,9 @@
 package com.card.learn.module.learning;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.constant.ExamAttemptStatus;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.learning.exam.ExamAttemptDiscardSupport;
 import com.card.learn.module.learning.exam.ExamAttemptResumeSupport;
 import com.card.learn.module.learning.mapper.BizExamAnswerMapper;
 import com.card.learn.module.learning.mapper.BizExamAttemptMapper;
@@ -17,6 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -31,11 +34,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * v3.6 模考断点续考单测：本人恢复且答案解析严格剥离、userAnswer 回显、
- * remainingSeconds 钳位 ≥ 0、越权 BusinessException、已交卷拒绝按进行中恢复。
+ * v3.6 + v3.7 模考断点续考与放弃单测：本人恢复且答案解析严格剥离、userAnswer 回显、
+ * remainingSeconds 钳位 ≥ 0、越权 BusinessException、已交卷拒绝按进行中恢复；
+ * 本人放弃 IN_PROGRESS 先删答案明细再删主记录、拒绝删除已交卷记录、越权删除抛 BusinessException。
  */
 @ExtendWith(MockitoExtension.class)
 class ExamResumeTest {
@@ -47,6 +54,10 @@ class ExamResumeTest {
 
     private ExamAttemptResumeSupport support() {
         return new ExamAttemptResumeSupport(attemptMapper, paperMapper, questionMapper, answerMapper);
+    }
+
+    private ExamAttemptDiscardSupport discardSupport() {
+        return new ExamAttemptDiscardSupport(attemptMapper, answerMapper, support());
     }
 
     private BizExamAttempt attempt(long attemptId, long userId, String status, LocalDateTime startedAt) {
@@ -153,5 +164,37 @@ class ExamResumeTest {
         assertEquals(14L, list.get(0).getAttemptId());
         assertEquals("2025 计算机统考真题", list.get(0).getPaperTitle());
         assertEquals(ExamAttemptStatus.IN_PROGRESS.getCode(), list.get(0).getStatus());
+    }
+
+    @Test
+    void discardsOwnInProgressAttemptAndDeletesAnswersFirst() {
+        when(attemptMapper.selectById(20L))
+                .thenReturn(attempt(20L, 7L, ExamAttemptStatus.IN_PROGRESS.getCode(), LocalDateTime.now()));
+
+        discardSupport().discardAttempt(7L, 20L);
+
+        InOrder order = inOrder(answerMapper, attemptMapper);
+        order.verify(answerMapper).delete(any(LambdaQueryWrapper.class));
+        order.verify(attemptMapper).deleteById(20L);
+    }
+
+    @Test
+    void rejectsDiscardOfSubmittedAttempt() {
+        when(attemptMapper.selectById(21L))
+                .thenReturn(attempt(21L, 7L, ExamAttemptStatus.SUBMITTED.getCode(), LocalDateTime.now()));
+
+        assertThrows(BusinessException.class, () -> discardSupport().discardAttempt(7L, 21L));
+        verify(answerMapper, never()).delete(any());
+        verify(attemptMapper, never()).deleteById(any());
+    }
+
+    @Test
+    void rejectsDiscardOfForeignAttempt() {
+        when(attemptMapper.selectById(22L))
+                .thenReturn(attempt(22L, 99L, ExamAttemptStatus.IN_PROGRESS.getCode(), LocalDateTime.now()));
+
+        assertThrows(BusinessException.class, () -> discardSupport().discardAttempt(7L, 22L));
+        verify(answerMapper, never()).delete(any());
+        verify(attemptMapper, never()).deleteById(any());
     }
 }

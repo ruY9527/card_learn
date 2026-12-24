@@ -65,6 +65,13 @@
   font-size: 28rpx;
   margin-top: 12rpx;
 }
+.ex-btn-danger {
+  background: #FEF0F0;
+  color: #E5484D;
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  margin-top: 12rpx;
+}
 .ex-resume-banner {
   background: #EEF1FF;
   border: 1rpx solid #D7DFFB;
@@ -100,6 +107,15 @@
 .ex-resume-btn {
   background: #4F63F0;
   color: #FFFFFF;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  margin: 0;
+  padding: 0 20rpx;
+  line-height: 60rpx;
+}
+.ex-resume-btn-discard {
+  background: #FEF0F0;
+  color: #E5484D;
   border-radius: 12rpx;
   font-size: 24rpx;
   margin: 0;

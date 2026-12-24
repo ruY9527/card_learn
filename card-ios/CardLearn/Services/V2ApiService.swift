@@ -139,6 +139,27 @@ final class V2ApiService: BaseApiService {
         return try await sendData(request, error: "获取模考历史失败")
     }
 
+    // MARK: - v3.6 + v3.7 模考断点续考与放弃
+
+    /// GET /learning/exam/attempts/in-progress
+    func listInProgressAttempts(token: String) async throws -> [V2ExamAttemptSummaryVO] {
+        let request = try buildRequest(path: "/learning/exam/attempts/in-progress", method: "GET", body: nil, token: token)
+        return try await sendArray(request, error: "获取未完成模考失败")
+    }
+
+    /// GET /learning/exam/attempts/{attemptId}
+    func resumeExamAttempt(attemptId: Int, token: String) async throws -> V2ExamStartVO {
+        let request = try buildRequest(path: "/learning/exam/attempts/\(attemptId)", method: "GET", body: nil, token: token)
+        return try await sendData(request, error: "恢复模考失败")
+    }
+
+    /// DELETE /learning/exam/attempts/{attemptId}
+    func discardExamAttempt(attemptId: Int, token: String) async throws {
+        let request = try buildRequest(path: "/learning/exam/attempts/\(attemptId)", method: "DELETE", body: nil, token: token)
+        let response: APIResponse<EmptyPayload> = try await send(request)
+        if response.code != 200 { throw APIError.serverError(response.message ?? "放弃模考失败") }
+    }
+
     // MARK: - v2.0 知识图谱与语义检索
 
     /// GET /content/graph/card/{cardId}
@@ -691,6 +712,7 @@ struct V2ExamStartVO: Codable {
     let durationMinutes: Int?
     let totalScore: Double?
     let startedAt: String?
+    let remainingSeconds: Int?
     let questions: [V2ExamQuestionVO]
 }
 

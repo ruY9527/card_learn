@@ -3,6 +3,7 @@ const {
   startExamAttempt,
   resumeExamAttempt,
   listInProgressAttempts,
+  discardExamAttempt,
   saveExamAnswer,
   submitExamAttempt,
   convertExamWrongToCards
@@ -108,6 +109,31 @@ Page({
     resumeExamAttempt(attemptId).then((res) => {
       const vo = res.data
       this.applySession(vo, vo && vo.remainingSeconds != null ? vo.remainingSeconds : 0)
+    })
+  },
+
+  onDiscardExam(e) {
+    const attemptId = e.currentTarget.dataset.id || (this.data.session && this.data.session.attemptId)
+    if (!attemptId) return
+    wx.showModal({
+      title: '放弃本次模考',
+      content: '放弃后将永久删除本次未交卷模考及已暂存答案，且无法恢复，确定继续？',
+      confirmText: '确定放弃',
+      confirmColor: '#E5484D',
+      success: (res) => {
+        if (!res.confirm) return
+        discardExamAttempt(attemptId).then(() => {
+          if (this.data.session && this.data.session.attemptId === attemptId) {
+            this.stopCountdown()
+            this.setData({ mode: 'list', session: null, report: null })
+          }
+          wx.showToast({ title: '已放弃本次模考', icon: 'success' })
+          this.loadPapers()
+          this.loadInProgress()
+        }).catch((err) => {
+          wx.showToast({ title: (err && err.message) || '放弃失败', icon: 'none' })
+        })
+      }
     })
   },
 

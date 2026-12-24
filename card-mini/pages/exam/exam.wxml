@@ -13,6 +13,7 @@
           <view class="ex-resume-time">开考 {{item.startedAt}}</view>
         </view>
         <button class="ex-resume-btn" data-id="{{item.attemptId}}" bindtap="onResumeExam">继续作答</button>
+        <button class="ex-resume-btn-discard" data-id="{{item.attemptId}}" bindtap="onDiscardExam">放弃</button>
       </view>
     </view>
     <view wx:if="{{papers.length === 0}}" class="ex-empty">暂无已发布真题试卷</view>
@@ -32,6 +33,7 @@
         <input class="ex-input" placeholder="输入答案（如 A 或 AC）" value="{{answers[item.questionId] || ''}}" data-qid="{{item.questionId}}" bindinput="onAnswerInput" />
       </view>
       <button class="ex-btn" bindtap="onSubmitExam">交卷判分</button>
+      <button class="ex-btn-danger" bindtap="onDiscardExam">放弃本次模考</button>
       <button class="ex-btn-ghost" bindtap="onBackList">返回试卷列表</button>
     </view>
   </view>

@@ -163,6 +163,7 @@ export class V2ExamStartVO {
   durationMinutes: number = 0
   totalScore: number = 0
   startedAt: string = ''
+  remainingSeconds: number = 0
   questions: V2ExamQuestionVO[] = []
 }
 
@@ -429,6 +430,21 @@ export class V2ApiService {
   static async examHistory(): Promise<V2ExamAttemptSummaryVO[]> {
     const res = await HttpService.get<V2ExamAttemptSummaryVO[]>('/learning/exam/history')
     return res.data || []
+  }
+
+  // ---------- v3.6 + v3.7 模考断点续考与放弃 ----------
+  static async listInProgressAttempts(): Promise<V2ExamAttemptSummaryVO[]> {
+    const res = await HttpService.get<V2ExamAttemptSummaryVO[]>('/learning/exam/attempts/in-progress')
+    return res.data || []
+  }
+
+  static async resumeExamAttempt(attemptId: number): Promise<V2ExamStartVO | null> {
+    const res = await HttpService.get<V2ExamStartVO>(`/learning/exam/attempts/${attemptId}`)
+    return res.data
+  }
+
+  static async discardExamAttempt(attemptId: number): Promise<void> {
+    await HttpService.delete<void>(`/learning/exam/attempts/${attemptId}`)
   }
 
   // ---------- v2.0 知识图谱 ----------

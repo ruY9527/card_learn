@@ -9,6 +9,7 @@ import com.card.learn.common.constant.StudyStatus;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.mapper.BizCardDraftMapper;
 import com.card.learn.module.content.model.entity.BizCardDraft;
+import com.card.learn.module.learning.exam.ExamAttemptDiscardSupport;
 import com.card.learn.module.learning.exam.ExamAttemptResumeSupport;
 import com.card.learn.module.learning.exam.ExamPaperScorer;
 import com.card.learn.module.learning.mapper.BizExamAnswerMapper;
@@ -44,6 +45,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static com.card.learn.common.util.Preconditions.requireUser;
+
 /**
  * 学习端真题模考与错题回流服务实现（v2.0）
  */
@@ -59,6 +62,7 @@ public class ExamServiceImpl implements IExamService {
     private final ILearningService learningService;
     private final ObjectMapper objectMapper;
     private final ExamAttemptResumeSupport examAttemptResumeSupport;
+    private final ExamAttemptDiscardSupport examAttemptDiscardSupport;
 
     @Override
     public List<ExamPaperVO> listPublishedPapers(Long userId, Long subjectId) {
@@ -149,8 +153,14 @@ public class ExamServiceImpl implements IExamService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void discardAttempt(Long userId, Long attemptId) {
+        examAttemptDiscardSupport.discardAttempt(userId, attemptId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public void saveAnswer(Long userId, Long attemptId, ExamSaveAnswerDTO dto) {
-        BizExamAttempt attempt = requireOwnAttempt(userId, attemptId);
+        BizExamAttempt attempt = examAttemptResumeSupport.requireOwnAttempt(userId, attemptId);
         if (!ExamAttemptStatus.IN_PROGRESS.getCode().equals(attempt.getStatus())) {
             throw new BusinessException("该模考已交卷，不能修改答案");
         }
@@ -180,7 +190,7 @@ public class ExamServiceImpl implements IExamService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ExamReportVO submitAttempt(Long userId, Long attemptId) {
-        BizExamAttempt attempt = requireOwnAttempt(userId, attemptId);
+        BizExamAttempt attempt = examAttemptResumeSupport.requireOwnAttempt(userId, attemptId);
         BizExamPaper paper = paperMapper.selectById(attempt.getPaperId());
         List<BizExamQuestion> questions = loadQuestions(attempt.getPaperId());
         Map<Long, BizExamAnswer> answerMap = loadAnswerMap(attemptId);
@@ -243,7 +253,7 @@ public class ExamServiceImpl implements IExamService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> convertWrongToCards(Long userId, Long attemptId, ExamToCardsDTO dto) {
-        BizExamAttempt attempt = requireOwnAttempt(userId, attemptId);
+        BizExamAttempt attempt = examAttemptResumeSupport.requireOwnAttempt(userId, attemptId);
         if (!ExamAttemptStatus.SUBMITTED.getCode().equals(attempt.getStatus())) {
             throw new BusinessException("请先交卷再将错题转存为闪卡");
         }
@@ -335,15 +345,6 @@ public class ExamServiceImpl implements IExamService {
         return result;
     }
 
-    private BizExamAttempt requireOwnAttempt(Long userId, Long attemptId) {
-        requireUser(userId);
-        BizExamAttempt attempt = attemptMapper.selectById(attemptId);
-        if (attempt == null || !userId.equals(attempt.getUserId())) {
-            throw new BusinessException("模考记录不存在或无权访问");
-        }
-        return attempt;
-    }
-
     private List<BizExamQuestion> loadQuestions(Long paperId) {
         return questionMapper.selectList(
                 new LambdaQueryWrapper<BizExamQuestion>()
@@ -387,9 +388,5 @@ public class ExamServiceImpl implements IExamService {
             }
         }
         return vo;
-    }
-
-    private void requireUser(Long userId) {
-        com.card.learn.common.util.Preconditions.requireUser(userId);
     }
 }

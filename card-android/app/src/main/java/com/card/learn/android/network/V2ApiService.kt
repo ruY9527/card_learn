@@ -120,6 +120,24 @@ interface V2ApiService {
         @Header("Authorization") token: String
     ): APIResponse<List<V2ExamAttemptSummaryVO>>
 
+    // ---------- v3.6 + v3.7 模考断点续考与放弃（路径严禁前导 "/"） ----------
+    @GET("learning/exam/attempts/in-progress")
+    suspend fun listInProgressAttempts(
+        @Header("Authorization") token: String
+    ): APIResponse<List<V2ExamAttemptSummaryVO>>
+
+    @GET("learning/exam/attempts/{attemptId}")
+    suspend fun resumeExamAttempt(
+        @Path("attemptId") attemptId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<V2ExamStartVO>
+
+    @DELETE("learning/exam/attempts/{attemptId}")
+    suspend fun discardExamAttempt(
+        @Path("attemptId") attemptId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<String>
+
     // ---------- v2.0 知识图谱与语义检索 ----------
     @GET("content/graph/card/{cardId}")
     suspend fun graphCard(
@@ -554,6 +572,7 @@ data class V2ExamStartVO(
     @SerializedName("durationMinutes") val durationMinutes: Int?,
     @SerializedName("totalScore") val totalScore: Double?,
     @SerializedName("startedAt") val startedAt: String?,
+    @SerializedName("remainingSeconds") val remainingSeconds: Int?,
     @SerializedName("questions") val questions: List<V2ExamQuestionVO> = emptyList()
 )
 

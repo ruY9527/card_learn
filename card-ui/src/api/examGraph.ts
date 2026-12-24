@@ -123,6 +123,9 @@ export const resumeExamAttempt = (attemptId: number) =>
 export const listInProgressAttempts = () =>
   request.get<any, { data: ExamAttemptSummaryVO[] }>('/learning/exam/attempts/in-progress')
 
+export const discardExamAttempt = (attemptId: number) =>
+  request.delete(`/learning/exam/attempts/${attemptId}`)
+
 export const saveExamAnswer = (attemptId: number, data: { questionId: number; userAnswer: string; spentSeconds?: number }) =>
   request.post(`/learning/exam/attempts/${attemptId}/save`, data)
 

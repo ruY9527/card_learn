@@ -21,6 +21,8 @@ public interface IExamService {
 
     ExamStartVO resumeAttempt(Long userId, Long attemptId);
 
+    void discardAttempt(Long userId, Long attemptId);
+
     List<ExamAttemptSummaryVO> listInProgress(Long userId);
 
     void saveAnswer(Long userId, Long attemptId, ExamSaveAnswerDTO dto);

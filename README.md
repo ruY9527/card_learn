@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.7 (2026-12-24)
+
+**模考会话放弃、成绩趋势图、三原生端续考对齐与管理端试卷页拆分（零新增表）**
+- Phase 1 模考会话放弃/删除：新增 `ExamAttemptDiscardSupport` 辅助组件（保持 `ExamServiceImpl` 392 行 ≤ 400），扩展 `IExamService`/`ExamServiceImpl`/`ExamController` 新增 `DELETE /learning/exam/attempts/{attemptId}`，统一从 `SecurityUtils.getCurrentUserId()` 取身份并严格校验 `attempt.userId == currentUserId` 防 IDOR，仅允许删除 `IN_PROGRESS` 会话（已交卷 `SUBMITTED` 抛 `BusinessException`），单事务内先删 `biz_exam_answer` 明细再删 `biz_exam_attempt` 主记录；Web `examGraph.ts` 新增 `discardExamAttempt`，`views/learn/exam/index.vue` 在「继续未完成模考」横幅与答题页操作栏增加「放弃本次模考」按钮及 `ElMessageBox.confirm` 二次确认；小程序 `utils/api/v2.js` 与 `pages/exam/exam.*` 同步接入放弃确认弹窗
+- Phase 2 模考成绩趋势：新增 `views/learn/exam/components/ExamScoreTrendChart.vue`（ECharts 按时间正序展示已交卷记录得分率 % 与总分变化，≥2 条记录时渲染，支持窗口 resize 与卸载 `dispose`），在「模考历史」区块顶部引入
+- Phase 3 三原生端契约同步：iOS / Android / 鸿蒙 NEXT `V2ApiService` 补齐 `listInProgressAttempts`、`resumeExamAttempt`、`discardExamAttempt` 与 `V2ExamStartVO.remainingSeconds`（Android Retrofit 路径无前导 `/`，iOS `project.pbxproj` 无缺漏）
+- Phase 4 管理端试卷页瘦身与回归：拆出 `views/content/exam/components/ExamImportDialog.vue` 与 `ExamQuestionDialog.vue`，主文件 810 → 324 行（≤450），视觉与交互零回归；扩充 `ExamResumeTest`（本人放弃级联删明细顺序、拒绝删除已交卷、越权删除抛 `BusinessException`）；路由 314 → 315 条，五门禁全绿
+
 ### v3.6 (2026-12-24)
 
 **模考断点续考、小程序统一搜索与学习首页瘦身（零新增表）**
