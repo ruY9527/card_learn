@@ -1,6 +1,7 @@
 package com.card.learn.module.learning.service;
 
 import com.card.learn.module.learning.model.dto.DeckCardDTO;
+import com.card.learn.module.learning.model.dto.DeckFromWrongBookDTO;
 import com.card.learn.module.learning.model.dto.UserDeckDTO;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
 import com.card.learn.module.learning.model.vo.DeckShareVO;
@@ -32,4 +33,7 @@ public interface IUserDeckService {
 
     /** 一键克隆公开卡组，仅复制已审核卡片 */
     UserDeckVO clone(Long userId, String shareCode);
+
+    /** 将本人当前错题一键打包生成私密专项卡组（v3.9） */
+    UserDeckVO createFromWrongBook(Long userId, DeckFromWrongBookDTO dto);
 }

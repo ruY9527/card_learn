@@ -294,6 +294,9 @@ export const previewDeckShare = (shareCode: string) =>
 export const cloneDeck = (shareCode: string) =>
   request.post<any, { data: UserDeckVO }>(`/learning/deck/clone/${shareCode}`)
 
+export const createDeckFromWrongBook = (data?: { subjectId?: number; deckName?: string; limit?: number }) =>
+  request.post<any, { data: UserDeckVO }>('/learning/deck/from-wrong-book', data || {})
+
 // ==================== 冲刺快测 ====================
 
 export const startQuiz = (data: QuizStartDTO) =>

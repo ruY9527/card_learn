@@ -160,6 +160,39 @@ final class V2ApiService: BaseApiService {
         if response.code != 200 { throw APIError.serverError(response.message ?? "放弃模考失败") }
     }
 
+    // MARK: - v3.8 + v3.9 错题本批量操作、导出、收藏备注与错题打包卡组
+
+    /// POST /learning/wrong-book/batch-dismiss
+    func batchDismissWrongCards(cardIds: [Int], token: String) async throws -> Int {
+        let request = try buildRequest(path: "/learning/wrong-book/batch-dismiss", method: "POST", body: ["cardIds": cardIds], token: token)
+        return try await sendData(request, error: "批量移出错题失败")
+    }
+
+    /// GET /learning/wrong-book/export
+    func exportWrongBook(subjectId: Int? = nil, token: String) async throws -> [String: Any] {
+        var items: [URLQueryItem]? = nil
+        if let subjectId = subjectId { items = [URLQueryItem(name: "subjectId", value: String(subjectId))] }
+        let request = try buildRequest(path: "/learning/wrong-book/export", queryItems: items, method: "GET", body: nil, token: token)
+        return try await sendJSON(request, error: "导出错题本失败")
+    }
+
+    /// PUT /learning/favorite/{cardId}/remark
+    func updateFavoriteRemark(cardId: Int, remark: String, token: String) async throws {
+        let request = try buildRequest(path: "/learning/favorite/\(cardId)/remark", method: "PUT", body: ["remark": remark], token: token)
+        let response: APIResponse<EmptyPayload> = try await send(request)
+        if response.code != 200 { throw APIError.serverError(response.message ?? "更新收藏备注失败") }
+    }
+
+    /// POST /learning/deck/from-wrong-book
+    func createDeckFromWrongBook(subjectId: Int? = nil, deckName: String? = nil, limit: Int? = nil, token: String) async throws -> [String: Any] {
+        var body: [String: Any] = [:]
+        if let subjectId = subjectId { body["subjectId"] = subjectId }
+        if let deckName = deckName { body["deckName"] = deckName }
+        if let limit = limit { body["limit"] = limit }
+        let request = try buildRequest(path: "/learning/deck/from-wrong-book", method: "POST", body: body, token: token)
+        return try await sendJSON(request, error: "错题打包卡组失败")
+    }
+
     // MARK: - v2.0 知识图谱与语义检索
 
     /// GET /content/graph/card/{cardId}

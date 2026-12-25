@@ -86,7 +86,10 @@ const createV2Apis = (request) => ({
 
   // v3.8 错题批量清零与 Markdown 复盘导出
   batchDismissWrongCards: (cardIds) => request({ url: '/learning/wrong-book/batch-dismiss', method: 'POST', data: { cardIds }, needAuth: true }),
-  exportWrongBook: (subjectId) => request({ url: '/learning/wrong-book/export', data: subjectId ? { subjectId } : {}, needAuth: true })
+  exportWrongBook: (subjectId) => request({ url: '/learning/wrong-book/export', data: subjectId ? { subjectId } : {}, needAuth: true }),
+
+  // v3.9 错题一键打包为专项卡组
+  createDeckFromWrongBook: (data = {}) => request({ url: '/learning/deck/from-wrong-book', method: 'POST', data, needAuth: true })
 })
 
 module.exports = { createV2Apis }

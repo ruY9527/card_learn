@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.9 (2026-12-25)
+
+**错题一键打包专项卡组、登录页拆分瘦身及三端原生 API 对齐（零新增表）**
+- Phase 1 错题打包卡组：后端 `UserDeckController` 新增 `POST /learning/deck/from-wrong-book`（支持 `subjectId` / `deckName` / `limit`，上限 `[1, 500]`、自动去重、校验卡组额度上限并默认私密卡组 `isPublic = 0`）；Web `card-ui` 错题本批量操作栏新增「打包为专项卡组」按钮，小程序 `card-mini/utils/api/v2.js` 同步 `createDeckFromWrongBook`
+- Phase 2 三端原生 API 对齐：iOS (`V2ApiService.swift`)、Android (`V2ApiService.kt`)、鸿蒙 NEXT (`V2ApiService.ets`) 同步补齐 v3.8 + v3.9 共 4 个接口：`batchDismissWrongCards`、`exportWrongBook`、`updateFavoriteRemark`、`createDeckFromWrongBook`
+- Phase 3 Web 登录页拆分：将 `card-ui/src/views/login/index.vue`（706 行）拆分为 `LoginBrandPanel.vue` 与 `RegisterFormPanel.vue`，主文件精简至 415 行（≤ 420 行），全仓 `.vue` 文件均 ≤ 640 行
+- Phase 4 质量门禁与测试：新增单元测试 `DeckFromWrongBookTest.java`，`plan/routes_baseline.txt` 路由基线更新至 319 条，5 项自动化质量门禁全部通过
+
 ### v3.8 (2026-12-24)
 
 **错题本批量清零与 Markdown 导出、收藏备注更新及门户页瘦身（零新增表）**

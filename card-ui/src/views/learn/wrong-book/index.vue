@@ -71,6 +71,7 @@
               批量移出错题本（{{ selectedWrongIds.length }}）
             </el-button>
             <el-button @click="handleExportWrongBook">导出错题 Markdown</el-button>
+            <el-button type="primary" plain @click="handlePackWrongToDeck">打包为专项卡组</el-button>
           </div>
           <el-table :data="wrongCards" v-loading="loading" border :row-class-name="wrongRowClassName" @row-click="handleRowClick" @selection-change="handleSelectionChange">
             <el-table-column type="selection" width="46" />
@@ -220,7 +221,7 @@ import { getSubjectList } from '@/api/content'
 import {
   getWrongBookSummary, getWrongBookList, getWrongWeeklyDigest, dismissWrongCard,
   batchDismissWrongCards, exportWrongBook, updateFavoriteRemark,
-  getDeckList, createDeck, deleteDeck, getDeckCards, addDeckCards,
+  getDeckList, createDeck, createDeckFromWrongBook, deleteDeck, getDeckCards, addDeckCards,
   previewDeckShare, cloneDeck, getFavoriteList
 } from '@/api/deepStudy'
 import { downloadUserDeckExport } from '@/api/contentPipeline'
@@ -377,6 +378,21 @@ const handleExportWrongBook = async () => {
   const res = await exportWrongBook(wrongQuery.subjectId)
   downloadTextFile(res.data.content, res.data.fileName, res.data.mimeType || 'text/markdown;charset=utf-8')
   ElMessage.success(`已导出 ${res.data.cardCount} 张错题 Markdown`)
+}
+
+const handlePackWrongToDeck = async () => {
+  const { value } = await ElMessageBox.prompt('请输入新卡组名称（默认将当前筛选条件下的错题打包为私密卡组）', '打包错题为专项卡组', {
+    inputValue: '错题专项复习卡组',
+    confirmButtonText: '创建',
+    cancelButtonText: '取消'
+  }).catch(() => ({ value: '' }))
+  if (!value || !value.trim()) return
+  const res = await createDeckFromWrongBook({
+    subjectId: wrongQuery.subjectId,
+    deckName: value.trim()
+  })
+  ElMessage.success(`已创建卡组「${res.data.deckName}」（共 ${res.data.cardCount} 张）`)
+  loadDecks()
 }
 
 const openRemarkDialog = (row: FavoriteCardVO) => {

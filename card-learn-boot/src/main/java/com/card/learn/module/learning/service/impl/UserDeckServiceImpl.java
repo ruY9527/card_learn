@@ -1,6 +1,7 @@
 package com.card.learn.module.learning.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.constant.CardAuditStatus;
 import com.card.learn.common.exception.BusinessException;
@@ -9,13 +10,16 @@ import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.util.ClozeSyntaxUtil;
 import com.card.learn.module.learning.mapper.BizUserDeckCardMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckMapper;
+import com.card.learn.module.learning.mapper.WrongBookMapper;
 import com.card.learn.module.learning.model.dto.DeckCardDTO;
+import com.card.learn.module.learning.model.dto.DeckFromWrongBookDTO;
 import com.card.learn.module.learning.model.dto.UserDeckDTO;
 import com.card.learn.module.learning.model.entity.BizUserDeck;
 import com.card.learn.module.learning.model.entity.BizUserDeckCard;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
 import com.card.learn.module.learning.model.vo.DeckShareVO;
 import com.card.learn.module.learning.model.vo.UserDeckVO;
+import com.card.learn.module.learning.model.vo.WrongCardVO;
 import com.card.learn.module.learning.service.IUserDeckService;
 import com.card.learn.module.learning.support.ShareCodeGenerator;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +48,8 @@ public class UserDeckServiceImpl implements IUserDeckService {
     private final BizUserDeckCardMapper deckCardMapper;
 
     private final IBizCardService cardService;
+
+    private final WrongBookMapper wrongBookMapper;
 
     @Override
     public List<UserDeckVO> list(Long userId) {
@@ -212,6 +218,54 @@ public class UserDeckServiceImpl implements IUserDeckService {
         }
         deckMapper.incrementCloneCount(source.getDeckId());
         return toVO(copy, copied);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserDeckVO createFromWrongBook(Long userId, DeckFromWrongBookDTO dto) {
+        requireUser(userId);
+        checkDeckLimit(userId);
+        Long subjectId = dto == null ? null : dto.getSubjectId();
+        int rawLimit = (dto == null || dto.getLimit() == null) ? 100 : dto.getLimit();
+        int maxCards = Math.max(1, Math.min(MAX_CARDS_PER_DECK, rawLimit));
+
+        Page<WrongCardVO> page = wrongBookMapper.selectWrongCards(
+                new Page<WrongCardVO>(1, maxCards), userId, subjectId, null, "failStreak");
+        List<WrongCardVO> wrongCards = page == null ? null : page.getRecords();
+        List<Long> rawIds = new ArrayList<Long>();
+        if (!CollectionUtils.isEmpty(wrongCards)) {
+            for (WrongCardVO wc : wrongCards) {
+                if (wc != null && wc.getCardId() != null) {
+                    rawIds.add(wc.getCardId());
+                }
+            }
+        }
+        List<Long> uniqueIds = distinctIds(rawIds);
+        if (uniqueIds.isEmpty()) {
+            throw new BusinessException("当前没有可打包的错题卡片");
+        }
+
+        String deckName = (dto != null && dto.getDeckName() != null && !dto.getDeckName().trim().isEmpty())
+                ? abbreviate(dto.getDeckName().trim(), 50) : "错题专项复习卡组";
+        BizUserDeck deck = new BizUserDeck();
+        deck.setUserId(userId);
+        deck.setDeckName(deckName);
+        deck.setDescription("由错题本一键打包生成，共 " + uniqueIds.size() + " 张");
+        deck.setCoverTheme("indigo");
+        deck.setIsPublic(0);
+        deck.setCloneCount(0);
+        deck.setDelFlag("0");
+        deckMapper.insert(deck);
+
+        int sort = 0;
+        for (Long cardId : uniqueIds) {
+            BizUserDeckCard rel = new BizUserDeckCard();
+            rel.setDeckId(deck.getDeckId());
+            rel.setCardId(cardId);
+            rel.setSortOrder(sort++);
+            deckCardMapper.insert(rel);
+        }
+        return toVO(deck, sort);
     }
 
     private BizUserDeck requirePublicDeck(String shareCode) {

@@ -138,6 +138,32 @@ interface V2ApiService {
         @Header("Authorization") token: String
     ): APIResponse<String>
 
+    // ---------- v3.8 + v3.9 错题本批量操作、导出、收藏备注与错题打包卡组（路径严禁前导 "/"） ----------
+    @POST("learning/wrong-book/batch-dismiss")
+    suspend fun batchDismissWrongCards(
+        @Body body: Map<String, List<Long>>,
+        @Header("Authorization") token: String
+    ): APIResponse<Int>
+
+    @GET("learning/wrong-book/export")
+    suspend fun exportWrongBook(
+        @Query("subjectId") subjectId: Long? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @PUT("learning/favorite/{cardId}/remark")
+    suspend fun updateFavoriteRemark(
+        @Path("cardId") cardId: Long,
+        @Body body: Map<String, String>,
+        @Header("Authorization") token: String
+    ): APIResponse<String>
+
+    @POST("learning/deck/from-wrong-book")
+    suspend fun createDeckFromWrongBook(
+        @Body body: Map<String, Any>? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
     // ---------- v2.0 知识图谱与语义检索 ----------
     @GET("content/graph/card/{cardId}")
     suspend fun graphCard(

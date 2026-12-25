@@ -447,6 +447,28 @@ export class V2ApiService {
     await HttpService.delete<void>(`/learning/exam/attempts/${attemptId}`)
   }
 
+  // ---------- v3.8 + v3.9 错题本批量操作、导出、收藏备注与错题打包卡组 ----------
+  static async batchDismissWrongCards(cardIds: number[]): Promise<number> {
+    const res = await HttpService.post<number>('/learning/wrong-book/batch-dismiss', { cardIds })
+    return res.data ?? 0
+  }
+
+  static async exportWrongBook(subjectId?: number): Promise<V2MapResult | null> {
+    const params: Record<string, string | number> = {}
+    if (subjectId !== undefined) { params['subjectId'] = subjectId }
+    const res = await HttpService.get<Record<string, Object>>('/learning/wrong-book/export', params)
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
+  static async updateFavoriteRemark(cardId: number, remark: string): Promise<void> {
+    await HttpService.put<void>(`/learning/favorite/${cardId}/remark`, { remark })
+  }
+
+  static async createDeckFromWrongBook(body?: Record<string, Object>): Promise<V2MapResult | null> {
+    const res = await HttpService.post<Record<string, Object>>('/learning/deck/from-wrong-book', body)
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
   // ---------- v2.0 知识图谱 ----------
   static async graphCard(cardId: number, depth: number = 2, maxNodes: number = 30): Promise<V2KnowledgeGraphVO | null> {
     const res = await HttpService.get<V2KnowledgeGraphVO>(`/content/graph/card/${cardId}`, { depth, maxNodes })

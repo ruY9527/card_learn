@@ -5,6 +5,7 @@ import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.learning.mapper.BizUserDeckCardMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckMapper;
+import com.card.learn.module.learning.mapper.WrongBookMapper;
 import com.card.learn.module.learning.model.dto.DeckCardDTO;
 import com.card.learn.module.learning.model.dto.UserDeckDTO;
 import com.card.learn.module.learning.model.entity.BizUserDeck;
@@ -45,11 +46,14 @@ class UserDeckServiceTest {
     @Mock
     private IBizCardService cardService;
 
+    @Mock
+    private WrongBookMapper wrongBookMapper;
+
     private UserDeckServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new UserDeckServiceImpl(deckMapper, deckCardMapper, cardService);
+        service = new UserDeckServiceImpl(deckMapper, deckCardMapper, cardService, wrongBookMapper);
     }
 
     private BizUserDeck deck(long deckId, long ownerId, int isPublic, String shareCode) {

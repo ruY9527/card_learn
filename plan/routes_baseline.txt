@@ -241,6 +241,7 @@ POST	/incentive/goal/set
 POST	/learning/backup/restore
 POST	/learning/deck
 POST	/learning/deck/clone/{shareCode}
+POST	/learning/deck/from-wrong-book
 POST	/learning/deck/{deckId}/cards
 POST	/learning/device/register
 POST	/learning/exam/attempts/start

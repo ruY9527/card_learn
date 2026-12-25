@@ -1,30 +1,7 @@
 <template>
   <div class="login-container">
     <!-- 左侧品牌区域 -->
-    <div class="brand-side">
-      <div class="brand-content">
-        <div class="brand-icon">
-          <span>📚</span>
-        </div>
-        <h1 class="brand-title">考研知识点学习卡片</h1>
-        <p class="brand-subtitle">高效记忆 · 科学复习 · 轻松备考</p>
-        <div class="brand-features">
-          <div class="feature-item">
-            <span class="feature-icon">🎯</span>
-            <span>智能间隔重复算法</span>
-          </div>
-          <div class="feature-item">
-            <span class="feature-icon">📊</span>
-            <span>学习数据可视化</span>
-          </div>
-          <div class="feature-item">
-            <span class="feature-icon">🏆</span>
-            <span>成就激励系统</span>
-          </div>
-        </div>
-      </div>
-      <div class="brand-bg-decor"></div>
-    </div>
+    <LoginBrandPanel />
 
     <!-- 右侧表单区域 -->
     <div class="form-side">
@@ -53,7 +30,7 @@
           <div class="tab-indicator" :class="{ right: activeTab === 'register' }"></div>
         </div>
 
-        <!-- 登录表单 -->
+        <!-- 登录 / 注册表单 -->
         <transition name="fade" mode="out-in">
           <div v-if="activeTab === 'login'" key="login" class="form-body">
             <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" @submit.prevent="handleLogin">
@@ -109,71 +86,7 @@
             </el-form>
           </div>
 
-          <!-- 注册表单 -->
-          <div v-else key="register" class="form-body">
-            <el-form ref="registerFormRef" :model="registerForm" :rules="registerRules" @submit.prevent="handleRegister">
-              <el-form-item prop="email" class="input-group">
-                <label class="input-label">邮箱</label>
-                <el-input
-                  v-model="registerForm.email"
-                  placeholder="请输入邮箱地址"
-                  size="large"
-                  :prefix-icon="Message"
-                />
-              </el-form-item>
-              <el-form-item prop="code" class="input-group">
-                <label class="input-label">邮箱验证码</label>
-                <div class="captcha-row">
-                  <el-input
-                    v-model="registerForm.code"
-                    placeholder="请输入验证码"
-                    size="large"
-                    :prefix-icon="Key"
-                  />
-                  <el-button
-                    size="large"
-                    class="code-btn"
-                    :disabled="emailCodeCountdown > 0"
-                    @click="handleSendEmailCode"
-                  >
-                    {{ emailCodeCountdown > 0 ? `${emailCodeCountdown}s` : '获取验证码' }}
-                  </el-button>
-                </div>
-              </el-form-item>
-              <el-form-item prop="password" class="input-group">
-                <label class="input-label">密码</label>
-                <el-input
-                  v-model="registerForm.password"
-                  type="password"
-                  placeholder="6-20位，需包含字母和数字"
-                  size="large"
-                  show-password
-                  :prefix-icon="Lock"
-                />
-              </el-form-item>
-              <el-form-item prop="confirmPassword" class="input-group">
-                <label class="input-label">确认密码</label>
-                <el-input
-                  v-model="registerForm.confirmPassword"
-                  type="password"
-                  placeholder="请再次输入密码"
-                  size="large"
-                  show-password
-                  :prefix-icon="Lock"
-                  @keyup.enter="handleRegister"
-                />
-              </el-form-item>
-              <el-button
-                type="primary"
-                size="large"
-                :loading="registerLoading"
-                class="submit-btn"
-                @click="handleRegister"
-              >
-                {{ registerLoading ? '注册中...' : '注册' }}
-              </el-button>
-            </el-form>
-          </div>
+          <RegisterFormPanel v-else key="register" @switch-login="activeTab = 'login'" />
         </transition>
 
         <div class="form-footer">
@@ -192,15 +105,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { User, Lock, Key, Message } from '@element-plus/icons-vue'
+import { User, Lock, Key } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { login, getCaptcha } from '@/api/auth'
-import { sendEmailCode, emailRegister } from '@/api/email-auth'
 import { useUserStore } from '@/store/user'
 import { registerDynamicRoutes } from '@/router/dynamicRouteHelper'
+import LoginBrandPanel from './components/LoginBrandPanel.vue'
+import RegisterFormPanel from './components/RegisterFormPanel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -208,7 +122,6 @@ const userStore = useUserStore()
 
 const activeTab = ref((route.query.tab as string) === 'register' ? 'register' : 'login')
 
-// ========== 登录 ==========
 const loginFormRef = ref<FormInstance>()
 const loginLoading = ref(false)
 const captchaImage = ref('')
@@ -246,14 +159,12 @@ const handleLogin = async () => {
     const res = await login(loginForm)
     userStore.setToken(res.data.token)
     userStore.setUserInfo(res.data.user)
-    // 保存菜单数据
     if (res.data.user?.menus) {
       userStore.setMenus(res.data.user.menus)
     }
     ElMessage.success('登录成功')
     const roles = res.data.user?.roles || []
     const isAdmin = roles.includes('admin')
-    // 管理员需要先注册动态路由再跳转
     if (isAdmin) {
       await registerDynamicRoutes(userStore)
     }
@@ -262,114 +173,6 @@ const handleLogin = async () => {
     refreshCaptcha()
   } finally {
     loginLoading.value = false
-  }
-}
-
-// ========== 注册 ==========
-const registerFormRef = ref<FormInstance>()
-const registerLoading = ref(false)
-const emailCodeCountdown = ref(0)
-let countdownTimer: ReturnType<typeof setInterval> | null = null
-onUnmounted(() => {
-  if (countdownTimer) {
-    clearInterval(countdownTimer)
-    countdownTimer = null
-  }
-})
-
-const registerForm = reactive({
-  email: '',
-  code: '',
-  codeKey: '',
-  password: '',
-  confirmPassword: ''
-})
-
-const validateConfirmPassword = (_rule: any, value: string, callback: any) => {
-  if (value !== registerForm.password) {
-    callback(new Error('两次输入的密码不一致'))
-  } else {
-    callback()
-  }
-}
-
-const registerRules: FormRules = {
-  email: [
-    { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
-  ],
-  code: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '密码长度需6-20位', trigger: 'blur' }
-  ],
-  confirmPassword: [
-    { required: true, message: '请再次输入密码', trigger: 'blur' },
-    { validator: validateConfirmPassword, trigger: 'blur' }
-  ]
-}
-
-const handleSendEmailCode = async () => {
-  if (!registerForm.email) {
-    ElMessage.warning('请先输入邮箱')
-    return
-  }
-  try {
-    const res = await sendEmailCode({ email: registerForm.email, type: 'register' })
-    registerForm.codeKey = res.data.codeKey
-    ElMessage.success('验证码已发送，请查收邮件')
-    emailCodeCountdown.value = 60
-    countdownTimer = setInterval(() => {
-      emailCodeCountdown.value--
-      if (emailCodeCountdown.value <= 0 && countdownTimer) {
-        clearInterval(countdownTimer)
-        countdownTimer = null
-      }
-    }, 1000)
-  } catch {
-    // 错误已由拦截器处理
-  }
-}
-
-const handleRegister = async () => {
-  await registerFormRef.value?.validate()
-  registerLoading.value = true
-  try {
-    const res = await emailRegister({
-      email: registerForm.email,
-      code: registerForm.code,
-      codeKey: registerForm.codeKey,
-      password: registerForm.password
-    })
-    if (res.data.token) {
-      // 不需要激活，直接登录
-      userStore.setToken(res.data.token)
-      userStore.setUserInfo(res.data.user)
-      if (res.data.user?.menus) {
-        userStore.setMenus(res.data.user.menus)
-      }
-      ElMessage.success('注册成功，已自动登录')
-      const roles = res.data.user?.roles || []
-      const isAdmin = roles.includes('admin')
-      // 管理员需要先注册动态路由再跳转
-      if (isAdmin) {
-        await registerDynamicRoutes(userStore)
-      }
-      router.push(isAdmin ? '/admin/dashboard' : '/learn')
-    } else {
-      // 需要激活
-      ElMessage.success('注册成功，请查收激活邮件并在24小时内完成激活')
-      activeTab.value = 'login'
-    }
-    registerForm.email = ''
-    registerForm.code = ''
-    registerForm.codeKey = ''
-    registerForm.password = ''
-    registerForm.confirmPassword = ''
-  } catch {
-    // 错误已由拦截器处理
-  } finally {
-    registerLoading.value = false
   }
 }
 
@@ -390,85 +193,6 @@ onMounted(() => {
   overflow: hidden;
 }
 
-// ========== 左侧品牌区域 ==========
-.brand-side {
-  flex: 1;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-  padding: 60px;
-
-  .brand-content {
-    position: relative;
-    z-index: 2;
-    color: #fff;
-    max-width: 420px;
-  }
-
-  .brand-icon {
-    font-size: 64px;
-    margin-bottom: 24px;
-    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.2));
-  }
-
-  .brand-title {
-    font-size: 36px;
-    font-weight: 700;
-    margin: 0 0 12px;
-    line-height: 1.3;
-    letter-spacing: 2px;
-  }
-
-  .brand-subtitle {
-    font-size: 16px;
-    opacity: 0.85;
-    margin: 0 0 40px;
-    letter-spacing: 4px;
-  }
-
-  .brand-features {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .feature-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 15px;
-    opacity: 0.9;
-    background: rgba(255, 255, 255, 0.12);
-    padding: 12px 20px;
-    border-radius: 12px;
-    backdrop-filter: blur(8px);
-    transition: background 0.3s;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.2);
-    }
-
-    .feature-icon {
-      font-size: 20px;
-    }
-  }
-
-  .brand-bg-decor {
-    position: absolute;
-    top: -20%;
-    right: -10%;
-    width: 500px;
-    height: 500px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
-    z-index: 1;
-  }
-}
-
-// ========== 右侧表单区域 ==========
 .form-side {
   width: 520px;
   min-width: 520px;
@@ -501,7 +225,6 @@ onMounted(() => {
   }
 }
 
-// ========== Tab 切换 ==========
 .tab-switcher {
   display: flex;
   position: relative;
@@ -545,7 +268,6 @@ onMounted(() => {
   }
 }
 
-// ========== 表单主体 ==========
 .form-body {
   .input-group {
     margin-bottom: 20px;
@@ -616,12 +338,6 @@ onMounted(() => {
       color: #999;
     }
   }
-
-  .code-btn {
-    width: 120px;
-    flex-shrink: 0;
-    border-radius: 10px;
-  }
 }
 
 .form-options {
@@ -668,7 +384,6 @@ onMounted(() => {
   }
 }
 
-// ========== 过渡动画 ==========
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.25s ease, transform 0.25s ease;
@@ -684,12 +399,7 @@ onMounted(() => {
   transform: translateY(-8px);
 }
 
-// ========== 响应式 ==========
 @media (max-width: 900px) {
-  .brand-side {
-    display: none;
-  }
-
   .form-side {
     width: 100%;
     min-width: auto;
