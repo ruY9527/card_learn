@@ -10,6 +10,12 @@
   </view>
 
   <block wx:if="{{isLoggedIn}}">
+    <!-- 顶部快捷操作栏（v4.1） -->
+    <view class="fav-toolbar" wx:if="{{list.length > 0}}">
+      <view class="toolbar-btn pack-btn" bindtap="handlePackFavoritesToDeck">打包为专项卡组</view>
+      <view class="toolbar-btn export-btn" bindtap="handleExportFavorites">导出Markdown复盘</view>
+    </view>
+
     <!-- 列表 -->
     <view class="fav-list" wx:if="{{list.length > 0}}">
       <view
@@ -27,8 +33,10 @@
         <view class="fav-item-body">
           <markdown-render content="{{item.frontContent}}"></markdown-render>
         </view>
-        <view class="fav-item-foot" wx:if="{{item.remark}}">
-          <text class="fav-remark">备注：{{item.remark}}</text>
+        <view class="fav-item-foot">
+          <text class="fav-remark" wx:if="{{item.remark}}">备注：{{item.remark}}</text>
+          <text class="fav-remark fav-remark-empty" wx:if="{{!item.remark}}">暂无备注</text>
+          <view class="remark-edit-btn" data-card="{{item}}" catchtap="handleEditRemark">编辑备注</view>
         </view>
       </view>
 

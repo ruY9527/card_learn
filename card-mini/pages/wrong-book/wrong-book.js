@@ -5,6 +5,7 @@ const {
   dismissWrongCard,
   batchDismissWrongCards,
   exportWrongBook,
+  createDeckFromWrongBook,
   getSubjectList
 } = require('../../utils/request')
 
@@ -162,6 +163,29 @@ Page({
       })
     }).catch(err => {
       wx.showToast({ title: (err && err.message) || '导出失败', icon: 'none' })
+    })
+  },
+
+  handlePackToDeck() {
+    wx.showModal({
+      title: '打包为专项卡组',
+      editable: true,
+      placeholderText: '请输入卡组名称（默认：错题专项复习卡组）',
+      confirmText: '创建',
+      success: res => {
+        if (!res.confirm) return
+        const deckName = (res.content || '').trim() || '错题专项复习卡组'
+        createDeckFromWrongBook({ subjectId: this.data.subjectId, deckName }).then(r => {
+          const data = (r && r.data) || {}
+          wx.showModal({
+            title: '已创建专项卡组',
+            content: `卡组「${data.deckName || deckName}」已生成，共 ${data.cardCount || 0} 张卡片。`,
+            showCancel: false
+          })
+        }).catch(err => {
+          wx.showToast({ title: (err && err.message) || '打包失败', icon: 'none' })
+        })
+      }
     })
   },
 

@@ -193,6 +193,24 @@ final class V2ApiService: BaseApiService {
         return try await sendJSON(request, error: "错题打包卡组失败")
     }
 
+    /// POST /learning/deck/from-favorites (v4.0)
+    func createDeckFromFavorites(subjectId: Int? = nil, deckName: String? = nil, limit: Int? = nil, token: String) async throws -> [String: Any] {
+        var body: [String: Any] = [:]
+        if let subjectId = subjectId { body["subjectId"] = subjectId }
+        if let deckName = deckName { body["deckName"] = deckName }
+        if let limit = limit { body["limit"] = limit }
+        let request = try buildRequest(path: "/learning/deck/from-favorites", method: "POST", body: body, token: token)
+        return try await sendJSON(request, error: "收藏打包卡组失败")
+    }
+
+    /// GET /learning/favorite/export (v4.1)
+    func exportFavorites(subjectId: Int? = nil, token: String) async throws -> [String: Any] {
+        var items: [URLQueryItem]? = nil
+        if let subjectId = subjectId { items = [URLQueryItem(name: "subjectId", value: String(subjectId))] }
+        let request = try buildRequest(path: "/learning/favorite/export", queryItems: items, method: "GET", body: nil, token: token)
+        return try await sendJSON(request, error: "导出收藏夹失败")
+    }
+
     // MARK: - v2.0 知识图谱与语义检索
 
     /// GET /content/graph/card/{cardId}

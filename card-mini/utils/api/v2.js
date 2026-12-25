@@ -89,7 +89,14 @@ const createV2Apis = (request) => ({
   exportWrongBook: (subjectId) => request({ url: '/learning/wrong-book/export', data: subjectId ? { subjectId } : {}, needAuth: true }),
 
   // v3.9 错题一键打包为专项卡组
-  createDeckFromWrongBook: (data = {}) => request({ url: '/learning/deck/from-wrong-book', method: 'POST', data, needAuth: true })
+  createDeckFromWrongBook: (data = {}) => request({ url: '/learning/deck/from-wrong-book', method: 'POST', data, needAuth: true }),
+
+  // v4.0 收藏夹一键打包为专项卡组
+  createDeckFromFavorites: (data = {}) => request({ url: '/learning/deck/from-favorites', method: 'POST', data, needAuth: true }),
+
+  // v4.1 收藏夹备注更新与 Markdown 导出
+  updateFavoriteRemark: (cardId, remark) => request({ url: `/learning/favorite/${cardId}/remark`, method: 'PUT', data: { remark }, needAuth: true }),
+  exportFavorites: (subjectId) => request({ url: '/learning/favorite/export', data: subjectId ? { subjectId } : {}, needAuth: true })
 })
 
 module.exports = { createV2Apis }

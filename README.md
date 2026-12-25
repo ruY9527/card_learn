@@ -218,6 +218,23 @@ Android 额外支持：
 
 ## 版本历史
 
+### v4.1 (2026-12-25)
+
+**收藏夹 Markdown 导出、小程序收藏闭环、临界服务解压与卡片管理页拆分（零新增表）**
+- Phase 1 收藏夹 Markdown 导出：新增 `FavoriteExportVO` 与 `FavoriteMarkdownBuilder`（对称错题本 `WrongBookMarkdownBuilder`），扩展 `IFavoriteService` / `FavoriteServiceImpl` / `FavoriteController` 新增 `GET /learning/favorite/export?subjectId=`（严格取自 `SecurityUtils.getCurrentUserId()`，含题干、参考答案、个人备注与收藏时间，空列表优雅兜底）；Web `card-ui/src/api/deepStudy.ts` 新增 `exportFavorites`，收藏夹 Tab 新增「导出收藏 Markdown」按钮（复用 `downloadTextFile`）；iOS / Android / 鸿蒙 NEXT `V2ApiService` 同步 `exportFavorites`（Android 无前导 `/`，iOS 保留前导 `/`）
+- Phase 2 小程序收藏夹闭环：`card-mini/utils/api/v2.js` 补齐 `updateFavoriteRemark` 与新增 `exportFavorites`；`pages/favorite/favorite.*` 接通顶部「打包为专项卡组」「导出Markdown复盘」与每卡「编辑备注」操作（`catchtap` 防冒泡，长度 ≤ 200 字符校验）
+- Phase 3 后端临界服务解压：抽出 `EmailAuthCodeSupport`（`EmailAuthServiceImpl` 390 → 221 行）与 `MiniLearningStatsSupport`（`MiniLearningServiceImpl` 383 → 270 行），外部接口契约与行为零回归
+- Phase 4 Web 卡片管理页拆分：`views/content/card/index.vue` 595 → 377 行，拆出 `CardFilterToolbar.vue`、`CardEditDialog.vue`、`CardTagDialog.vue` 三个高内聚子组件，筛选、增删改查、挖空预览与标签配置零回归
+- Phase 5 单测、基线与门禁：新增 `FavoriteExportTest.java`（4 用例）；`plan/routes_baseline.txt` 320 → 321 条；五项质量门禁全部通过（256 个后端单测 `Failures: 0, Errors: 0`）
+
+### v4.0 (2026-12-25)
+
+**收藏夹一键打包卡组、小程序错题打包闭环、临界文件解压与学习页拆分（零新增表）**
+- Phase 1 收藏打包卡组与小程序闭环：新增 `UserDeckPackSupport` 统一承载 limit 钳位 `[1,500]`、卡片去重、空列表拦截、卡组额度校验与私密卡组落库，将 `UserDeckServiceImpl` 从 381 行压至 279 行；新增 `POST /learning/deck/from-favorites`（`DeckFromFavoritesDTO`），Web 收藏夹 Tab 新增「打包为专项卡组」按钮（`ElMessageBox.prompt` + `createDeckFromFavorites`）；小程序 `utils/api/v2.js` 同步 `createDeckFromFavorites`，错题本页接通 v3.9 已有 `createDeckFromWrongBook` 的「打包为专项卡组」确认弹窗
+- Phase 2 后端临界服务解压：抽出 `CardTransferExportSupport`（`CardTransferServiceImpl` 401 → 233 行）与 `ExamQuerySupport`（`ExamServiceImpl` 392 → 304 行），外部接口契约与行为零回归
+- Phase 3 学习主页面拆分：`views/learn/study/index.vue` 638 → 394 行，拆出 `StudySmartReviewBanner`、`StudyProgressHeader`、`StudyProfileDialog`、`StudyShortcutHelpDialog`、`StudySmartFilterDrawer` 五个高内聚子组件，样式、快捷键与翻转/评分交互零回归
+- Phase 4 三端原生对齐、单测与基线：iOS / Android / 鸿蒙 NEXT `V2ApiService` 同步 `createDeckFromFavorites`（Android 无前导 `/`，iOS 保留前导 `/`，静态校验）；新增 `DeckFromFavoritesTest.java`（4 用例）；`plan/routes_baseline.txt` 319 → 320 条，五项自动化质量门禁全部通过
+
 ### v3.9 (2026-12-25)
 
 **错题一键打包专项卡组、登录页拆分瘦身及三端原生 API 对齐（零新增表）**

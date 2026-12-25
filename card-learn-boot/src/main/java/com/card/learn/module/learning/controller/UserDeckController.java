@@ -3,6 +3,7 @@ package com.card.learn.module.learning.controller;
 import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
 import com.card.learn.module.learning.model.dto.DeckCardDTO;
+import com.card.learn.module.learning.model.dto.DeckFromFavoritesDTO;
 import com.card.learn.module.learning.model.dto.DeckFromWrongBookDTO;
 import com.card.learn.module.learning.model.dto.UserDeckDTO;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
@@ -108,6 +109,12 @@ public class UserDeckController {
     @ApiOperation("将错题本一键打包生成私密专项卡组")
     public Result<UserDeckVO> createFromWrongBook(@RequestBody(required = false) DeckFromWrongBookDTO dto) {
         return Result.success(deckService.createFromWrongBook(securityUtils.getCurrentUserId(), dto));
+    }
+
+    @PostMapping("/from-favorites")
+    @ApiOperation("将收藏夹一键打包生成私密专项卡组")
+    public Result<UserDeckVO> createFromFavorites(@RequestBody(required = false) DeckFromFavoritesDTO dto) {
+        return Result.success(deckService.createFromFavorites(securityUtils.getCurrentUserId(), dto));
     }
 
     @GetMapping("/{deckId}/export")

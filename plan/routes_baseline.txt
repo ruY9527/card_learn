@@ -104,6 +104,7 @@ GET	/learning/exam/attempts/{attemptId}
 GET	/learning/exam/history
 GET	/learning/exam/papers
 GET	/learning/favorite/check
+GET	/learning/favorite/export
 GET	/learning/favorite/list
 GET	/learning/wrong-book/export
 GET	/learning/focus/summary
@@ -241,6 +242,7 @@ POST	/incentive/goal/set
 POST	/learning/backup/restore
 POST	/learning/deck
 POST	/learning/deck/clone/{shareCode}
+POST	/learning/deck/from-favorites
 POST	/learning/deck/from-wrong-book
 POST	/learning/deck/{deckId}/cards
 POST	/learning/device/register

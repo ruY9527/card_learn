@@ -65,6 +65,13 @@ export interface WrongBookExportVO {
   cardCount: number
 }
 
+export interface FavoriteExportVO {
+  fileName: string
+  content: string
+  mimeType: string
+  cardCount: number
+}
+
 export interface WrongBookSummaryVO {
   totalCount: number
   todayDismissed: number
@@ -216,6 +223,11 @@ export const checkFavorites = (cardIds: number[]) =>
 export const getFavoriteList = (params: { subjectId?: number; pageNum?: number; pageSize?: number }) =>
   request.get<any, { data: { records: FavoriteCardVO[]; total: number } }>('/learning/favorite/list', { params })
 
+export const exportFavorites = (subjectId?: number) =>
+  request.get<any, { data: FavoriteExportVO }>('/learning/favorite/export', {
+    params: subjectId ? { subjectId } : {}
+  })
+
 // ==================== 错题本 ====================
 
 export const getWrongBookSummary = () =>
@@ -296,6 +308,9 @@ export const cloneDeck = (shareCode: string) =>
 
 export const createDeckFromWrongBook = (data?: { subjectId?: number; deckName?: string; limit?: number }) =>
   request.post<any, { data: UserDeckVO }>('/learning/deck/from-wrong-book', data || {})
+
+export const createDeckFromFavorites = (data?: { subjectId?: number; deckName?: string; limit?: number }) =>
+  request.post<any, { data: UserDeckVO }>('/learning/deck/from-favorites', data || {})
 
 // ==================== 冲刺快测 ====================
 

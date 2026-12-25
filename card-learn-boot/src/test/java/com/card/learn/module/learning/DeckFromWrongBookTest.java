@@ -5,6 +5,7 @@ import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.learning.mapper.BizUserDeckCardMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckMapper;
+import com.card.learn.module.learning.mapper.BizUserFavoriteMapper;
 import com.card.learn.module.learning.mapper.WrongBookMapper;
 import com.card.learn.module.learning.model.dto.DeckFromWrongBookDTO;
 import com.card.learn.module.learning.model.entity.BizUserDeck;
@@ -12,6 +13,7 @@ import com.card.learn.module.learning.model.entity.BizUserDeckCard;
 import com.card.learn.module.learning.model.vo.UserDeckVO;
 import com.card.learn.module.learning.model.vo.WrongCardVO;
 import com.card.learn.module.learning.service.impl.UserDeckServiceImpl;
+import com.card.learn.module.learning.support.UserDeckPackSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,11 +53,15 @@ class DeckFromWrongBookTest {
     @Mock
     private WrongBookMapper wrongBookMapper;
 
+    @Mock
+    private BizUserFavoriteMapper favoriteMapper;
+
     private UserDeckServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new UserDeckServiceImpl(deckMapper, deckCardMapper, cardService, wrongBookMapper);
+        service = new UserDeckServiceImpl(deckMapper, deckCardMapper, wrongBookMapper, favoriteMapper,
+                new UserDeckPackSupport(deckMapper, deckCardMapper, cardService));
     }
 
     @Test

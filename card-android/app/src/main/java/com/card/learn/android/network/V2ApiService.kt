@@ -164,6 +164,19 @@ interface V2ApiService {
         @Header("Authorization") token: String
     ): APIResponse<Map<String, Any>>
 
+    // ---------- v4.0 收藏夹一键打包为专项卡组（路径严禁前导 "/"） ----------
+    @POST("learning/deck/from-favorites")
+    suspend fun createDeckFromFavorites(
+        @Body body: Map<String, Any>? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @GET("learning/favorite/export")
+    suspend fun exportFavorites(
+        @Query("subjectId") subjectId: Long? = null,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
     // ---------- v2.0 知识图谱与语义检索 ----------
     @GET("content/graph/card/{cardId}")
     suspend fun graphCard(

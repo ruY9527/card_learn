@@ -1,6 +1,7 @@
 package com.card.learn.module.learning.service;
 
 import com.card.learn.module.learning.model.dto.DeckCardDTO;
+import com.card.learn.module.learning.model.dto.DeckFromFavoritesDTO;
 import com.card.learn.module.learning.model.dto.DeckFromWrongBookDTO;
 import com.card.learn.module.learning.model.dto.UserDeckDTO;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
@@ -36,4 +37,7 @@ public interface IUserDeckService {
 
     /** 将本人当前错题一键打包生成私密专项卡组（v3.9） */
     UserDeckVO createFromWrongBook(Long userId, DeckFromWrongBookDTO dto);
+
+    /** 将本人收藏夹一键打包生成私密专项卡组（v4.0） */
+    UserDeckVO createFromFavorites(Long userId, DeckFromFavoritesDTO dto);
 }

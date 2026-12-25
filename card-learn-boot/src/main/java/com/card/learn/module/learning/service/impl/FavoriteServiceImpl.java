@@ -11,12 +11,16 @@ import com.card.learn.module.learning.model.dto.FavoriteToggleDTO;
 import com.card.learn.module.learning.model.entity.BizUserFavorite;
 import com.card.learn.module.learning.model.vo.FavoriteCardVO;
 import com.card.learn.module.learning.model.vo.FavoriteCheckVO;
+import com.card.learn.module.learning.model.vo.FavoriteExportVO;
 import com.card.learn.module.learning.model.vo.FavoriteToggleVO;
 import com.card.learn.module.learning.service.IFavoriteService;
+import com.card.learn.module.learning.support.FavoriteMarkdownBuilder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -119,6 +123,23 @@ public class FavoriteServiceImpl implements IFavoriteService {
         }
         existing.setRemark(clean);
         favoriteMapper.updateById(existing);
+    }
+
+    @Override
+    public FavoriteExportVO exportMarkdown(Long userId, Long subjectId) {
+        requireUser(userId);
+        Page<FavoriteCardVO> page = new Page<FavoriteCardVO>(1, 500);
+        Page<FavoriteCardVO> result = favoriteMapper.selectFavoritePage(page, userId, subjectId);
+        List<FavoriteCardVO> records = (result == null || result.getRecords() == null)
+                ? Collections.<FavoriteCardVO>emptyList()
+                : result.getRecords();
+        LocalDate today = LocalDate.now();
+        FavoriteExportVO vo = new FavoriteExportVO();
+        vo.setFileName("favorites-" + today.format(DateTimeFormatter.BASIC_ISO_DATE) + ".md");
+        vo.setContent(FavoriteMarkdownBuilder.build(records, today));
+        vo.setMimeType("text/markdown;charset=utf-8");
+        vo.setCardCount(records.size());
+        return vo;
     }
 
     private int totalOf(Long userId) {

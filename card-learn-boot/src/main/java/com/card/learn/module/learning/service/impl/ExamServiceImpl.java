@@ -12,6 +12,7 @@ import com.card.learn.module.content.model.entity.BizCardDraft;
 import com.card.learn.module.learning.exam.ExamAttemptDiscardSupport;
 import com.card.learn.module.learning.exam.ExamAttemptResumeSupport;
 import com.card.learn.module.learning.exam.ExamPaperScorer;
+import com.card.learn.module.learning.exam.ExamQuerySupport;
 import com.card.learn.module.learning.mapper.BizExamAnswerMapper;
 import com.card.learn.module.learning.mapper.BizExamAttemptMapper;
 import com.card.learn.module.learning.mapper.BizExamPaperMapper;
@@ -35,7 +36,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -63,45 +63,11 @@ public class ExamServiceImpl implements IExamService {
     private final ObjectMapper objectMapper;
     private final ExamAttemptResumeSupport examAttemptResumeSupport;
     private final ExamAttemptDiscardSupport examAttemptDiscardSupport;
+    private final ExamQuerySupport examQuerySupport;
 
     @Override
     public List<ExamPaperVO> listPublishedPapers(Long userId, Long subjectId) {
-        LambdaQueryWrapper<BizExamPaper> qw = new LambdaQueryWrapper<BizExamPaper>()
-                .eq(BizExamPaper::getStatus, ExamPaperStatus.PUBLISHED.getCode());
-        if (subjectId != null) {
-            qw.eq(BizExamPaper::getSubjectId, subjectId);
-        }
-        qw.orderByDesc(BizExamPaper::getExamYear).orderByDesc(BizExamPaper::getCreateTime);
-        List<BizExamPaper> papers = paperMapper.selectList(qw);
-
-        Map<Long, List<BizExamAttempt>> attemptsByPaper = new HashMap<Long, List<BizExamAttempt>>();
-        if (userId != null) {
-            List<BizExamAttempt> myAttempts = attemptMapper.selectList(
-                    new LambdaQueryWrapper<BizExamAttempt>()
-                            .eq(BizExamAttempt::getUserId, userId)
-                            .eq(BizExamAttempt::getStatus, ExamAttemptStatus.SUBMITTED.getCode()));
-            for (BizExamAttempt a : myAttempts) {
-                attemptsByPaper.computeIfAbsent(a.getPaperId(), k -> new ArrayList<BizExamAttempt>()).add(a);
-            }
-        }
-
-        List<ExamPaperVO> result = new ArrayList<ExamPaperVO>(papers.size());
-        for (BizExamPaper p : papers) {
-            ExamPaperVO vo = ExamPaperServiceImpl.toVO(p);
-            List<BizExamAttempt> list = attemptsByPaper.get(p.getPaperId());
-            vo.setAttemptCount(list == null ? 0 : list.size());
-            if (list != null) {
-                BigDecimal best = null;
-                for (BizExamAttempt a : list) {
-                    if (a.getObtainedScore() != null && (best == null || a.getObtainedScore().compareTo(best) > 0)) {
-                        best = a.getObtainedScore();
-                    }
-                }
-                vo.setBestScore(best);
-            }
-            result.add(vo);
-        }
-        return result;
+        return examQuerySupport.listPublishedPapers(userId, subjectId);
     }
 
     @Override
@@ -136,7 +102,7 @@ public class ExamServiceImpl implements IExamService {
         vo.setTotalScore(paper.getTotalScore());
         vo.setStartedAt(attempt.getStartedAt());
         for (BizExamQuestion q : questions) {
-            vo.getQuestions().add(toQuestionVO(q, null, false));
+            vo.getQuestions().add(ExamQuerySupport.toQuestionVO(q, null, false));
         }
         return vo;
     }
@@ -245,7 +211,7 @@ public class ExamServiceImpl implements IExamService {
         report.setSpentSeconds(attempt.getSpentSeconds() == null ? 0 : attempt.getSpentSeconds());
         report.setSubmittedAt(attempt.getSubmittedAt());
         for (BizExamQuestion q : questions) {
-            report.getQuestions().add(toQuestionVO(q, answerMap.get(q.getQuestionId()), true));
+            report.getQuestions().add(ExamQuerySupport.toQuestionVO(q, answerMap.get(q.getQuestionId()), true));
         }
         return report;
     }
@@ -316,33 +282,7 @@ public class ExamServiceImpl implements IExamService {
 
     @Override
     public List<ExamAttemptSummaryVO> listHistory(Long userId) {
-        requireUser(userId);
-        List<BizExamAttempt> list = attemptMapper.selectList(
-                new LambdaQueryWrapper<BizExamAttempt>()
-                        .eq(BizExamAttempt::getUserId, userId)
-                        .orderByDesc(BizExamAttempt::getStartedAt));
-        Map<Long, String> titleMap = new HashMap<Long, String>();
-        List<ExamAttemptSummaryVO> result = new ArrayList<ExamAttemptSummaryVO>(list.size());
-        for (BizExamAttempt a : list) {
-            ExamAttemptSummaryVO vo = new ExamAttemptSummaryVO();
-            vo.setAttemptId(a.getAttemptId());
-            vo.setPaperId(a.getPaperId());
-            String title = titleMap.computeIfAbsent(a.getPaperId(), id -> {
-                BizExamPaper p = paperMapper.selectById(id);
-                return p == null ? "" : p.getTitle();
-            });
-            vo.setPaperTitle(title);
-            vo.setStatus(a.getStatus());
-            vo.setObtainedScore(a.getObtainedScore());
-            vo.setTotalScore(a.getTotalScore());
-            vo.setCorrectCount(a.getCorrectCount());
-            vo.setWrongCount(a.getWrongCount());
-            vo.setSpentSeconds(a.getSpentSeconds());
-            vo.setStartedAt(a.getStartedAt());
-            vo.setSubmittedAt(a.getSubmittedAt());
-            result.add(vo);
-        }
-        return result;
+        return examQuerySupport.listHistory(userId);
     }
 
     private List<BizExamQuestion> loadQuestions(Long paperId) {
@@ -362,31 +302,4 @@ public class ExamServiceImpl implements IExamService {
         return map;
     }
 
-    private ExamQuestionVO toQuestionVO(BizExamQuestion q, BizExamAnswer ans, boolean includeAnswers) {
-        ExamQuestionVO vo = new ExamQuestionVO();
-        vo.setQuestionId(q.getQuestionId());
-        vo.setPaperId(q.getPaperId());
-        vo.setSubjectId(q.getSubjectId());
-        vo.setChapterId(q.getChapterId());
-        vo.setRelatedCardId(q.getRelatedCardId());
-        vo.setQuestionNo(q.getQuestionNo());
-        vo.setQuestionType(q.getQuestionType());
-        vo.setStem(q.getStem());
-        vo.setOptionsJson(q.getOptionsJson());
-        vo.setScore(q.getScore());
-        vo.setDifficultyLevel(q.getDifficultyLevel());
-        if (ans != null) {
-            vo.setUserAnswer(ans.getUserAnswer());
-            vo.setConvertedCardId(ans.getConvertedCardId());
-        }
-        if (includeAnswers) {
-            vo.setAnswer(q.getAnswer());
-            vo.setAnalysis(q.getAnalysis());
-            if (ans != null) {
-                vo.setIsCorrect(ans.getIsCorrect());
-                vo.setScoreAwarded(ans.getScoreAwarded());
-            }
-        }
-        return vo;
-    }
 }

@@ -7,6 +7,7 @@ import com.card.learn.module.learning.model.dto.FavoriteRemarkDTO;
 import com.card.learn.module.learning.model.dto.FavoriteToggleDTO;
 import com.card.learn.module.learning.model.vo.FavoriteCardVO;
 import com.card.learn.module.learning.model.vo.FavoriteCheckVO;
+import com.card.learn.module.learning.model.vo.FavoriteExportVO;
 import com.card.learn.module.learning.model.vo.FavoriteToggleVO;
 import com.card.learn.module.learning.service.IFavoriteService;
 import io.swagger.annotations.Api;
@@ -63,5 +64,11 @@ public class FavoriteController {
                                      @RequestBody(required = false) FavoriteRemarkDTO dto) {
         favoriteService.updateRemark(securityUtils.getCurrentUserId(), cardId, dto == null ? null : dto.getRemark());
         return Result.success();
+    }
+
+    @GetMapping("/export")
+    @ApiOperation("导出当前用户收藏夹为 Markdown 复盘清单（v4.1）")
+    public Result<FavoriteExportVO> export(@RequestParam(required = false) Long subjectId) {
+        return Result.success(favoriteService.exportMarkdown(securityUtils.getCurrentUserId(), subjectId));
     }
 }

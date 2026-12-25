@@ -469,6 +469,20 @@ export class V2ApiService {
     return res.data ? { code: res.code, message: res.message, data: res.data } : null
   }
 
+  // ---------- v4.0 收藏夹一键打包为专项卡组 ----------
+  static async createDeckFromFavorites(body?: Record<string, Object>): Promise<V2MapResult | null> {
+    const res = await HttpService.post<Record<string, Object>>('/learning/deck/from-favorites', body)
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
+  // ---------- v4.1 收藏夹 Markdown 导出 ----------
+  static async exportFavorites(subjectId?: number): Promise<V2MapResult | null> {
+    const params: Record<string, string | number> = {}
+    if (subjectId !== undefined) { params['subjectId'] = subjectId }
+    const res = await HttpService.get<Record<string, Object>>('/learning/favorite/export', params)
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
   // ---------- v2.0 知识图谱 ----------
   static async graphCard(cardId: number, depth: number = 2, maxNodes: number = 30): Promise<V2KnowledgeGraphVO | null> {
     const res = await HttpService.get<V2KnowledgeGraphVO>(`/content/graph/card/${cardId}`, { depth, maxNodes })

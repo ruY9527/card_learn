@@ -19,46 +19,25 @@
             <el-option v-for="c in chapterOptions" :key="c.chapterId" :label="c.chapterName" :value="c.chapterId" />
           </el-select>
           <NotificationBell />
-          <el-button size="default" plain @click="openSmartFilterDrawer">
+          <el-button size="default" plain @click="smartFilterVisible = true">
             <el-icon><Filter /></el-icon><span>多维筛卡</span>
           </el-button>
-          <el-button size="default" plain @click="openProfileDialog">
+          <el-button size="default" plain @click="profileDialogVisible = true">
             <el-icon><Setting /></el-icon><span>复习设置</span>
           </el-button>
         </div>
       </div>
     </header>
 
-    <div class="smart-review-wrap" v-if="smartQueue">
-      <div class="smart-review-banner" :class="{ overload: smartQueue.overloadCount > 0 }">
-        <div class="smart-review-info">
-          <span class="smart-review-title">今日智能复习</span>
-          <span class="smart-review-desc">
-            共到期 {{ smartQueue.totalDueCount }} 张 · 每日上限 {{ smartQueue.dailyCap }} 张 · 已优先推荐 {{ smartQueue.recommendedCards.length }} 张
-          </span>
-          <span class="smart-review-overload" v-if="smartQueue.overloadCount > 0">
-            仍有 {{ smartQueue.overloadCount }} 张积压，建议分散到未来几天避免堆积
-          </span>
-        </div>
-        <div class="smart-review-actions">
-          <span class="risk-legend" v-if="highRiskCount > 0">高危 {{ highRiskCount }} 张</span>
-          <el-button v-if="smartQueue.overloadCount > 0" type="primary" size="small" :loading="rebalancing" @click="handleRebalance">
-            一键分散到未来 5 天
-          </el-button>
-        </div>
-      </div>
-    </div>
+    <StudySmartReviewBanner
+      :queue="smartQueue"
+      :high-risk-count="highRiskCount"
+      :rebalancing="rebalancing"
+      @rebalance="handleRebalance"
+    />
 
     <div class="study-body" v-if="cards.length > 0">
-      <div class="progress-section">
-        <div class="progress-text">
-          <span>{{ currentIndex + 1 }} / {{ cards.length }}</span>
-          <span class="progress-percent">{{ Math.round(((currentIndex + 1) / cards.length) * 100) }}%</span>
-        </div>
-        <div class="progress-bar">
-          <div class="progress-fill" :style="{ width: `${((currentIndex + 1) / cards.length) * 100}%` }"></div>
-        </div>
-      </div>
+      <StudyProgressHeader :current-index="currentIndex" :total="cards.length" />
 
       <FlashcardStage
         ref="stageRef"
@@ -106,42 +85,7 @@
       <div class="loading-spinner"></div><p>加载中...</p>
     </div>
 
-    <el-dialog v-model="profileDialogVisible" title="复习设置" width="480px" :close-on-click-modal="false">
-      <el-form label-width="112px" class="profile-form">
-        <el-form-item label="每日复习上限">
-          <el-input-number v-model="profileForm.dailyReviewCap" :min="10" :max="200" :step="5" />
-          <span class="form-hint">超出上限的卡片可一键顺延分散</span>
-        </el-form-item>
-        <el-form-item label="复习提醒">
-          <el-switch v-model="profileForm.reminderEnabled" :active-value="1" :inactive-value="0" />
-        </el-form-item>
-        <el-form-item label="提醒时间">
-          <el-select v-model="profileForm.reminderHour" style="width: 130px">
-            <el-option v-for="h in hourOptions" :key="h" :label="`${h}:00`" :value="h" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="免打扰时段">
-          <el-select v-model="profileForm.quietHourStart" style="width: 118px">
-            <el-option v-for="h in hourOptions" :key="`qs-${h}`" :label="`${h}:00`" :value="h" />
-          </el-select>
-          <span class="quiet-sep">至</span>
-          <el-select v-model="profileForm.quietHourEnd" style="width: 118px">
-            <el-option v-for="h in hourOptions" :key="`qe-${h}`" :label="`${h}:00`" :value="h" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="邮件提醒">
-          <el-switch v-model="profileForm.emailReminderEnabled" :active-value="1" :inactive-value="0" />
-          <span class="form-hint form-hint-block">开启后将发送 HTML 复习摘要邮件</span>
-        </el-form-item>
-        <el-form-item label="站内/推送提醒">
-          <el-switch v-model="profileForm.pushReminderEnabled" :active-value="1" :inactive-value="0" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="profileDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="profileSaving" @click="saveProfile">保存</el-button>
-      </template>
-    </el-dialog>
+    <StudyProfileDialog v-model="profileDialogVisible" @saved="fetchSmartQueue" />
 
     <el-dialog v-model="deckPickerVisible" title="加入卡组" width="420px">
       <el-select v-model="targetDeckId" placeholder="请选择卡组" style="width: 100%">
@@ -153,74 +97,14 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="shortcutHelpVisible" title="PC 键盘快捷键" width="420px">
-      <el-descriptions :column="1" border size="small">
-        <el-descriptions-item label="Space / Enter">翻转卡片 / 揭晓挖空</el-descriptions-item>
-        <el-descriptions-item label="1 / 2 / 3">标记 不熟 / 模糊 / 掌握</el-descriptions-item>
-        <el-descriptions-item label="← / → 或 K / J">上一张 / 下一张卡片</el-descriptions-item>
-        <el-descriptions-item label="F">收藏 / 取消收藏当前卡片</el-descriptions-item>
-        <el-descriptions-item label="A">打开 / 关闭 AI 伴学抽屉</el-descriptions-item>
-        <el-descriptions-item label="?">打开 / 关闭本快捷键提示</el-descriptions-item>
-      </el-descriptions>
-    </el-dialog>
+    <StudyShortcutHelpDialog v-model="shortcutHelpVisible" />
 
-    <!-- 多维动态筛卡抽屉（v3.3，预设持久化至 localStorage） -->
-    <el-drawer v-model="smartFilterVisible" title="多维动态筛卡" size="420px">
-      <div class="smart-filter-body">
-        <el-form label-width="92px" class="smart-filter-form">
-          <el-form-item label="科目">
-            <el-select v-model="smartFilterForm.subjectId" placeholder="全部科目" clearable @change="handleSmartFilterSubjectChange">
-              <el-option v-for="s in subjects" :key="s.subjectId" :label="s.subjectName" :value="s.subjectId" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="章节">
-            <el-select v-model="smartFilterForm.chapterId" placeholder="全部章节" clearable :disabled="!smartFilterForm.subjectId">
-              <el-option v-for="c in smartFilterChapters" :key="c.chapterId" :label="c.chapterName" :value="c.chapterId" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="最低难度">
-            <el-select v-model="smartFilterForm.minDifficulty" placeholder="不限" clearable>
-              <el-option v-for="d in [1, 2, 3, 4, 5]" :key="d" :label="`难度 ≥ ${d}`" :value="d" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="题型">
-            <el-select v-model="smartFilterForm.cardType" placeholder="全部题型" clearable>
-              <el-option label="问答 (QA)" value="QA" />
-              <el-option label="挖空 (CLOZE)" value="CLOZE" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="掌握状态">
-            <el-select v-model="smartFilterForm.statusFilter" placeholder="全部">
-              <el-option label="全部" value="all" />
-              <el-option label="未学" value="unlearned" />
-              <el-option label="不熟" value="weak" />
-              <el-option label="模糊" value="fuzzy" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="数量上限">
-            <el-input-number v-model="smartFilterForm.limit" :min="1" :max="100" :step="5" />
-          </el-form-item>
-        </el-form>
-
-        <div class="smart-filter-presets">
-          <div class="preset-head">
-            <span class="preset-title">常用筛选预设</span>
-            <el-button text type="primary" size="small" @click="saveSmartFilterPreset">保存当前条件</el-button>
-          </div>
-          <div v-if="smartFilterPresets.length === 0" class="preset-empty">暂无预设，设置条件后可保存以便下次一键加载</div>
-          <div v-else class="preset-list">
-            <div v-for="preset in smartFilterPresets" :key="preset.name" class="preset-item">
-              <span class="preset-name" @click="loadSmartFilterPreset(preset)">{{ preset.name }}</span>
-              <el-button text type="danger" size="small" @click="removeSmartFilterPreset(preset.name)">删除</el-button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <template #footer>
-        <el-button @click="resetSmartFilter">重置</el-button>
-        <el-button type="primary" :loading="smartFilterLoading" @click="applySmartFilter">应用筛选并刷题</el-button>
-      </template>
-    </el-drawer>
+    <StudySmartFilterDrawer
+      v-model="smartFilterVisible"
+      :subjects="subjects"
+      :loading="smartFilterLoading"
+      @apply="applySmartFilter"
+    />
   </div>
 </template>
 
@@ -228,18 +112,22 @@
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft, ArrowRight, Setting, Filter } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import {
-  getSubjectList, getCardList, submitSimpleReview, getSmartReviewQueue,
-  rebalanceSmartReview, getSmartReviewProfile, updateSmartReviewProfile
+  getSubjectList, getCardList, submitSimpleReview, getSmartReviewQueue, rebalanceSmartReview
 } from '@/api/learn'
-import type { SmartReviewQueueVO, SmartReviewCardVO, LearningProfileVO } from '@/api/learn'
+import type { SmartReviewQueueVO, SmartReviewCardVO } from '@/api/learn'
 import { getAiQuota } from '@/api/ai'
 import type { AiQuotaVO } from '@/api/ai'
 import NotificationBell from '@/components/NotificationBell.vue'
 import FlashcardStage from './components/FlashcardStage.vue'
 import AiCompanionDrawer from './components/AiCompanionDrawer.vue'
 import RatingActionBar from './components/RatingActionBar.vue'
+import StudySmartReviewBanner from './components/StudySmartReviewBanner.vue'
+import StudyProgressHeader from './components/StudyProgressHeader.vue'
+import StudyProfileDialog from './components/StudyProfileDialog.vue'
+import StudyShortcutHelpDialog from './components/StudyShortcutHelpDialog.vue'
+import StudySmartFilterDrawer from './components/StudySmartFilterDrawer.vue'
 import { useUserStore } from '@/store/user'
 import { useStudyShortcuts } from '@/composables/useStudyShortcuts'
 import { previewFsrsCard, getFsrsSettings } from '@/api/fsrsRoadmap'
@@ -273,6 +161,9 @@ const targetDeckId = ref<number | undefined>(undefined)
 const aiQuota = ref<AiQuotaVO | null>(null)
 const aiDrawerVisible = ref(false)
 const shortcutHelpVisible = ref(false)
+const profileDialogVisible = ref(false)
+const smartFilterVisible = ref(false)
+const smartFilterLoading = ref(false)
 const aiAction = ref<'explain' | 'compare' | 'feynman' | 'tutor'>('explain')
 const aiEnabled = computed(() => !!aiQuota.value?.enabled)
 const currentCard = computed(() => cards.value[currentIndex.value] || {})
@@ -293,14 +184,6 @@ watch(() => currentCard.value.cardId, (cardId) => loadFsrsPreview(cardId), { imm
 
 const smartQueue = ref<SmartReviewQueueVO | null>(null)
 const rebalancing = ref(false)
-const profileDialogVisible = ref(false)
-const profileSaving = ref(false)
-const hourOptions = Array.from({ length: 24 }, (_, i) => i)
-const profileForm = ref<LearningProfileVO>({
-  dailyReviewCap: 30, reminderEnabled: 1, reminderHour: 20,
-  quietHourStart: 23, quietHourEnd: 7, emailReminderEnabled: 0, pushReminderEnabled: 1
-})
-
 const riskMap = computed<Record<number, SmartReviewCardVO>>(() => {
   const map: Record<number, SmartReviewCardVO> = {}
   ;(smartQueue.value?.recommendedCards || []).forEach((card) => { map[card.cardId] = card })
@@ -325,24 +208,6 @@ const handleRebalance = async () => {
     ElMessage.success(`已顺延分散到未来 5 天，今日剩余 ${loads.length > 0 ? loads[0].loadCount : 0} 张`)
     await fetchSmartQueue()
   } finally { rebalancing.value = false }
-}
-const openProfileDialog = async () => {
-  try {
-    const res = await getSmartReviewProfile()
-    if (res.data) profileForm.value = { ...profileForm.value, ...res.data }
-  } catch { /* 保留默认值 */ }
-  profileDialogVisible.value = true
-}
-const saveProfile = async () => {
-  if (profileSaving.value) return
-  profileSaving.value = true
-  try {
-    const res = await updateSmartReviewProfile(profileForm.value)
-    if (res.data) profileForm.value = { ...profileForm.value, ...res.data }
-    ElMessage.success('复习设置已保存')
-    profileDialogVisible.value = false
-    await fetchSmartQueue()
-  } finally { profileSaving.value = false }
 }
 
 const fetchAiQuota = async () => {
@@ -430,57 +295,10 @@ const loadChapters = async () => {
 }
 const handleSubjectChange = () => { loadChapters(); loadCards() }
 
-// ==================== v3.3 多维动态筛卡抽屉 ====================
-const SMART_FILTER_PRESETS_KEY = 'card_learn_smart_filter_presets'
-interface SmartFilterPreset {
-  name: string
-  params: SmartFilterParams
-}
-const smartFilterVisible = ref(false)
-const smartFilterLoading = ref(false)
-const smartFilterChapters = ref<ChapterTreeVO[]>([])
-const smartFilterPresets = ref<SmartFilterPreset[]>([])
-const defaultSmartFilterForm = (): SmartFilterParams => ({
-  subjectId: undefined,
-  chapterId: undefined,
-  minDifficulty: undefined,
-  cardType: undefined,
-  statusFilter: 'all',
-  limit: 20
-})
-const smartFilterForm = ref<SmartFilterParams>(defaultSmartFilterForm())
-
-const loadSmartFilterPresets = () => {
-  try {
-    const raw = localStorage.getItem(SMART_FILTER_PRESETS_KEY)
-    const parsed = raw ? JSON.parse(raw) : []
-    smartFilterPresets.value = Array.isArray(parsed) ? parsed : []
-  } catch { smartFilterPresets.value = [] }
-}
-const persistSmartFilterPresets = () => {
-  try { localStorage.setItem(SMART_FILTER_PRESETS_KEY, JSON.stringify(smartFilterPresets.value)) } catch { /* 静默 */ }
-}
-const openSmartFilterDrawer = () => {
-  loadSmartFilterPresets()
-  smartFilterVisible.value = true
-}
-const handleSmartFilterSubjectChange = async () => {
-  smartFilterForm.value.chapterId = undefined
-  if (!smartFilterForm.value.subjectId) { smartFilterChapters.value = []; return }
-  try {
-    const flatten = (nodes: ChapterTreeVO[]): ChapterTreeVO[] => {
-      const result: ChapterTreeVO[] = []
-      nodes.forEach((n) => { result.push(n); if (n.children) result.push(...flatten(n.children)) })
-      return result
-    }
-    smartFilterChapters.value = flatten((await getChapterTree(smartFilterForm.value.subjectId)).data || [])
-  } catch { smartFilterChapters.value = [] }
-}
-const applySmartFilter = async () => {
+const applySmartFilter = async (params: SmartFilterParams) => {
   if (smartFilterLoading.value) return
   smartFilterLoading.value = true
   try {
-    const params: SmartFilterParams = { ...smartFilterForm.value }
     const res = await smartFilterCards(params)
     cards.value = res.data || []
     currentIndex.value = 0
@@ -490,33 +308,6 @@ const applySmartFilter = async () => {
     smartFilterVisible.value = false
     ElMessage.success(`筛选到 ${cards.value.length} 张卡片`)
   } catch { /* 拦截器已处理 */ } finally { smartFilterLoading.value = false }
-}
-const resetSmartFilter = () => {
-  smartFilterForm.value = defaultSmartFilterForm()
-  smartFilterChapters.value = []
-}
-const saveSmartFilterPreset = async () => {
-  try {
-    const { value } = await ElMessageBox.prompt('请输入预设名称', '保存筛选预设', {
-      confirmButtonText: '保存', cancelButtonText: '取消', inputPlaceholder: '如：操作系统难度4+不熟'
-    })
-    const name = (value || '').trim()
-    if (!name) return
-    const next = smartFilterPresets.value.filter((p) => p.name !== name)
-    next.push({ name, params: { ...smartFilterForm.value } })
-    smartFilterPresets.value = next
-    persistSmartFilterPresets()
-    ElMessage.success('筛选预设已保存')
-  } catch { /* 取消 */ }
-}
-const loadSmartFilterPreset = (preset: SmartFilterPreset) => {
-  smartFilterForm.value = { ...defaultSmartFilterForm(), ...preset.params }
-  if (smartFilterForm.value.subjectId) handleSmartFilterSubjectChange()
-  ElMessage.success(`已加载预设「${preset.name}」`)
-}
-const removeSmartFilterPreset = (name: string) => {
-  smartFilterPresets.value = smartFilterPresets.value.filter((p) => p.name !== name)
-  persistSmartFilterPresets()
 }
 
 const goNext = () => {
@@ -591,41 +382,6 @@ onMounted(async () => {
 .subject-filter { width: 200px; }
 .chapter-filter { width: 160px; }
 
-.progress-section { max-width: 600px; margin: 0 auto; padding: 24px 32px 0; }
-.progress-text { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #666; .progress-percent { color: #667eea; font-weight: 600; } }
-.progress-bar { height: 6px; background: #e8e8e8; border-radius: 3px; overflow: hidden; }
-.progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 3px; transition: width 0.4s ease; }
-
-.smart-review-wrap { max-width: 600px; margin: 16px auto 0; padding: 0 32px; }
-.smart-review-banner {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 12px 16px; border-radius: 14px; background: #fff; border: 1px solid #e8ebf5;
-  box-shadow: 0 4px 16px rgba(26, 29, 38, 0.04);
-  &.overload { border-color: #f3d19e; background: #fdf6ec; }
-  .smart-review-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .smart-review-title { font-size: 13px; font-weight: 600; color: #1a1d26; }
-  .smart-review-desc { font-size: 12px; color: #606266; }
-  .smart-review-overload { font-size: 12px; color: #b8741a; }
-  .smart-review-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-  .risk-legend { font-size: 12px; font-weight: 600; color: #f56c6c; }
-}
-
-.profile-form {
-  .form-hint { margin-left: 10px; font-size: 12px; color: #909399; }
-  .form-hint-block { display: block; margin-left: 10px; line-height: 1.5; }
-  .quiet-sep { margin: 0 8px; font-size: 12px; color: #909399; }
-}
-.smart-filter-body { display: flex; flex-direction: column; gap: 16px; }
-.smart-filter-presets {
-  border-top: 1px solid #f0f0f0;
-  padding-top: 14px;
-  .preset-head { display: flex; align-items: center; justify-content: space-between; }
-  .preset-title { font-size: 14px; font-weight: 600; color: #1a1a2e; }
-  .preset-empty { font-size: 12px; color: #909399; margin-top: 10px; line-height: 1.5; }
-  .preset-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-  .preset-item { display: flex; align-items: center; justify-content: space-between; background: #f8f9fd; border-radius: 8px; padding: 6px 10px; }
-  .preset-name { font-size: 13px; color: #4F63F0; cursor: pointer; }
-}
 .bottom-nav { max-width: 600px; margin: 0 auto; padding: 0 32px 40px; display: flex; justify-content: space-between; .el-button { border-radius: 12px; font-weight: 500; } }
 .empty-state, .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 120px 32px; text-align: center;
   .empty-icon { font-size: 64px; margin-bottom: 20px; }

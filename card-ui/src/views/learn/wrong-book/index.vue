@@ -129,6 +129,10 @@
 
         <!-- 收藏夹 -->
         <el-tab-pane label="我的收藏" name="favorite">
+          <div class="batch-bar">
+            <el-button @click="handleExportFavorites">导出收藏 Markdown</el-button>
+            <el-button type="primary" plain @click="handlePackFavoritesToDeck">打包为专项卡组</el-button>
+          </div>
           <el-table :data="favorites" v-loading="loading" border>
             <el-table-column prop="cardId" label="ID" width="80" />
             <el-table-column prop="subjectName" label="科目" width="120" />
@@ -220,8 +224,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getSubjectList } from '@/api/content'
 import {
   getWrongBookSummary, getWrongBookList, getWrongWeeklyDigest, dismissWrongCard,
-  batchDismissWrongCards, exportWrongBook, updateFavoriteRemark,
-  getDeckList, createDeck, createDeckFromWrongBook, deleteDeck, getDeckCards, addDeckCards,
+  batchDismissWrongCards, exportWrongBook, exportFavorites, updateFavoriteRemark,
+  getDeckList, createDeck, createDeckFromWrongBook, createDeckFromFavorites, deleteDeck, getDeckCards, addDeckCards,
   previewDeckShare, cloneDeck, getFavoriteList
 } from '@/api/deepStudy'
 import { downloadUserDeckExport } from '@/api/contentPipeline'
@@ -380,6 +384,12 @@ const handleExportWrongBook = async () => {
   ElMessage.success(`已导出 ${res.data.cardCount} 张错题 Markdown`)
 }
 
+const handleExportFavorites = async () => {
+  const res = await exportFavorites()
+  downloadTextFile(res.data.content, res.data.fileName, res.data.mimeType || 'text/markdown;charset=utf-8')
+  ElMessage.success(`已导出 ${res.data.cardCount} 张收藏 Markdown`)
+}
+
 const handlePackWrongToDeck = async () => {
   const { value } = await ElMessageBox.prompt('请输入新卡组名称（默认将当前筛选条件下的错题打包为私密卡组）', '打包错题为专项卡组', {
     inputValue: '错题专项复习卡组',
@@ -391,6 +401,18 @@ const handlePackWrongToDeck = async () => {
     subjectId: wrongQuery.subjectId,
     deckName: value.trim()
   })
+  ElMessage.success(`已创建卡组「${res.data.deckName}」（共 ${res.data.cardCount} 张）`)
+  loadDecks()
+}
+
+const handlePackFavoritesToDeck = async () => {
+  const { value } = await ElMessageBox.prompt('请输入新卡组名称（默认将当前收藏卡片打包为私密卡组）', '打包收藏为专项卡组', {
+    inputValue: '收藏专项卡组',
+    confirmButtonText: '创建',
+    cancelButtonText: '取消'
+  }).catch(() => ({ value: '' }))
+  if (!value || !value.trim()) return
+  const res = await createDeckFromFavorites({ deckName: value.trim() })
   ElMessage.success(`已创建卡组「${res.data.deckName}」（共 ${res.data.cardCount} 张）`)
   loadDecks()
 }

@@ -166,7 +166,7 @@ public class ExamPaperServiceImpl implements IExamPaperService {
         return added;
     }
 
-    static ExamPaperVO toVO(BizExamPaper p) {
+    public static ExamPaperVO toVO(BizExamPaper p) {
         ExamPaperVO vo = new ExamPaperVO();
         vo.setPaperId(p.getPaperId());
         vo.setSubjectId(p.getSubjectId());
