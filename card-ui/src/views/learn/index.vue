@@ -60,6 +60,7 @@
     </section>
 
     <DailyBriefingCard :briefing="briefing" />
+    <TodayGoalProgressCard :briefing="briefing" :today-focus-minutes="todayFocusMinutes" />
     <LearnStatsSection :stats="stats" />
     <LearnShortcutsGrid />
     <LearnRecommendSection :cards="recommendCards" />
@@ -75,9 +76,11 @@ import { useUserStore } from '@/store/user'
 import { getLearnStats, getSprintConfigData, getRecommendCards, deleteAccount } from '@/api/learn'
 import { getTodayBriefing } from '@/api/briefing'
 import type { DailyBriefingVO } from '@/api/briefing'
+import request from '@/api/request'
 import { updateProfile } from '@/api/auth'
 import NotificationBell from '@/components/NotificationBell.vue'
 import DailyBriefingCard from './components/DailyBriefingCard.vue'
+import TodayGoalProgressCard from './components/TodayGoalProgressCard.vue'
 import LearnShortcutsGrid from './components/LearnShortcutsGrid.vue'
 import LearnStatsSection from './components/LearnStatsSection.vue'
 import LearnRecommendSection from './components/LearnRecommendSection.vue'
@@ -90,6 +93,7 @@ const stats = ref<any>({})
 const sprintConfig = ref<any>(null)
 const recommendCards = ref<any[]>([])
 const briefing = ref<DailyBriefingVO | null>(null)
+const todayFocusMinutes = ref(0)
 
 const showProfile = ref(false)
 const profileSaving = ref(false)
@@ -149,16 +153,18 @@ const handleDeleteAccount = async () => {
 
 onMounted(async () => {
   try {
-    const [statsRes, sprintRes, recommendRes, briefingRes] = await Promise.allSettled([
+    const [statsRes, sprintRes, recommendRes, briefingRes, focusRes] = await Promise.allSettled([
       getLearnStats(userStore.userInfo?.userId),
       getSprintConfigData(),
       getRecommendCards(),
-      getTodayBriefing()
+      getTodayBriefing(),
+      request.get<any, { data: { todayMinutes?: number } }>('/learning/focus/summary')
     ])
     if (statsRes.status === 'fulfilled') stats.value = statsRes.value.data
     if (sprintRes.status === 'fulfilled') sprintConfig.value = sprintRes.value.data
     if (recommendRes.status === 'fulfilled') recommendCards.value = recommendRes.value.data
     if (briefingRes.status === 'fulfilled') briefing.value = briefingRes.value.data
+    if (focusRes.status === 'fulfilled') todayFocusMinutes.value = focusRes.value.data?.todayMinutes || 0
   } catch {
     // 静默处理
   }

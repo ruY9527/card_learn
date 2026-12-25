@@ -218,6 +218,15 @@ Android 额外支持：
 
 ## 版本历史
 
+### v4.5 (2026-12-25)
+
+**自定义卡组沉浸式刷卡与一键合并、错题收藏速览抽屉及今日备考目标进度条（零新增表）**
+- Phase 1 卡组合并 API 与跨端齐平：扩展 `IUserDeckService` / `UserDeckServiceImpl` / `UserDeckController` 新增 `POST /learning/deck/{targetDeckId}/merge-from/{sourceDeckId}`（严格校验双卡组归属防 IDOR、禁止自合并、自动去重与 500 上限拦截）；同步至 Web `deepStudy.ts`、小程序 `v2.js` 与 iOS / Android / 鸿蒙 NEXT `V2ApiService`（四端均达成 **`47/86`**）；新增 `DeckMergeTest.java`（4 用例）
+- Phase 2 Web 卡组专项刷卡与管理闭环：新增 `views/learn/study/deck.vue`（路由 `/learn/study/deck/:deckId`，支持 Safe Markdown + LaTeX、`Space` 翻转 / `1/2/3` 评分、提交 `submitSimpleReview` 与本轮掌握统计）；`DeckTabPanel.vue` 与 `wrong-book/index.vue` 接通「开刷」「编辑」「合并」与卡组内卡片多选批量移出
+- Phase 3 原地翻转速览抽屉：新增 `CardQuickPreviewDrawer.vue`，错题本与收藏夹操作列新增「速览」按钮（支持 `J/K` + `Enter` 打开高亮行），抽屉内支持显示/遮挡答案、上一张/下一张切换、直接移出错题或编辑备注
+- Phase 4 今日备考目标进度条：新增 `TodayGoalProgressCard.vue` 挂载于 `views/learn/index.vue`，复用 `briefing` 与 `/learning/focus/summary` 展示到期复习压力、路线图今日新卡与今日专注时长三条进度
+- Phase 5 基线与门禁：`plan/routes_baseline.txt` 321 → **322 条**；6 项检查（架构/JDK8/小程序 UI/API 契约 `47/86`/Web 构建/**265 个后端单测**）全部通过
+
 ### v4.4 (2026-12-25)
 
 **自定义卡组 A4 打印讲义、后端红线最前排解压、Web 双页拆分与纯逻辑单测（零新增表、零新增路由）**

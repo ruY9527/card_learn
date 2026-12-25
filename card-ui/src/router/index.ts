@@ -50,6 +50,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '刷知识卡片' }
       },
       {
+        path: 'study/deck/:deckId',
+        name: 'LearnStudyDeck',
+        component: () => import('@/views/learn/study/deck.vue'),
+        meta: { title: '卡组专项刷卡' }
+      },
+      {
         path: 'study/:subjectId',
         name: 'LearnStudySubject',
         component: () => import('@/views/learn/study/index.vue'),

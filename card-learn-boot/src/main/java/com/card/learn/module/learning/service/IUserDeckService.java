@@ -40,4 +40,7 @@ public interface IUserDeckService {
 
     /** 将本人收藏夹一键打包生成私密专项卡组（v4.0） */
     UserDeckVO createFromFavorites(Long userId, DeckFromFavoritesDTO dto);
+
+    /** 将源卡组卡片去重合并入目标卡组（v4.5，严格校验本人归属与 500 上限） */
+    UserDeckVO mergeDecks(Long userId, Long targetDeckId, Long sourceDeckId);
 }

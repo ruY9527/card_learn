@@ -12,7 +12,6 @@
 
     <div class="page-body">
       <el-tabs v-model="activeTab" @tab-change="handleTabChange">
-        <!-- 错题本 -->
         <el-tab-pane label="自动错题本" name="wrong">
           <WrongWeeklyDigestCard :digest="digest" @refresh="loadDigest" />
           <div class="summary-row">
@@ -48,10 +47,11 @@
             <el-table-column prop="frontContent" label="题目" show-overflow-tooltip />
             <el-table-column prop="failStreak" label="连续失败" width="100" />
             <el-table-column prop="lastStudyTime" label="上次学习" width="170" />
-            <el-table-column label="操作" width="160" fixed="right">
-              <template #default="{ row }">
-                <el-button link type="primary" @click="dismiss(row)">已掌握·移出</el-button>
-                <el-button link type="primary" @click="openDeckPicker(row.cardId)">加卡组</el-button>
+            <el-table-column label="操作" width="210" fixed="right">
+              <template #default="{ row, $index }">
+                <el-button link type="primary" @click.stop="openPreview('wrong', $index)">速览</el-button>
+                <el-button link type="primary" @click.stop="dismiss(row)">移出</el-button>
+                <el-button link type="primary" @click.stop="openDeckPicker(row.cardId)">加卡组</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -64,12 +64,13 @@
           />
         </el-tab-pane>
 
-        <!-- 我的卡组 -->
         <el-tab-pane label="我的卡组" name="deck">
           <DeckTabPanel
             v-model:share-code="shareCode"
             :decks="decks"
-            @create="createDialogVisible = true"
+            @create="openCreateDeck"
+            @edit="openEditDeck"
+            @merge="openMergeDeck"
             @preview="handleSharePreview"
             @clone="handleClone"
             @open-cards="openDeckCards"
@@ -78,7 +79,6 @@
           />
         </el-tab-pane>
 
-        <!-- 收藏夹 -->
         <el-tab-pane label="我的收藏" name="favorite">
           <div class="batch-bar">
             <el-button @click="handleExportFavorites">导出收藏 Markdown</el-button>
@@ -91,8 +91,9 @@
             <el-table-column prop="frontContent" label="题目" show-overflow-tooltip />
             <el-table-column prop="remark" label="备注" width="160" />
             <el-table-column prop="favoriteTime" label="收藏时间" width="170" />
-            <el-table-column label="操作" width="120" fixed="right">
-              <template #default="{ row }">
+            <el-table-column label="操作" width="160" fixed="right">
+              <template #default="{ row, $index }">
+                <el-button link type="primary" @click="openPreview('favorite', $index)">速览</el-button>
                 <el-button link type="primary" @click="openRemarkDialog(row)">编辑备注</el-button>
               </template>
             </el-table-column>
@@ -101,7 +102,7 @@
       </el-tabs>
     </div>
 
-    <el-dialog v-model="createDialogVisible" title="新建卡组" width="460px">
+    <el-dialog v-model="createDialogVisible" :title="editingDeckId ? '编辑卡组' : '新建卡组'" width="460px">
       <el-form :model="deckForm" label-width="90px">
         <el-form-item label="名称"><el-input v-model="deckForm.deckName" maxlength="64" /></el-form-item>
         <el-form-item label="简介"><el-input v-model="deckForm.description" type="textarea" :rows="2" /></el-form-item>
@@ -111,7 +112,18 @@
       </el-form>
       <template #footer>
         <el-button @click="createDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleCreateDeck">创建</el-button>
+        <el-button type="primary" @click="handleSaveDeck">{{ editingDeckId ? '保存' : '创建' }}</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="mergeVisible" title="合并卡组" width="440px">
+      <p style="margin: 0 0 12px; color: #606266">将「{{ mergeSourceDeck?.deckName }}」的卡片去重合并入：</p>
+      <el-select v-model="mergeTargetDeckId" placeholder="请选择目标卡组" style="width: 100%">
+        <el-option v-for="d in mergeTargets" :key="d.deckId" :label="`${d.deckName}（${d.cardCount} 张）`" :value="d.deckId" />
+      </el-select>
+      <template #footer>
+        <el-button @click="mergeVisible = false">取消</el-button>
+        <el-button type="primary" :disabled="!mergeTargetDeckId" @click="handleConfirmMerge">确认合并</el-button>
       </template>
     </el-dialog>
 
@@ -125,8 +137,14 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="cardsVisible" title="卡组内卡片" width="720px">
-      <el-table :data="deckCards" border max-height="420">
+    <el-dialog v-model="cardsVisible" :title="`卡组内卡片（${activeDeckName}）`" width="760px">
+      <div class="batch-bar" v-if="deckCards.length > 0">
+        <el-button type="danger" plain size="small" :disabled="selectedDeckCardIds.length === 0" @click="handleRemoveDeckCards">
+          移出所选（{{ selectedDeckCardIds.length }}）
+        </el-button>
+      </div>
+      <el-table :data="deckCards" border max-height="420" @selection-change="(rows: DeckCardVO[]) => selectedDeckCardIds = rows.map(r => r.cardId)">
+        <el-table-column type="selection" width="46" />
         <el-table-column prop="cardId" label="ID" width="80" />
         <el-table-column prop="subjectName" label="科目" width="120" />
         <el-table-column prop="frontContent" label="正面" show-overflow-tooltip />
@@ -153,22 +171,34 @@
         <el-button type="primary" @click="handleSaveRemark">保存</el-button>
       </template>
     </el-dialog>
+
+    <CardQuickPreviewDrawer
+      v-model:visible="previewVisible"
+      :mode="previewMode"
+      :items="previewMode === 'wrong' ? wrongCards : favorites"
+      :index="previewIndex"
+      @navigate="(i: number) => previewIndex = i"
+      @dismiss="handlePreviewDismiss"
+      @edit-remark="(item: any) => openRemarkDialog(item)"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onMounted, onUnmounted } from 'vue'
+import { computed, reactive, ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import OcrQuickDraftDialog from '@/components/OcrQuickDraftDialog.vue'
 import WrongWeeklyDigestCard from './components/WrongWeeklyDigestCard.vue'
 import DeckTabPanel from './components/DeckTabPanel.vue'
+import CardQuickPreviewDrawer from './components/CardQuickPreviewDrawer.vue'
 import { getSubjectList } from '@/api/content'
 import {
   getWrongBookSummary, getWrongBookList, getWrongWeeklyDigest, dismissWrongCard,
   batchDismissWrongCards, exportWrongBook, exportFavorites, updateFavoriteRemark,
-  getDeckList, createDeck, createDeckFromWrongBook, createDeckFromFavorites, deleteDeck, getDeckCards, addDeckCards,
+  getDeckList, createDeck, updateDeck, createDeckFromWrongBook, createDeckFromFavorites,
+  deleteDeck, getDeckCards, addDeckCards, removeDeckCards, mergeDecks,
   previewDeckShare, cloneDeck, getFavoriteList
 } from '@/api/deepStudy'
 import { downloadUserDeckExport } from '@/api/contentPipeline'
@@ -185,22 +215,25 @@ const summary = ref<WrongBookSummaryVO>({ totalCount: 0, todayDismissed: 0, subj
 const digest = ref<WrongWeeklyDigestVO | null>(null)
 const wrongCards = ref<WrongCardVO[]>([])
 const wrongTotal = ref(0)
-const wrongQuery = reactive({
-  subjectId: undefined as number | undefined,
-  sortBy: 'failStreak' as 'failStreak' | 'recent',
-  pageNum: 1,
-  pageSize: 20
-})
+const wrongQuery = reactive({ subjectId: undefined as number | undefined, sortBy: 'failStreak' as 'failStreak' | 'recent', pageNum: 1, pageSize: 20 })
 const decks = ref<UserDeckVO[]>([])
 const favorites = ref<FavoriteCardVO[]>([])
 const loading = ref(false)
 const createDialogVisible = ref(false)
+const editingDeckId = ref<number | null>(null)
 const deckForm = reactive({ deckName: '', description: '', isPublic: 0 })
+const mergeVisible = ref(false)
+const mergeSourceDeck = ref<UserDeckVO | null>(null)
+const mergeTargetDeckId = ref<number | undefined>(undefined)
+const mergeTargets = computed(() => decks.value.filter((d) => d.deckId !== mergeSourceDeck.value?.deckId))
 const pickerVisible = ref(false)
 const pendingCardId = ref<number | null>(null)
 const targetDeckId = ref<number | undefined>(undefined)
 const cardsVisible = ref(false)
+const activeDeckId = ref<number | null>(null)
+const activeDeckName = ref('')
 const deckCards = ref<DeckCardVO[]>([])
+const selectedDeckCardIds = ref<number[]>([])
 const shareCode = ref('')
 const shareVisible = ref(false)
 const sharePreview = ref<DeckShareVO | null>(null)
@@ -209,14 +242,22 @@ const selectedWrongIds = ref<number[]>([])
 const remarkVisible = ref(false)
 const remarkForm = reactive({ remark: '' })
 const editingFavoriteCardId = ref<number | null>(null)
+const previewVisible = ref(false)
+const previewMode = ref<'wrong' | 'favorite'>('wrong')
+const previewIndex = ref(0)
 
 const goPrint = (mode: 'wrong' | 'favorite') => {
   const query: Record<string, string> = { mode }
   if (mode === 'wrong' && wrongQuery.subjectId) query.subjectId = String(wrongQuery.subjectId)
   router.push({ path: '/learn/wrong-book/print', query })
 }
-
-const wrongRowClassName = ({ rowIndex }: { rowIndex: number }) => activeWrongRow.value === rowIndex ? 'active-wrong-row' : ''
+const openPreview = (mode: 'wrong' | 'favorite', idx: number) => { previewMode.value = mode; previewIndex.value = idx; previewVisible.value = true }
+const handlePreviewDismiss = async (item: any) => {
+  await dismiss(item)
+  if (wrongCards.value.length === 0) previewVisible.value = false
+  else previewIndex.value = Math.min(previewIndex.value, wrongCards.value.length - 1)
+}
+const wrongRowClassName = ({ rowIndex }: { rowIndex: number }) => (activeWrongRow.value === rowIndex ? 'active-wrong-row' : '')
 const handleRowClick = (row: WrongCardVO) => { activeWrongRow.value = wrongCards.value.findIndex((c) => c.cardId === row.cardId) }
 
 const isTypingTarget = (target: EventTarget | null): boolean => {
@@ -225,22 +266,19 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
   const tag = el.tagName.toUpperCase()
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable
 }
-
 const handleKeydown = (e: KeyboardEvent) => {
   if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return
   const key = e.key.toLowerCase()
   if (key === 'escape') {
-    ocrDialogVisible.value = false
-    createDialogVisible.value = false
-    pickerVisible.value = false
-    cardsVisible.value = false
-    shareVisible.value = false
-    remarkVisible.value = false
+    ocrDialogVisible.value = false; createDialogVisible.value = false; mergeVisible.value = false
+    pickerVisible.value = false; cardsVisible.value = false; shareVisible.value = false
+    remarkVisible.value = false; previewVisible.value = false
     return
   }
   if (activeTab.value !== 'wrong' || wrongCards.value.length === 0) return
   if (key === 'j') { activeWrongRow.value = Math.min(wrongCards.value.length - 1, activeWrongRow.value + 1); e.preventDefault() }
   else if (key === 'k') { activeWrongRow.value = Math.max(0, activeWrongRow.value - 1); e.preventDefault() }
+  else if (key === 'enter' && activeWrongRow.value >= 0) { openPreview('wrong', activeWrongRow.value); e.preventDefault() }
 }
 
 const loadDigest = async () => { try { digest.value = (await getWrongWeeklyDigest()).data } catch { digest.value = null } }
@@ -248,9 +286,7 @@ const loadWrong = async () => {
   loading.value = true
   try {
     const [summaryRes, listRes] = await Promise.all([getWrongBookSummary(), getWrongBookList(wrongQuery)])
-    summary.value = summaryRes.data
-    wrongCards.value = listRes.data?.records || []
-    wrongTotal.value = listRes.data?.total || 0
+    summary.value = summaryRes.data; wrongCards.value = listRes.data?.records || []; wrongTotal.value = listRes.data?.total || 0
     loadDigest()
   } finally { loading.value = false }
 }
@@ -270,11 +306,8 @@ const handleBatchDismiss = async () => {
   if (!(await ElMessageBox.confirm(`确定将选中的 ${ids.length} 张错题标记为已掌握并移出错题本？`, '提示', { type: 'warning' }).catch(() => false))) return
   const res = await batchDismissWrongCards(ids)
   ElMessage.success(`已移出 ${res.data} 张错题`)
-  selectedWrongIds.value = []
-  activeWrongRow.value = -1
-  loadWrong()
+  selectedWrongIds.value = []; activeWrongRow.value = -1; loadWrong()
 }
-
 const handleExportWrongBook = async () => {
   const res = await exportWrongBook(wrongQuery.subjectId)
   downloadTextFile(res.data.content, res.data.fileName, res.data.mimeType || 'text/markdown;charset=utf-8')
@@ -285,26 +318,18 @@ const handleExportFavorites = async () => {
   downloadTextFile(res.data.content, res.data.fileName, res.data.mimeType || 'text/markdown;charset=utf-8')
   ElMessage.success(`已导出 ${res.data.cardCount} 张收藏 Markdown`)
 }
-
 const handlePackWrongToDeck = async () => {
-  const { value } = await ElMessageBox.prompt('请输入新卡组名称（默认将当前筛选条件下的错题打包为私密卡组）', '打包错题为专项卡组', {
-    inputValue: '错题专项复习卡组', confirmButtonText: '创建', cancelButtonText: '取消'
-  }).catch(() => ({ value: '' }))
+  const { value } = await ElMessageBox.prompt('请输入新卡组名称', '打包错题为专项卡组', { inputValue: '错题专项复习卡组', confirmButtonText: '创建', cancelButtonText: '取消' }).catch(() => ({ value: '' }))
   if (!value || !value.trim()) return
   const res = await createDeckFromWrongBook({ subjectId: wrongQuery.subjectId, deckName: value.trim() })
-  ElMessage.success(`已创建卡组「${res.data.deckName}」（共 ${res.data.cardCount} 张）`)
-  loadDecks()
+  ElMessage.success(`已创建卡组「${res.data.deckName}」（共 ${res.data.cardCount} 张）`); loadDecks()
 }
 const handlePackFavoritesToDeck = async () => {
-  const { value } = await ElMessageBox.prompt('请输入新卡组名称（默认将当前收藏卡片打包为私密卡组）', '打包收藏为专项卡组', {
-    inputValue: '收藏专项卡组', confirmButtonText: '创建', cancelButtonText: '取消'
-  }).catch(() => ({ value: '' }))
+  const { value } = await ElMessageBox.prompt('请输入新卡组名称', '打包收藏为专项卡组', { inputValue: '收藏专项卡组', confirmButtonText: '创建', cancelButtonText: '取消' }).catch(() => ({ value: '' }))
   if (!value || !value.trim()) return
   const res = await createDeckFromFavorites({ deckName: value.trim() })
-  ElMessage.success(`已创建卡组「${res.data.deckName}」（共 ${res.data.cardCount} 张）`)
-  loadDecks()
+  ElMessage.success(`已创建卡组「${res.data.deckName}」（共 ${res.data.cardCount} 张）`); loadDecks()
 }
-
 const openRemarkDialog = (row: FavoriteCardVO) => { editingFavoriteCardId.value = row.cardId; remarkForm.remark = row.remark || ''; remarkVisible.value = true }
 const handleSaveRemark = async () => {
   if (editingFavoriteCardId.value == null) return
@@ -312,11 +337,20 @@ const handleSaveRemark = async () => {
   await updateFavoriteRemark(editingFavoriteCardId.value, remarkForm.remark.trim())
   ElMessage.success('备注已更新'); remarkVisible.value = false; loadFavorites()
 }
-
-const handleCreateDeck = async () => {
-  if (!deckForm.deckName) { ElMessage.warning('请输入卡组名称'); return }
-  await createDeck({ ...deckForm }); ElMessage.success('卡组已创建')
-  createDialogVisible.value = false; deckForm.deckName = ''; deckForm.description = ''; loadDecks()
+const openCreateDeck = () => { editingDeckId.value = null; deckForm.deckName = ''; deckForm.description = ''; deckForm.isPublic = 0; createDialogVisible.value = true }
+const openEditDeck = (deck: UserDeckVO) => { editingDeckId.value = deck.deckId; deckForm.deckName = deck.deckName; deckForm.description = deck.description || ''; deckForm.isPublic = deck.isPublic || 0; createDialogVisible.value = true }
+const handleSaveDeck = async () => {
+  if (!deckForm.deckName.trim()) { ElMessage.warning('请输入卡组名称'); return }
+  if (editingDeckId.value) { await updateDeck(editingDeckId.value, { ...deckForm }); ElMessage.success('卡组已更新') }
+  else { await createDeck({ ...deckForm }); ElMessage.success('卡组已创建') }
+  createDialogVisible.value = false; loadDecks()
+}
+const openMergeDeck = (deck: UserDeckVO) => { mergeSourceDeck.value = deck; mergeTargetDeckId.value = mergeTargets.value[0]?.deckId; mergeVisible.value = true }
+const handleConfirmMerge = async () => {
+  if (!mergeSourceDeck.value || !mergeTargetDeckId.value) return
+  const res = await mergeDecks(mergeTargetDeckId.value, mergeSourceDeck.value.deckId)
+  ElMessage.success(`合并完成，目标卡组当前共 ${res.data.cardCount} 张`)
+  mergeVisible.value = false; loadDecks()
 }
 const handleDeleteDeck = async (deck: UserDeckVO) => {
   if (!(await ElMessageBox.confirm(`确定删除「${deck.deckName}」？`, '提示', { type: 'warning' }).catch(() => false))) return
@@ -325,13 +359,23 @@ const handleDeleteDeck = async (deck: UserDeckVO) => {
 const handleExportDeck = async (deck: UserDeckVO, format: 'MARKDOWN' | 'ANKI_TSV' | 'JSON') => {
   await downloadUserDeckExport(deck.deckId, format); ElMessage.success('卡组导出已开始下载')
 }
-const openDeckPicker = (cardId: number) => { pendingCardId.value = cardId; targetDeckId.value = decks.value.length > 0 ? decks.value[0].deckId : undefined; pickerVisible.value = true }
+const openDeckPicker = (cardId: number) => { pendingCardId.value = cardId; targetDeckId.value = decks.value[0]?.deckId; pickerVisible.value = true }
 const handleAddToDeck = async () => {
   if (!targetDeckId.value || pendingCardId.value == null) return
   const count = await addDeckCards(targetDeckId.value, [pendingCardId.value])
   ElMessage.success(`已加入 ${count.data} 张卡片`); pickerVisible.value = false; loadDecks()
 }
-const openDeckCards = async (deck: UserDeckVO) => { deckCards.value = (await getDeckCards(deck.deckId)).data || []; cardsVisible.value = true }
+const openDeckCards = async (deck: UserDeckVO) => {
+  activeDeckId.value = deck.deckId; activeDeckName.value = deck.deckName; selectedDeckCardIds.value = []
+  deckCards.value = (await getDeckCards(deck.deckId)).data || []; cardsVisible.value = true
+}
+const handleRemoveDeckCards = async () => {
+  if (!activeDeckId.value || selectedDeckCardIds.value.length === 0) return
+  const removed = await removeDeckCards(activeDeckId.value, selectedDeckCardIds.value)
+  ElMessage.success(`已移出 ${removed.data} 张卡片`)
+  deckCards.value = (await getDeckCards(activeDeckId.value)).data || []
+  selectedDeckCardIds.value = []; loadDecks()
+}
 const handleSharePreview = async () => { if (!shareCode.value) return; sharePreview.value = (await previewDeckShare(shareCode.value.trim())).data; shareVisible.value = true }
 const handleClone = async () => { if (!shareCode.value) return; await cloneDeck(shareCode.value.trim()); ElMessage.success('已克隆到我的卡组'); loadDecks() }
 

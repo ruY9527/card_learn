@@ -117,6 +117,12 @@ public class UserDeckController {
         return Result.success(deckService.createFromFavorites(securityUtils.getCurrentUserId(), dto));
     }
 
+    @PostMapping("/{targetDeckId}/merge-from/{sourceDeckId}")
+    @ApiOperation("将源卡组去重合并入目标卡组（v4.5）")
+    public Result<UserDeckVO> mergeDecks(@PathVariable Long targetDeckId, @PathVariable Long sourceDeckId) {
+        return Result.success(deckService.mergeDecks(securityUtils.getCurrentUserId(), targetDeckId, sourceDeckId));
+    }
+
     @GetMapping("/{deckId}/export")
     @ApiOperation("导出个人卡组（Markdown / Anki TSV / JSON）")
     public ResponseEntity<byte[]> exportDeck(

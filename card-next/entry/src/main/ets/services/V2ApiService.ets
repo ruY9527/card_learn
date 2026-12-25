@@ -483,6 +483,12 @@ export class V2ApiService {
     return res.data ? { code: res.code, message: res.message, data: res.data } : null
   }
 
+  // ---------- v4.5 自定义卡组一键合并 ----------
+  static async mergeDecks(targetDeckId: number, sourceDeckId: number): Promise<V2MapResult | null> {
+    const res = await HttpService.post<Record<string, Object>>(`/learning/deck/${targetDeckId}/merge-from/${sourceDeckId}`)
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
   // ---------- v2.0 知识图谱 ----------
   static async graphCard(cardId: number, depth: number = 2, maxNodes: number = 30): Promise<V2KnowledgeGraphVO | null> {
     const res = await HttpService.get<V2KnowledgeGraphVO>(`/content/graph/card/${cardId}`, { depth, maxNodes })

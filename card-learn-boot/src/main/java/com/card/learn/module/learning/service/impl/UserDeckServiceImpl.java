@@ -212,6 +212,58 @@ public class UserDeckServiceImpl implements IUserDeckService {
                 "当前没有可打包的收藏卡片", dto == null ? null : dto.getDeckName());
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserDeckVO mergeDecks(Long userId, Long targetDeckId, Long sourceDeckId) {
+        requireUser(userId);
+        if (targetDeckId != null && targetDeckId.equals(sourceDeckId)) {
+            throw new BusinessException("不能将卡组合并到自身");
+        }
+        BizUserDeck target = requireOwnedDeck(userId, targetDeckId);
+        BizUserDeck source = requireOwnedDeck(userId, sourceDeckId);
+
+        List<DeckCardVO> sourceCards = deckCardMapper.selectDeckCards(source.getDeckId(), userId, null);
+        List<Long> sourceIds = new ArrayList<Long>();
+        if (!CollectionUtils.isEmpty(sourceCards)) {
+            for (DeckCardVO item : sourceCards) {
+                if (item != null && item.getCardId() != null) {
+                    sourceIds.add(item.getCardId());
+                }
+            }
+        }
+        int existingCount = deckCardMapper.countByDeck(target.getDeckId());
+        if (!sourceIds.isEmpty()) {
+            List<BizUserDeckCard> existingLinks = deckCardMapper.selectList(
+                    Wrappers.<BizUserDeckCard>lambdaQuery()
+                            .eq(BizUserDeckCard::getDeckId, target.getDeckId()));
+            java.util.Set<Long> existingSet = new java.util.HashSet<Long>();
+            for (BizUserDeckCard link : existingLinks) {
+                if (link != null && link.getCardId() != null) {
+                    existingSet.add(link.getCardId());
+                }
+            }
+            List<Long> toAdd = new ArrayList<Long>();
+            for (Long cid : packSupport.distinctIds(sourceIds)) {
+                if (!existingSet.contains(cid)) {
+                    toAdd.add(cid);
+                }
+            }
+            if (existingCount + toAdd.size() > MAX_CARDS_PER_DECK) {
+                throw new BusinessException(AppMessages.DECK_CARD_LIMIT_EXCEEDED);
+            }
+            int order = deckCardMapper.maxSortOrder(target.getDeckId());
+            for (Long cid : toAdd) {
+                BizUserDeckCard rel = new BizUserDeckCard();
+                rel.setDeckId(target.getDeckId());
+                rel.setCardId(cid);
+                rel.setSortOrder(++order);
+                deckCardMapper.insert(rel);
+            }
+            existingCount += toAdd.size();
+        }
+        return packSupport.toVO(target, existingCount);
+    }
+
     private BizUserDeck requirePublicDeck(String shareCode) {
         if (!ShareCodeGenerator.isValid(shareCode)) {
             throw new BusinessException(AppMessages.SHARE_CODE_INVALID);

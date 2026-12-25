@@ -312,6 +312,9 @@ export const createDeckFromWrongBook = (data?: { subjectId?: number; deckName?: 
 export const createDeckFromFavorites = (data?: { subjectId?: number; deckName?: string; limit?: number }) =>
   request.post<any, { data: UserDeckVO }>('/learning/deck/from-favorites', data || {})
 
+export const mergeDecks = (targetDeckId: number, sourceDeckId: number) =>
+  request.post<any, { data: UserDeckVO }>(`/learning/deck/${targetDeckId}/merge-from/${sourceDeckId}`)
+
 // ==================== 冲刺快测 ====================
 
 export const startQuiz = (data: QuizStartDTO) =>

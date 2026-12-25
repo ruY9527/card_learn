@@ -97,7 +97,10 @@ const createV2Apis = (request) => ({
 
   // v4.1 收藏夹备注更新与 Markdown 导出
   updateFavoriteRemark: (cardId, remark) => request({ url: `/learning/favorite/${cardId}/remark`, method: 'PUT', data: { remark }, needAuth: true }),
-  exportFavorites: (subjectId) => request({ url: '/learning/favorite/export', data: subjectId ? { subjectId } : {}, needAuth: true })
+  exportFavorites: (subjectId) => request({ url: '/learning/favorite/export', data: subjectId ? { subjectId } : {}, needAuth: true }),
+
+  // v4.5 自定义卡组一键合并
+  mergeDecks: (targetDeckId, sourceDeckId) => request({ url: `/learning/deck/${targetDeckId}/merge-from/${sourceDeckId}`, method: 'POST', needAuth: true })
 })
 
 module.exports = { createV2Apis }

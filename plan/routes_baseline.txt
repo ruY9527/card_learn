@@ -245,6 +245,7 @@ POST	/learning/deck/clone/{shareCode}
 POST	/learning/deck/from-favorites
 POST	/learning/deck/from-wrong-book
 POST	/learning/deck/{deckId}/cards
+POST	/learning/deck/{targetDeckId}/merge-from/{sourceDeckId}
 POST	/learning/device/register
 POST	/learning/exam/attempts/start
 POST	/learning/exam/attempts/{attemptId}/grade-essay

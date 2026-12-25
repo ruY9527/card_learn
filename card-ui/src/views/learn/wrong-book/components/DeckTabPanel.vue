@@ -25,10 +25,13 @@
         </div>
         <div v-if="deck.shareCode" class="deck-share">分享码 {{ deck.shareCode }}</div>
         <div class="deck-actions">
-          <el-button link type="primary" @click="emit('openCards', deck)">查看卡片</el-button>
+          <el-button link type="primary" @click="goStudyDeck(deck)">开刷</el-button>
+          <el-button link type="primary" @click="emit('openCards', deck)">卡片</el-button>
+          <el-button link type="primary" @click="emit('edit', deck)">编辑</el-button>
+          <el-button link type="primary" @click="emit('merge', deck)">合并</el-button>
           <el-button link type="primary" @click="goPrintDeck(deck)">打印</el-button>
-          <el-button link type="success" @click="emit('export', deck, 'MARKDOWN')">导出MD</el-button>
-          <el-button link type="warning" @click="emit('export', deck, 'ANKI_TSV')">导出Anki</el-button>
+          <el-button link type="success" @click="emit('export', deck, 'MARKDOWN')">MD</el-button>
+          <el-button link type="warning" @click="emit('export', deck, 'ANKI_TSV')">Anki</el-button>
           <el-button link type="danger" @click="emit('delete', deck)">删除</el-button>
         </div>
       </el-card>
@@ -47,6 +50,13 @@ defineProps<{
   shareCode: string
 }>()
 
+const goStudyDeck = (deck: UserDeckVO) => {
+  router.push({
+    path: `/learn/study/deck/${deck.deckId}`,
+    query: { deckName: deck.deckName }
+  })
+}
+
 const goPrintDeck = (deck: UserDeckVO) => {
   router.push({
     path: '/learn/wrong-book/print',
@@ -57,6 +67,8 @@ const goPrintDeck = (deck: UserDeckVO) => {
 const emit = defineEmits<{
   (e: 'update:shareCode', value: string): void
   (e: 'create'): void
+  (e: 'edit', deck: UserDeckVO): void
+  (e: 'merge', deck: UserDeckVO): void
   (e: 'preview'): void
   (e: 'clone'): void
   (e: 'openCards', deck: UserDeckVO): void
@@ -66,11 +78,11 @@ const emit = defineEmits<{
 </script>
 
 <style scoped lang="scss">
-.toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
-.deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .deck-head { display: flex; justify-content: space-between; align-items: center; }
 .deck-desc { font-size: 13px; color: #606266; min-height: 36px; }
 .deck-stats { font-size: 12px; color: #909399; margin-top: 8px; }
 .deck-share { font-size: 12px; color: #4f63f0; margin-top: 6px; }
-.deck-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.deck-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 10px; }
 </style>

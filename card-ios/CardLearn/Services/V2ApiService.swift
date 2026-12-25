@@ -211,6 +211,12 @@ final class V2ApiService: BaseApiService {
         return try await sendJSON(request, error: "导出收藏夹失败")
     }
 
+    /// POST /learning/deck/{targetDeckId}/merge-from/{sourceDeckId} (v4.5)
+    func mergeDecks(targetDeckId: Int, sourceDeckId: Int, token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/deck/\(targetDeckId)/merge-from/\(sourceDeckId)", method: "POST", body: nil, token: token)
+        return try await sendJSON(request, error: "合并卡组失败")
+    }
+
     // MARK: - v2.0 知识图谱与语义检索
 
     /// GET /content/graph/card/{cardId}

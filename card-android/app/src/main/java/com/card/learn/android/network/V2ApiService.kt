@@ -177,6 +177,13 @@ interface V2ApiService {
         @Header("Authorization") token: String
     ): APIResponse<Map<String, Any>>
 
+    @POST("learning/deck/{targetDeckId}/merge-from/{sourceDeckId}")
+    suspend fun mergeDecks(
+        @Path("targetDeckId") targetDeckId: Long,
+        @Path("sourceDeckId") sourceDeckId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
     // ---------- v2.0 知识图谱与语义检索 ----------
     @GET("content/graph/card/{cardId}")
     suspend fun graphCard(
