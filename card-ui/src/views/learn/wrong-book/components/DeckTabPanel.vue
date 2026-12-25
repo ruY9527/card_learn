@@ -26,9 +26,11 @@
         <div v-if="deck.shareCode" class="deck-share">分享码 {{ deck.shareCode }}</div>
         <div class="deck-actions">
           <el-button link type="primary" @click="goStudyDeck(deck)">开刷</el-button>
+          <el-button link type="primary" @click="goQuizDeck(deck)">快测</el-button>
           <el-button link type="primary" @click="emit('openCards', deck)">卡片</el-button>
           <el-button link type="primary" @click="emit('edit', deck)">编辑</el-button>
           <el-button link type="primary" @click="emit('merge', deck)">合并</el-button>
+          <el-button link type="warning" @click="emit('prune', deck)">瘦身</el-button>
           <el-button link type="primary" @click="goPrintDeck(deck)">打印</el-button>
           <el-button link type="success" @click="emit('export', deck, 'MARKDOWN')">MD</el-button>
           <el-button link type="warning" @click="emit('export', deck, 'ANKI_TSV')">Anki</el-button>
@@ -57,6 +59,13 @@ const goStudyDeck = (deck: UserDeckVO) => {
   })
 }
 
+const goQuizDeck = (deck: UserDeckVO) => {
+  router.push({
+    path: '/learn/quiz',
+    query: { mode: 'DECK', deckId: String(deck.deckId) }
+  })
+}
+
 const goPrintDeck = (deck: UserDeckVO) => {
   router.push({
     path: '/learn/wrong-book/print',
@@ -69,6 +78,7 @@ const emit = defineEmits<{
   (e: 'create'): void
   (e: 'edit', deck: UserDeckVO): void
   (e: 'merge', deck: UserDeckVO): void
+  (e: 'prune', deck: UserDeckVO): void
   (e: 'preview'): void
   (e: 'clone'): void
   (e: 'openCards', deck: UserDeckVO): void

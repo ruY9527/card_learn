@@ -150,6 +150,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getSubjectList } from '@/api/content'
@@ -162,6 +163,7 @@ import { flattenTree } from '@/utils/commonHelpers'
 
 type Phase = 'setup' | 'exam' | 'report'
 
+const route = useRoute()
 const phase = ref<Phase>('setup')
 const subjects = ref<any[]>([])
 const decks = ref<any[]>([])
@@ -311,13 +313,43 @@ const backToSetup = () => {
   report.value = null
 }
 
+const isTypingTarget = (target: EventTarget | null): boolean => {
+  const el = target as HTMLElement | null
+  if (!el || !el.tagName) return false
+  const tag = el.tagName.toUpperCase()
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable
+}
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (phase.value !== 'exam' || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return
+  if (e.code === 'Space') { e.preventDefault(); revealedAll.value = !revealedAll.value }
+  else if (e.key === '1') submitAnswer(0)
+  else if (e.key === '2') submitAnswer(1)
+  else if (e.key === '3') submitAnswer(2)
+  else if (e.key === 'ArrowLeft') goPrev()
+  else if (e.key === 'ArrowRight') goNext()
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', handleKeydown)
   loadHistory()
   try {
     const [subjectRes, deckRes] = await Promise.all([getSubjectList(), getDeckList()])
     subjects.value = subjectRes.data || []
     decks.value = deckRes.data || []
-    if (subjects.value.length > 0) {
+    const qMode = typeof route.query.mode === 'string' ? route.query.mode.toUpperCase() : ''
+    if (qMode === 'DECK' || qMode === 'CHAPTER' || qMode === 'WEAK_FIRST' || qMode === 'RANDOM') {
+      startForm.mode = qMode
+    }
+    const qDeckId = Number(route.query.deckId)
+    if (Number.isFinite(qDeckId) && qDeckId !== 0) startForm.deckId = qDeckId
+    const qSubjectId = Number(route.query.subjectId)
+    if (Number.isFinite(qSubjectId) && qSubjectId > 0) startForm.subjectId = qSubjectId
+    const qChapterId = Number(route.query.chapterId)
+    if (Number.isFinite(qChapterId) && qChapterId > 0) startForm.chapterId = qChapterId
+    const qCount = Number(route.query.count)
+    if (Number.isFinite(qCount) && qCount >= 5 && qCount <= 50) startForm.count = qCount
+    if (!startForm.subjectId && subjects.value.length > 0) {
       startForm.subjectId = subjects.value[0].subjectId
       loadChapters()
     }
@@ -327,6 +359,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
   if (timer) window.clearInterval(timer)
 })
 </script>

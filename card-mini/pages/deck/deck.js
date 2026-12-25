@@ -5,7 +5,9 @@ const {
   updateDeck,
   deleteDeck,
   previewDeckShare,
-  cloneDeck
+  cloneDeck,
+  mergeDecks,
+  pruneMasteredFromDeck
 } = require('../../utils/request')
 
 const THEMES = ['indigo', 'violet', 'emerald', 'amber', 'rose']
@@ -113,6 +115,50 @@ Page({
       this.setData({ showEditor: false }, () => this.fetchDecks())
     }).catch(err => {
       wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
+    })
+  },
+
+  handleMerge(e) {
+    const deck = e.currentTarget.dataset.deck
+    if (!deck) return
+    const targets = this.data.decks.filter(d => d.deckId !== deck.deckId)
+    if (targets.length === 0) {
+      wx.showToast({ title: '暂无可合并的目标卡组', icon: 'none' })
+      return
+    }
+    wx.showActionSheet({
+      itemList: targets.slice(0, 6).map(d => d.deckName),
+      success: res => {
+        const target = targets[res.tapIndex]
+        if (!target) return
+        mergeDecks(target.deckId, deck.deckId).then(r => {
+          const data = (r && r.data) || {}
+          wx.showToast({ title: `已合并（共 ${data.cardCount || 0} 张）`, icon: 'success' })
+          this.fetchDecks()
+        }).catch(err => {
+          wx.showToast({ title: (err && err.message) || '合并失败', icon: 'none' })
+        })
+      }
+    })
+  },
+
+  handlePruneMastered(e) {
+    const deck = e.currentTarget.dataset.deck
+    if (!deck) return
+    wx.showModal({
+      title: '硬骨头瘦身',
+      content: `移出「${deck.deckName}」中已掌握的卡片？不会删除卡片本身或学习进度。`,
+      confirmText: '瘦身',
+      success: res => {
+        if (!res.confirm) return
+        pruneMasteredFromDeck(deck.deckId).then(r => {
+          const data = (r && r.data) || {}
+          wx.showToast({ title: `保留 ${data.cardCount || 0} 张未掌握`, icon: 'success' })
+          this.fetchDecks()
+        }).catch(err => {
+          wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
+        })
+      }
     })
   },
 

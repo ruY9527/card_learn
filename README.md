@@ -218,6 +218,15 @@ Android 额外支持：
 
 ## 版本历史
 
+### v4.6 (2026-12-25)
+
+**卡组硬骨头瘦身、专项快测直达、乱序重刷与小程序卡组闭环（零新增表）**
+- Phase 1 卡组瘦身 API 与跨端齐平：扩展 `IUserDeckService` / `UserDeckServiceImpl` / `UserDeckController` 新增 `POST /learning/deck/{deckId}/prune-mastered`（严格校验本人归属防 IDOR，单事务移出 `status = MASTERED` 关联，不删卡片本体与学习进度）；同步至 Web `deepStudy.ts`、小程序 `v2.js` 与三原生端 `V2ApiService`（四端均达成 **`48/87`**）；新增 `DeckPruneMasteredTest.java`（3 用例）
+- Phase 2 卡组乱序重刷与快测直达/快捷键：`views/learn/study/deck.vue` 新增「乱序」开关（Fisher-Yates）与结算页「只重刷不熟/模糊」按钮；`views/learn/quiz/index.vue` 支持读取 `?mode=&deckId=&subjectId=&chapterId=&count=` 自动回填并新增 `Space` / `1/2/3` / `ArrowLeft` / `ArrowRight` 快捷键；`DeckTabPanel.vue` 与收藏夹 Tab 新增「快测」「收藏快测」「瘦身」入口
+- Phase 3 首页卡组快捷进度区：新增 `HomeDeckProgressStrip.vue` 挂载于 `views/learn/index.vue`（展示前 4 个卡组掌握度进度条，点击直达卡组开刷）
+- Phase 4 小程序卡组闭环：`card-mini/pages/deck/deck.*` 接通 v4.5「合并」与 v4.6「瘦身」按钮并保持 UI 门禁 5/5 全绿
+- Phase 5 基线与门禁：`plan/routes_baseline.txt` 322 → **323 条**；6 项检查（架构/JDK8/小程序 UI/API 契约 `48/87`/Web 构建/**268 个后端单测**）全部通过
+
 ### v4.5 (2026-12-25)
 
 **自定义卡组沉浸式刷卡与一键合并、错题收藏速览抽屉及今日备考目标进度条（零新增表）**

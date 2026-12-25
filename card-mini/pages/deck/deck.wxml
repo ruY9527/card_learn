@@ -41,6 +41,8 @@
             <text class="foot-text">分享码 {{item.shareCode}}</text>
           </view>
           <view class="foot-right">
+            <view class="foot-btn" data-deck="{{item}}" bindtap="handleMerge">合并</view>
+            <view class="foot-btn" data-deck="{{item}}" bindtap="handlePruneMastered">瘦身</view>
             <view class="foot-btn" data-deck="{{item}}" bindtap="openEdit">编辑</view>
             <view class="foot-btn is-danger" data-deck="{{item}}" bindtap="handleDelete">删除</view>
           </view>

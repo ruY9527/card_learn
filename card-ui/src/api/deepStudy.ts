@@ -315,6 +315,9 @@ export const createDeckFromFavorites = (data?: { subjectId?: number; deckName?: 
 export const mergeDecks = (targetDeckId: number, sourceDeckId: number) =>
   request.post<any, { data: UserDeckVO }>(`/learning/deck/${targetDeckId}/merge-from/${sourceDeckId}`)
 
+export const pruneMasteredFromDeck = (deckId: number) =>
+  request.post<any, { data: UserDeckVO }>(`/learning/deck/${deckId}/prune-mastered`)
+
 // ==================== 冲刺快测 ====================
 
 export const startQuiz = (data: QuizStartDTO) =>

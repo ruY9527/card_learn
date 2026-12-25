@@ -43,4 +43,7 @@ public interface IUserDeckService {
 
     /** 将源卡组卡片去重合并入目标卡组（v4.5，严格校验本人归属与 500 上限） */
     UserDeckVO mergeDecks(Long userId, Long targetDeckId, Long sourceDeckId);
+
+    /** 一键移出本卡组中当前用户已掌握的卡片（v4.6，不删除卡片本体与进度） */
+    UserDeckVO pruneMastered(Long userId, Long deckId);
 }

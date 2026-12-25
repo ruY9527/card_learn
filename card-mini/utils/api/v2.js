@@ -100,7 +100,10 @@ const createV2Apis = (request) => ({
   exportFavorites: (subjectId) => request({ url: '/learning/favorite/export', data: subjectId ? { subjectId } : {}, needAuth: true }),
 
   // v4.5 自定义卡组一键合并
-  mergeDecks: (targetDeckId, sourceDeckId) => request({ url: `/learning/deck/${targetDeckId}/merge-from/${sourceDeckId}`, method: 'POST', needAuth: true })
+  mergeDecks: (targetDeckId, sourceDeckId) => request({ url: `/learning/deck/${targetDeckId}/merge-from/${sourceDeckId}`, method: 'POST', needAuth: true }),
+
+  // v4.6 一键移出卡组内已掌握卡片
+  pruneMasteredFromDeck: (deckId) => request({ url: `/learning/deck/${deckId}/prune-mastered`, method: 'POST', needAuth: true })
 })
 
 module.exports = { createV2Apis }

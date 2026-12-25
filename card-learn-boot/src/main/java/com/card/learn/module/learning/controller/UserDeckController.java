@@ -123,6 +123,12 @@ public class UserDeckController {
         return Result.success(deckService.mergeDecks(securityUtils.getCurrentUserId(), targetDeckId, sourceDeckId));
     }
 
+    @PostMapping("/{deckId}/prune-mastered")
+    @ApiOperation("一键移出本卡组中当前用户已掌握的卡片（v4.6）")
+    public Result<UserDeckVO> pruneMastered(@PathVariable Long deckId) {
+        return Result.success(deckService.pruneMastered(securityUtils.getCurrentUserId(), deckId));
+    }
+
     @GetMapping("/{deckId}/export")
     @ApiOperation("导出个人卡组（Markdown / Anki TSV / JSON）")
     public ResponseEntity<byte[]> exportDeck(

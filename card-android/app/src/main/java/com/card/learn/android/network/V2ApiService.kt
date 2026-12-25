@@ -184,6 +184,12 @@ interface V2ApiService {
         @Header("Authorization") token: String
     ): APIResponse<Map<String, Any>>
 
+    @POST("learning/deck/{deckId}/prune-mastered")
+    suspend fun pruneMasteredFromDeck(
+        @Path("deckId") deckId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
     // ---------- v2.0 知识图谱与语义检索 ----------
     @GET("content/graph/card/{cardId}")
     suspend fun graphCard(

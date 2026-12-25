@@ -3,6 +3,7 @@ package com.card.learn.module.learning.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.constant.AppMessages;
+import com.card.learn.common.constant.StudyStatus;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.util.ClozeSyntaxUtil;
 import com.card.learn.module.learning.mapper.BizUserDeckCardMapper;
@@ -262,6 +263,34 @@ public class UserDeckServiceImpl implements IUserDeckService {
             existingCount += toAdd.size();
         }
         return packSupport.toVO(target, existingCount);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserDeckVO pruneMastered(Long userId, Long deckId) {
+        requireUser(userId);
+        BizUserDeck deck = requireOwnedDeck(userId, deckId);
+        List<DeckCardVO> cards = deckCardMapper.selectDeckCards(deck.getDeckId(), userId, null);
+        List<Long> masteredIds = new ArrayList<Long>();
+        int totalCount = 0;
+        if (!CollectionUtils.isEmpty(cards)) {
+            for (DeckCardVO card : cards) {
+                if (card == null || card.getCardId() == null) {
+                    continue;
+                }
+                totalCount++;
+                if (Integer.valueOf(StudyStatus.MASTERED.getCode()).equals(card.getStatus())) {
+                    masteredIds.add(card.getCardId());
+                }
+            }
+        }
+        int removed = 0;
+        if (!masteredIds.isEmpty()) {
+            removed = deckCardMapper.delete(Wrappers.<BizUserDeckCard>lambdaQuery()
+                    .eq(BizUserDeckCard::getDeckId, deck.getDeckId())
+                    .in(BizUserDeckCard::getCardId, masteredIds));
+        }
+        return packSupport.toVO(deck, Math.max(0, totalCount - removed));
     }
 
     private BizUserDeck requirePublicDeck(String shareCode) {

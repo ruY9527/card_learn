@@ -71,6 +71,7 @@
             @create="openCreateDeck"
             @edit="openEditDeck"
             @merge="openMergeDeck"
+            @prune="handlePruneMastered"
             @preview="handleSharePreview"
             @clone="handleClone"
             @open-cards="openDeckCards"
@@ -83,6 +84,7 @@
           <div class="batch-bar">
             <el-button @click="handleExportFavorites">导出收藏 Markdown</el-button>
             <el-button @click="goPrint('favorite')">A4 打印讲义</el-button>
+            <el-button @click="$router.push({ path: '/learn/quiz', query: { mode: 'DECK', deckId: '-1' } })">收藏快测</el-button>
             <el-button type="primary" plain @click="handlePackFavoritesToDeck">打包为专项卡组</el-button>
           </div>
           <el-table :data="favorites" v-loading="loading" border>
@@ -198,7 +200,7 @@ import {
   getWrongBookSummary, getWrongBookList, getWrongWeeklyDigest, dismissWrongCard,
   batchDismissWrongCards, exportWrongBook, exportFavorites, updateFavoriteRemark,
   getDeckList, createDeck, updateDeck, createDeckFromWrongBook, createDeckFromFavorites,
-  deleteDeck, getDeckCards, addDeckCards, removeDeckCards, mergeDecks,
+  deleteDeck, getDeckCards, addDeckCards, removeDeckCards, mergeDecks, pruneMasteredFromDeck,
   previewDeckShare, cloneDeck, getFavoriteList
 } from '@/api/deepStudy'
 import { downloadUserDeckExport } from '@/api/contentPipeline'
@@ -351,6 +353,12 @@ const handleConfirmMerge = async () => {
   const res = await mergeDecks(mergeTargetDeckId.value, mergeSourceDeck.value.deckId)
   ElMessage.success(`合并完成，目标卡组当前共 ${res.data.cardCount} 张`)
   mergeVisible.value = false; loadDecks()
+}
+const handlePruneMastered = async (deck: UserDeckVO) => {
+  if (!(await ElMessageBox.confirm(`确认移出「${deck.deckName}」中已掌握的卡片？仅移出关联，不会删除卡片或学习进度。`, '硬骨头瘦身', { type: 'warning' }).catch(() => false))) return
+  const res = await pruneMasteredFromDeck(deck.deckId)
+  ElMessage.success(`瘦身完成，当前保留 ${res.data.cardCount} 张未掌握卡片`)
+  loadDecks()
 }
 const handleDeleteDeck = async (deck: UserDeckVO) => {
   if (!(await ElMessageBox.confirm(`确定删除「${deck.deckName}」？`, '提示', { type: 'warning' }).catch(() => false))) return

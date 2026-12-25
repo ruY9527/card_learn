@@ -217,6 +217,12 @@ final class V2ApiService: BaseApiService {
         return try await sendJSON(request, error: "合并卡组失败")
     }
 
+    /// POST /learning/deck/{deckId}/prune-mastered (v4.6)
+    func pruneMasteredFromDeck(deckId: Int, token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/deck/\(deckId)/prune-mastered", method: "POST", body: nil, token: token)
+        return try await sendJSON(request, error: "移出已掌握卡片失败")
+    }
+
     // MARK: - v2.0 知识图谱与语义检索
 
     /// GET /content/graph/card/{cardId}

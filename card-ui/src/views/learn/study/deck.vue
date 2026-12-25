@@ -10,7 +10,13 @@
           {{ currentIndex + 1 }} / {{ cards.length }}
         </span>
       </div>
-      <el-button plain size="small" @click="goPrint">A4 打印</el-button>
+      <div class="nav-ops">
+        <el-button :type="shuffled ? 'primary' : 'default'" plain size="small" @click="toggleShuffle">
+          {{ shuffled ? '已乱序' : '乱序' }}
+        </el-button>
+        <el-button plain size="small" @click="goQuiz">快测</el-button>
+        <el-button plain size="small" @click="goPrint">A4 打印</el-button>
+      </div>
     </header>
 
     <div v-if="loading" class="state-box">正在加载卡组卡片…</div>
@@ -31,7 +37,10 @@
       </div>
       <el-progress :percentage="masteryPercent" :stroke-width="10" style="margin: 20px 0" />
       <div class="summary-actions">
-        <el-button type="primary" @click="restart">再刷一遍</el-button>
+        <el-button v-if="weakCards.length > 0" type="warning" @click="retryWeakOnly">
+          只重刷不熟/模糊（{{ weakCards.length }} 张）
+        </el-button>
+        <el-button type="primary" @click="restartAll">再刷全组</el-button>
         <el-button @click="router.push('/learn/wrong-book')">返回卡组列表</el-button>
       </div>
     </el-card>
@@ -86,7 +95,10 @@ const deckName = computed(() => (typeof route.query.deckName === 'string' ? rout
 
 const loading = ref(false)
 const submitting = ref(false)
+const allCards = ref<DeckCardVO[]>([])
 const cards = ref<DeckCardVO[]>([])
+const weakCards = ref<DeckCardVO[]>([])
+const shuffled = ref(false)
 const currentIndex = ref(0)
 const flipped = ref(false)
 const finished = ref(false)
@@ -100,53 +112,20 @@ const masteryPercent = computed(() =>
   stats.total === 0 ? 0 : Math.round((stats.mastered / stats.total) * 100)
 )
 
-const loadCards = async () => {
-  if (!deckId.value) return
-  loading.value = true
-  try {
-    cards.value = (await getDeckCards(deckId.value)).data || []
-  } catch {
-    cards.value = []
-    ElMessage.error('加载卡组卡片失败')
-  } finally {
-    loading.value = false
+const shuffleArray = (list: DeckCardVO[]): DeckCardVO[] => {
+  const arr = list.slice()
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const tmp = arr[i]
+    arr[i] = arr[j]
+    arr[j] = tmp
   }
+  return arr
 }
 
-const toggleFlip = () => { flipped.value = !flipped.value }
-
-const rate = async (status: 0 | 1 | 2) => {
-  if (!currentCard.value || submitting.value) return
-  const userId = userStore.userInfo?.userId
-  if (!userId) {
-    ElMessage.warning('请先登录')
-    return
-  }
-  submitting.value = true
-  try {
-    await submitSimpleReview({
-      cardId: currentCard.value.cardId,
-      userId,
-      status,
-      source: 'web_deck'
-    })
-    stats.total++
-    if (status === 2) stats.mastered++
-    else if (status === 1) stats.fuzzy++
-    else stats.again++
-
-    flipped.value = false
-    if (currentIndex.value + 1 >= cards.value.length) {
-      finished.value = true
-    } else {
-      currentIndex.value++
-    }
-  } finally {
-    submitting.value = false
-  }
-}
-
-const restart = () => {
+const resetSession = (source: DeckCardVO[]) => {
+  cards.value = shuffled.value ? shuffleArray(source) : source.slice()
+  weakCards.value = []
   currentIndex.value = 0
   flipped.value = false
   finished.value = false
@@ -156,47 +135,86 @@ const restart = () => {
   stats.again = 0
 }
 
-const goPrint = () => {
-  router.push({
-    path: '/learn/wrong-book/print',
-    query: { mode: 'deck', deckId: String(deckId.value), deckName: deckName.value }
-  })
-}
-
-const handleKeydown = (e: KeyboardEvent) => {
-  if (finished.value || !currentCard.value || e.ctrlKey || e.metaKey || e.altKey) return
-  if (e.code === 'Space') {
-    e.preventDefault()
-    toggleFlip()
-  } else if (flipped.value && e.key === '1') {
-    rate(0)
-  } else if (flipped.value && e.key === '2') {
-    rate(1)
-  } else if (flipped.value && e.key === '3') {
-    rate(2)
+const loadCards = async () => {
+  if (!deckId.value) return
+  loading.value = true
+  try {
+    allCards.value = (await getDeckCards(deckId.value)).data || []
+    resetSession(allCards.value)
+  } catch {
+    allCards.value = []
+    cards.value = []
+    ElMessage.error('加载卡组卡片失败')
+  } finally {
+    loading.value = false
   }
 }
 
-onMounted(() => {
-  window.addEventListener('keydown', handleKeydown)
-  loadCards()
-})
+const toggleShuffle = () => {
+  shuffled.value = !shuffled.value
+  resetSession(allCards.value)
+  ElMessage.success(shuffled.value ? '已开启乱序刷卡并重开' : '已恢复顺序刷卡并重开')
+}
+
+const toggleFlip = () => { flipped.value = !flipped.value }
+
+const rate = async (status: 0 | 1 | 2) => {
+  if (!currentCard.value || submitting.value) return
+  const userId = userStore.userInfo?.userId
+  if (!userId) { ElMessage.warning('请先登录'); return }
+  submitting.value = true
+  try {
+    const card = currentCard.value
+    await submitSimpleReview({ cardId: card.cardId, userId, status, source: 'web_deck' })
+    stats.total++
+    if (status === 2) {
+      stats.mastered++
+    } else if (status === 1) {
+      stats.fuzzy++
+      weakCards.value.push(card)
+    } else {
+      stats.again++
+      weakCards.value.push(card)
+    }
+    flipped.value = false
+    if (currentIndex.value + 1 >= cards.value.length) finished.value = true
+    else currentIndex.value++
+  } finally {
+    submitting.value = false
+  }
+}
+
+const retryWeakOnly = () => {
+  const retryList = weakCards.value.slice()
+  if (retryList.length === 0) return
+  resetSession(retryList)
+}
+
+const restartAll = () => resetSession(allCards.value)
+const goQuiz = () => router.push({ path: '/learn/quiz', query: { mode: 'DECK', deckId: String(deckId.value) } })
+const goPrint = () => router.push({ path: '/learn/wrong-book/print', query: { mode: 'deck', deckId: String(deckId.value), deckName: deckName.value } })
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (finished.value || !currentCard.value || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.code === 'Space') { e.preventDefault(); toggleFlip() }
+  else if (flipped.value && e.key === '1') rate(0)
+  else if (flipped.value && e.key === '2') rate(1)
+  else if (flipped.value && e.key === '3') rate(2)
+}
+
+onMounted(() => { window.addEventListener('keydown', handleKeydown); loadCards() })
 onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 </script>
 
 <style scoped lang="scss">
 .deck-study-page { min-height: 100vh; background: #f5f7fb; padding-bottom: 48px; }
-.study-nav {
-  max-width: 860px; margin: 0 auto; padding: 20px 24px;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-}
+.study-nav { max-width: 860px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .nav-title { display: flex; align-items: baseline; gap: 12px; h2 { margin: 0; font-size: 20px; color: #1a1a2e; } }
+.nav-ops { display: flex; gap: 8px; }
 .progress-text { font-size: 13px; color: #606266; }
 .state-box, .stage, .summary-card { max-width: 860px; margin: 0 auto; padding: 0 24px; }
 .state-box { padding-top: 60px; text-align: center; color: #606266; }
-.flashcard {
-  min-height: 280px; cursor: pointer; border-radius: 16px; padding: 8px;
-}
+.flashcard { min-height: 280px; cursor: pointer; border-radius: 16px; padding: 8px; }
 .card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .hint-text { font-size: 12px; color: #909399; }
 .card-body { font-size: 16px; line-height: 1.75; color: #1f2937; }
@@ -205,5 +223,5 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 .rate-bar { display: flex; justify-content: center; gap: 16px; margin-top: 24px; }
 .summary-card { text-align: center; padding: 28px; margin-top: 20px; h3 { margin: 0 0 20px; font-size: 20px; } }
 .summary-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.summary-actions { display: flex; justify-content: center; gap: 12px; }
+.summary-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
 </style>
