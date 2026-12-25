@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v4.2 (2026-12-25)
+
+**错题/收藏 A4 打印自测讲义、AI 临界服务解压、Web 双页拆分与跨端 API 契约巡检（零新增表、零新增路由）**
+- Phase 1 错题/收藏 A4 打印讲义：新增 `views/learn/wrong-book/print.vue` 并注册路由 `/learn/wrong-book/print`（支持 `?mode=wrong|favorite&subjectId=&limit=`，含模式切换、遮挡答案自测、单/双栏紧凑、连续失败/个人备注附注与 `window.print()`）；`wrong-book/index.vue` 双 Tab 新增「A4 打印讲义」按钮，`CommandPalette` 新增「打印错题讲义 (A4)」「打印收藏讲义 (A4)」快捷动作
+- Phase 2 后端 AI 服务解压：抽出 `AiCardPersistSupport`（`AiCardServiceImpl` 376 → 259 行）与纯静态辅助类 `AiCompanionFormatSupport`（`AiCompanionServiceImpl` 376 → 270 行，构造签名保持不变），外部契约与单测零回归
+- Phase 3 Web 双页瘦身：`views/learn/index.vue` 583 → 212 行（拆出 `LearnStatsSection`、`LearnRecommendSection`、`LearnProfileDialog`）；`views/learn/wrong-book/index.vue` 537 → 354 行（拆出 `WrongWeeklyDigestCard`、`DeckTabPanel`），全仓最大 `.vue` 文件降至 562 行
+- Phase 4 跨端巡检与门禁：新增只读巡检脚本 `scripts/check_api_parity.py`（实测三原生端 `V2ApiService` 均为 `46/85`，小程序 `45/85`）；路由保持 **321 条**零差异，5 项既有质量门禁全部通过（256 个后端单测 `Failures: 0, Errors: 0`）
+
 ### v4.1 (2026-12-25)
 
 **收藏夹 Markdown 导出、小程序收藏闭环、临界服务解压与卡片管理页拆分（零新增表）**

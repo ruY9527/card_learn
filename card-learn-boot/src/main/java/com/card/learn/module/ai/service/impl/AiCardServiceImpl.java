@@ -18,16 +18,9 @@ import com.card.learn.module.ai.service.AiCardService;
 import com.card.learn.module.ai.service.AiConfigService;
 import com.card.learn.module.ai.service.AiQuotaService;
 import com.card.learn.module.ai.support.AiCardJsonParser;
+import com.card.learn.module.ai.support.AiCardPersistSupport;
 import com.card.learn.module.ai.support.AiCardQualityValidator;
 import com.card.learn.module.ai.support.AiPromptTemplates;
-import com.card.learn.module.content.model.entity.BizCard;
-import com.card.learn.module.content.model.entity.BizCardDraft;
-import com.card.learn.module.content.model.entity.BizCardTag;
-import com.card.learn.module.content.model.entity.BizTag;
-import com.card.learn.module.content.service.IBizCardDraftService;
-import com.card.learn.module.content.service.IBizCardService;
-import com.card.learn.module.content.service.IBizCardTagService;
-import com.card.learn.module.content.service.IBizTagService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,11 +30,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * AI 卡片服务实现
@@ -64,10 +54,7 @@ public class AiCardServiceImpl implements AiCardService {
     private static final String SAVE_TARGET_AUDIT = "AUDIT";
     private static final String SCENE_CONVERT = "CONVERT";
 
-    private final IBizCardService cardService;
-    private final IBizTagService tagService;
-    private final IBizCardTagService cardTagService;
-    private final IBizCardDraftService draftService;
+    private final AiCardPersistSupport persistSupport;
     private final AiConfigService aiConfigService;
     private final AiQuotaService aiQuotaService;
     private final OpenAiCompatibleClient llmClient;
@@ -78,11 +65,10 @@ public class AiCardServiceImpl implements AiCardService {
 
     @Override
     public List<AiCardDTO> convertText(String content) {
-        List<AiCardDTO> result = new ArrayList<>();
+        List<AiCardDTO> result = new ArrayList<AiCardDTO>();
         if (content == null || content.trim().isEmpty()) {
             return result;
         }
-
         String[] paragraphs = content.split("\n\n");
         for (int i = 0; i < paragraphs.length && i < MAX_PARAGRAPHS; i++) {
             String paragraph = paragraphs[i].trim();
@@ -182,12 +168,12 @@ public class AiCardServiceImpl implements AiCardService {
         if (!SAVE_TARGET_PUBLISHED.equals(target) && !SAVE_TARGET_AUDIT.equals(target)) {
             throw new BusinessException(AppMessages.AI_BATCH_TARGET_INVALID);
         }
-        Map<String, Long> tagIdMap = resolveTagIds(cards);
+        Map<String, Long> tagIdMap = persistSupport.resolveTagIds(cards);
         if (SAVE_TARGET_AUDIT.equals(target)) {
-            saveDraftCards(subjectId, cards, tagIdMap);
+            persistSupport.saveDraftCards(subjectId, securityUtils.getCurrentUserId(), cards, tagIdMap);
             return;
         }
-        savePublishedCards(subjectId, cards, tagIdMap);
+        persistSupport.savePublishedCards(subjectId, cards, tagIdMap);
     }
 
     @Override
@@ -214,107 +200,6 @@ public class AiCardServiceImpl implements AiCardService {
         return stats;
     }
 
-    private void savePublishedCards(Long subjectId, List<AiCardDTO> cards, Map<String, Long> tagIdMap) {
-        for (AiCardDTO cardDto : cards) {
-            BizCard card = new BizCard();
-            card.setSubjectId(subjectId);
-            card.setFrontContent(cardDto.getFrontContent());
-            card.setBackContent(cardDto.getBackContent());
-            card.setDifficultyLevel(cardDto.getDifficultyLevel());
-            cardService.save(card);
-            saveCardTags(card.getCardId(), cardDto.getTags(), tagIdMap);
-        }
-    }
-
-    private void saveDraftCards(Long subjectId, List<AiCardDTO> cards, Map<String, Long> tagIdMap) {
-        Long createBy = securityUtils.getCurrentUserId();
-        for (AiCardDTO cardDto : cards) {
-            BizCardDraft draft = new BizCardDraft();
-            draft.setSubjectId(subjectId);
-            draft.setFrontContent(cardDto.getFrontContent());
-            draft.setBackContent(cardDto.getBackContent());
-            draft.setDifficultyLevel(cardDto.getDifficultyLevel());
-            draft.setCreateBy(createBy);
-            draft.setAuditStatus("0");
-            draft.setTagIds(buildTagIdsJson(cardDto.getTags(), tagIdMap));
-            draft.setCreateTime(LocalDateTime.now());
-            draftService.save(draft);
-        }
-    }
-
-    private void saveCardTags(Long cardId, List<String> tags, Map<String, Long> tagIdMap) {
-        if (tags == null) {
-            return;
-        }
-        for (String tagName : tags) {
-            Long tagId = tagIdMap.get(tagName);
-            if (tagId == null) {
-                continue;
-            }
-            BizCardTag cardTag = new BizCardTag();
-            cardTag.setCardId(cardId);
-            cardTag.setTagId(tagId);
-            cardTagService.save(cardTag);
-        }
-    }
-
-    private String buildTagIdsJson(List<String> tags, Map<String, Long> tagIdMap) {
-        if (tags == null || tags.isEmpty()) {
-            return null;
-        }
-        StringBuilder builder = new StringBuilder("[");
-        boolean first = true;
-        for (String tagName : tags) {
-            Long tagId = tagIdMap.get(tagName);
-            if (tagId == null) {
-                continue;
-            }
-            if (!first) {
-                builder.append(',');
-            }
-            builder.append(tagId);
-            first = false;
-        }
-        if (first) {
-            return null;
-        }
-        builder.append(']');
-        return builder.toString();
-    }
-
-    /**
-     * 批量查询/创建标签，返回标签名到标签ID的映射，避免逐卡逐标签查询
-     */
-    private Map<String, Long> resolveTagIds(List<AiCardDTO> cards) {
-        Set<String> tagNames = new LinkedHashSet<>();
-        for (AiCardDTO card : cards) {
-            if (card.getTags() != null) {
-                tagNames.addAll(card.getTags());
-            }
-        }
-
-        Map<String, Long> tagIdMap = new HashMap<>();
-        if (tagNames.isEmpty()) {
-            return tagIdMap;
-        }
-
-        List<BizTag> existing = tagService.lambdaQuery()
-                .in(BizTag::getTagName, tagNames)
-                .list();
-        existing.forEach(tag -> tagIdMap.put(tag.getTagName(), tag.getTagId()));
-
-        for (String tagName : tagNames) {
-            if (tagIdMap.containsKey(tagName)) {
-                continue;
-            }
-            BizTag tag = new BizTag();
-            tag.setTagName(tagName);
-            tagService.save(tag);
-            tagIdMap.put(tagName, tag.getTagId());
-        }
-        return tagIdMap;
-    }
-
     private void recordConvertUsage(Long userId, String modelName, int promptTokens, int completionTokens,
                                     int totalTokens, long latencyMs, boolean success, String errorMsg) {
         AiUsageRecordDTO record = new AiUsageRecordDTO();
@@ -336,10 +221,7 @@ public class AiCardServiceImpl implements AiCardService {
         if (configured < CARD_MIN_MAX_TOKENS) {
             return CARD_MIN_MAX_TOKENS;
         }
-        if (configured > CARD_MAX_MAX_TOKENS) {
-            return CARD_MAX_MAX_TOKENS;
-        }
-        return configured;
+        return Math.min(configured, CARD_MAX_MAX_TOKENS);
     }
 
     private AiUsageSummaryVO defaultSummary(AiUsageSummaryVO summary) {

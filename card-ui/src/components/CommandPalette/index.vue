@@ -107,6 +107,8 @@ const commands: CommandItem[] = [
   { key: 'cmd-audio', group: '页面跳转', path: '/learn/audio', title: '通勤语音听背', desc: '卡片语音朗读与听背', keywords: 'audio 听背 语音 音频' },
   { key: 'cmd-sprint', group: '页面跳转', path: '/learn/sprint', title: '考前高危预测与速查讲义', desc: '考点预测与速查', keywords: 'sprint 冲刺 预测 讲义 高危' },
   { key: 'cmd-sprint-print', group: '页面跳转', path: '/learn/sprint/print', title: 'A4 考前打印讲义', desc: '直出 A4 纸质急救册', keywords: 'print a4 打印 讲义 纸质 速查' },
+  { key: 'cmd-wrong-print', group: '页面跳转', path: '/learn/wrong-book/print?mode=wrong', title: '打印错题讲义 (A4)', desc: '错题本 A4 自测打印排版', keywords: 'wrong print a4 错题 打印 讲义' },
+  { key: 'cmd-fav-print', group: '页面跳转', path: '/learn/wrong-book/print?mode=favorite', title: '打印收藏讲义 (A4)', desc: '收藏夹 A4 自测打印排版', keywords: 'favorite print a4 收藏 打印 讲义' },
   { key: 'cmd-focus', group: '页面跳转', path: '/learn/focus', title: '专注番茄钟', desc: '沉浸计时与阶段战报', keywords: 'focus pomodoro 番茄钟 专注 计时' },
   { key: 'act-theme', group: '页面跳转', title: '切换亮 / 暗色模式', desc: '桌面端主题切换并持久化', keywords: 'theme dark light 暗色 深色 亮色 主题 夜间', action: 'toggle-theme' },
   { key: 'act-ics', group: '页面跳转', title: '导出备考日历 (.ics)', desc: '下载周里程碑与考试日日程', keywords: 'ics calendar 日历 导出 备考 日程', action: 'export-ics' },

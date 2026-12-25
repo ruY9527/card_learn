@@ -21,6 +21,7 @@ import com.card.learn.module.ai.service.AiCompanionService;
 import com.card.learn.module.ai.service.AiConfigService;
 import com.card.learn.module.ai.service.AiQuotaService;
 import com.card.learn.module.ai.support.AiCompanionCacheSupport;
+import com.card.learn.module.ai.support.AiCompanionFormatSupport;
 import com.card.learn.module.ai.support.AiFeynmanResultParser;
 import com.card.learn.module.ai.support.AiPromptTemplates;
 import com.card.learn.module.ai.support.ContentHashUtil;
@@ -49,7 +50,6 @@ public class AiCompanionServiceImpl implements AiCompanionService {
     private static final int RELATED_LIMIT = 3;
     private static final int DEFAULT_HISTORY_LIMIT = 10;
     private static final int MAX_HISTORY_LIMIT = 50;
-    private static final int MAX_RELATED_BACK_LENGTH = 800;
     private static final int USER_ANSWER_MIN_LENGTH = 10;
     private static final int USER_ANSWER_MAX_LENGTH = 1000;
 
@@ -78,8 +78,8 @@ public class AiCompanionServiceImpl implements AiCompanionService {
             if (cached != null) {
                 cacheSupport.recordUsage(userId, SCENE_EXPLAIN, card.getCardId(), cached.getModelName(),
                         null, 0L, true, true, null);
-                return buildCompanionVO(card.getCardId(), ACTION_EXPLAIN, cached.getResultMarkdown(),
-                        cached.getModelName(), true, contentHash, null);
+                return AiCompanionFormatSupport.buildCompanionVO(card.getCardId(), ACTION_EXPLAIN,
+                        cached.getResultMarkdown(), cached.getModelName(), true, contentHash, null);
             }
         }
         LlmRuntimeConfig config = aiConfigService.getRequiredRuntimeConfig();
@@ -93,15 +93,14 @@ public class AiCompanionServiceImpl implements AiCompanionService {
         }
         try {
             response = llmClient.chat(config, LlmChatRequest.of(config.getModel(),
-                    AiPromptTemplates.EXPLAIN_SYSTEM_PROMPT,
-                    userPrompt,
-                    config.getMaxTokens()));
+                    AiPromptTemplates.EXPLAIN_SYSTEM_PROMPT, userPrompt, config.getMaxTokens()));
             String markdown = requireContent(response);
             String modelName = resolveModelName(response, config);
             cacheSupport.upsertCache(card.getCardId(), ACTION_EXPLAIN, contentHash, markdown, null, modelName);
             cacheSupport.recordUsage(userId, SCENE_EXPLAIN, card.getCardId(), modelName, response,
                     System.currentTimeMillis() - start, false, true, null);
-            AiCompanionVO vo = buildCompanionVO(card.getCardId(), ACTION_EXPLAIN, markdown, modelName, false, contentHash, null);
+            AiCompanionVO vo = AiCompanionFormatSupport.buildCompanionVO(card.getCardId(), ACTION_EXPLAIN,
+                    markdown, modelName, false, contentHash, null);
             vo.setRagSources(rag.getSources());
             return vo;
         } catch (RuntimeException e) {
@@ -122,8 +121,9 @@ public class AiCompanionServiceImpl implements AiCompanionService {
         if (cached != null) {
             cacheSupport.recordUsage(userId, SCENE_COMPARE, card.getCardId(), cached.getModelName(),
                     null, 0L, true, true, null);
-            return buildCompanionVO(card.getCardId(), ACTION_COMPARE, cached.getResultMarkdown(),
-                    cached.getModelName(), true, contentHash, parseIds(cached.getRelatedCardIds()));
+            return AiCompanionFormatSupport.buildCompanionVO(card.getCardId(), ACTION_COMPARE,
+                    cached.getResultMarkdown(), cached.getModelName(), true, contentHash,
+                    AiCompanionFormatSupport.parseIds(cached.getRelatedCardIds()));
         }
         LlmRuntimeConfig config = aiConfigService.getRequiredRuntimeConfig();
         consumeQuota(userId);
@@ -131,19 +131,20 @@ public class AiCompanionServiceImpl implements AiCompanionService {
         LlmChatResponse response = null;
         try {
             List<BizCard> related = findRelatedCards(card);
-            String relatedText = buildRelatedCardsText(related);
+            String relatedText = AiCompanionFormatSupport.buildRelatedCardsText(related);
             response = llmClient.chat(config, LlmChatRequest.of(config.getModel(),
                     AiPromptTemplates.COMPARE_SYSTEM_PROMPT,
                     AiPromptTemplates.compareUserPrompt(card.getFrontContent(), card.getBackContent(), relatedText),
                     config.getMaxTokens()));
             String markdown = requireContent(response);
             String modelName = resolveModelName(response, config);
-            List<Long> relatedIds = extractIds(related);
-            String relatedIdsText = joinIds(relatedIds);
-            cacheSupport.upsertCache(card.getCardId(), ACTION_COMPARE, contentHash, markdown, relatedIdsText, modelName);
+            List<Long> relatedIds = AiCompanionFormatSupport.extractIds(related);
+            cacheSupport.upsertCache(card.getCardId(), ACTION_COMPARE, contentHash, markdown,
+                    AiCompanionFormatSupport.joinIds(relatedIds), modelName);
             cacheSupport.recordUsage(userId, SCENE_COMPARE, card.getCardId(), modelName, response,
                     System.currentTimeMillis() - start, false, true, null);
-            return buildCompanionVO(card.getCardId(), ACTION_COMPARE, markdown, modelName, false, contentHash, relatedIds);
+            return AiCompanionFormatSupport.buildCompanionVO(card.getCardId(), ACTION_COMPARE,
+                    markdown, modelName, false, contentHash, relatedIds);
         } catch (RuntimeException e) {
             handleFailure(userId, SCENE_COMPARE, card.getCardId(), config.getModel(), response, start, e);
             throw e;
@@ -185,7 +186,7 @@ public class AiCompanionServiceImpl implements AiCompanionService {
             cacheSupport.recordUsage(userId, SCENE_FEYNMAN, card.getCardId(),
                     resolveModelName(response, config), response,
                     System.currentTimeMillis() - start, false, true, null);
-            return toFeynmanVO(record);
+            return AiCompanionFormatSupport.toFeynmanVO(record);
         } catch (RuntimeException e) {
             handleFailure(userId, SCENE_FEYNMAN, card.getCardId(), config.getModel(), response, start, e);
             throw e;
@@ -198,17 +199,13 @@ public class AiCompanionServiceImpl implements AiCompanionService {
         if (cardId == null) {
             throw new BusinessException(AppMessages.CARD_NOT_FOUND);
         }
-        int safeLimit = DEFAULT_HISTORY_LIMIT;
-        if (limit != null && limit > 0) {
-            safeLimit = Math.min(limit, MAX_HISTORY_LIMIT);
-        }
+        int safeLimit = (limit != null && limit > 0) ? Math.min(limit, MAX_HISTORY_LIMIT) : DEFAULT_HISTORY_LIMIT;
         List<BizAiFeynmanRecord> records = feynmanRecordMapper.selectHistory(userId, cardId, safeLimit);
-        List<FeynmanRecordVO> result = new ArrayList<>();
-        if (records == null) {
-            return result;
-        }
-        for (BizAiFeynmanRecord record : records) {
-            result.add(toFeynmanVO(record));
+        List<FeynmanRecordVO> result = new ArrayList<FeynmanRecordVO>();
+        if (records != null) {
+            for (BizAiFeynmanRecord record : records) {
+                result.add(AiCompanionFormatSupport.toFeynmanVO(record));
+            }
         }
         return result;
     }
@@ -217,8 +214,6 @@ public class AiCompanionServiceImpl implements AiCompanionService {
     public AiQuotaVO quota() {
         return aiQuotaService.getQuotaInfo(requireUserId());
     }
-
-    // ==================== 私有辅助 ====================
 
     private Long requireUserId() {
         Long userId = securityUtils.getCurrentUserId();
@@ -271,106 +266,5 @@ public class AiCompanionServiceImpl implements AiCompanionService {
                     card.getSubjectId(), card.getCardId(), RELATED_LIMIT);
         }
         return related == null ? new ArrayList<BizCard>() : related;
-    }
-
-    private String buildRelatedCardsText(List<BizCard> related) {
-        if (related == null || related.isEmpty()) {
-            return "（暂无同科目关联卡片，请基于学科常识与最易混淆的相关概念进行对比）\n";
-        }
-        StringBuilder builder = new StringBuilder();
-        int index = 1;
-        for (BizCard card : related) {
-            builder.append("【关联卡片").append(index).append("】\n")
-                    .append("问题：").append(nullSafe(card.getFrontContent())).append("\n")
-                    .append("答案：").append(truncate(nullSafe(card.getBackContent()), MAX_RELATED_BACK_LENGTH))
-                    .append("\n");
-            index++;
-        }
-        return builder.toString();
-    }
-
-    private List<Long> extractIds(List<BizCard> related) {
-        List<Long> ids = new ArrayList<>();
-        if (related == null) {
-            return ids;
-        }
-        for (BizCard card : related) {
-            if (card != null && card.getCardId() != null) {
-                ids.add(card.getCardId());
-            }
-        }
-        return ids;
-    }
-
-    private String joinIds(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return null;
-        }
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < ids.size(); i++) {
-            if (i > 0) {
-                builder.append(',');
-            }
-            builder.append(ids.get(i));
-        }
-        return builder.toString();
-    }
-
-    private List<Long> parseIds(String raw) {
-        List<Long> ids = new ArrayList<>();
-        if (raw == null || raw.trim().isEmpty()) {
-            return ids;
-        }
-        String[] parts = raw.split(",");
-        for (String part : parts) {
-            String trimmed = part.trim();
-            if (trimmed.isEmpty()) {
-                continue;
-            }
-            try {
-                ids.add(Long.valueOf(trimmed));
-            } catch (NumberFormatException ignored) {
-                // 忽略非法ID片段
-            }
-        }
-        return ids;
-    }
-
-    private AiCompanionVO buildCompanionVO(Long cardId, String actionType, String markdown, String modelName,
-                                           boolean cacheHit, String contentHash, List<Long> relatedIds) {
-        AiCompanionVO vo = new AiCompanionVO();
-        vo.setCardId(cardId);
-        vo.setActionType(actionType);
-        vo.setResultMarkdown(markdown);
-        vo.setModelName(modelName);
-        vo.setCacheHit(cacheHit);
-        vo.setContentHash(contentHash);
-        vo.setRelatedCardIds(relatedIds == null ? new ArrayList<Long>() : relatedIds);
-        return vo;
-    }
-
-    private FeynmanRecordVO toFeynmanVO(BizAiFeynmanRecord record) {
-        FeynmanRecordVO vo = new FeynmanRecordVO();
-        vo.setId(record.getId());
-        vo.setCardId(record.getCardId());
-        vo.setUserAnswer(record.getUserAnswer());
-        vo.setScore(record.getScore());
-        vo.setAccuracyScore(record.getAccuracyScore());
-        vo.setCompletenessScore(record.getCompletenessScore());
-        vo.setFeedbackMarkdown(record.getFeedbackMarkdown());
-        vo.setSuggestedStatus(record.getSuggestedStatus());
-        vo.setCreateTime(record.getCreateTime());
-        return vo;
-    }
-
-    private String nullSafe(String value) {
-        return value == null ? "" : value;
-    }
-
-    private String truncate(String value, int maxLength) {
-        if (value.length() <= maxLength) {
-            return value;
-        }
-        return value.substring(0, maxLength) + "...";
     }
 }

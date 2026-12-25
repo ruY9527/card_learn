@@ -74,6 +74,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '错题本与卡组' }
       },
       {
+        path: 'wrong-book/print',
+        name: 'LearnWrongBookPrint',
+        component: () => import('@/views/learn/wrong-book/print.vue'),
+        meta: { title: '错题/收藏 A4 打印讲义' }
+      },
+      {
         path: 'quiz',
         name: 'LearnQuiz',
         component: () => import('@/views/learn/quiz/index.vue'),
