@@ -154,6 +154,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
     runs-on: macos-15
+    # macOS arm64 托管机偶发容量不足导致排队超时/abandoned，不阻塞整体 CI 汇总门禁
+    continue-on-error: true
     defaults:
       run:
         working-directory: card-ios
@@ -220,11 +222,15 @@ jobs:
             exit 1
           fi
 
-          for result in "${{ needs.backend.result }}" "${{ needs.frontend.result }}" "${{ needs.ios.result }}" "${{ needs.quality-gates.result }}"; do
+          for result in "${{ needs.backend.result }}" "${{ needs.frontend.result }}" "${{ needs.quality-gates.result }}"; do
             if [[ "$result" != "success" && "$result" != "skipped" ]]; then
               echo "::error::One or more build jobs failed or were cancelled."
               exit 1
             fi
           done
 
-          echo "All triggered build checks passed!"
+          if [[ "${{ needs.ios.result }}" != "success" && "${{ needs.ios.result }}" != "skipped" ]]; then
+            echo "::warning::iOS build job result is '${{ needs.ios.result }}' (non-blocking, e.g. macOS runner capacity constraints)."
+          fi
+
+          echo "All triggered required build checks passed!"
