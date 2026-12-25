@@ -6,7 +6,6 @@ import com.card.learn.infrastructure.ai.LlmChatRequest;
 import com.card.learn.infrastructure.ai.LlmChatResponse;
 import com.card.learn.infrastructure.ai.LlmRuntimeConfig;
 import com.card.learn.infrastructure.ai.OpenAiCompatibleClient;
-import com.card.learn.module.ai.model.vo.AiCompanionVO;
 import com.card.learn.module.ai.service.AiConfigService;
 import com.card.learn.module.ai.service.AiQuotaService;
 import com.card.learn.module.ai.support.AiCompanionCacheSupport;
@@ -23,9 +22,9 @@ import com.card.learn.module.ai.tutor.model.vo.TutorReplyVO;
 import com.card.learn.module.ai.tutor.model.vo.TutorSessionVO;
 import com.card.learn.module.ai.tutor.service.IAiTutorService;
 import com.card.learn.module.ai.tutor.support.TutorContextBuilder;
+import com.card.learn.module.ai.tutor.support.TutorFormatSupport;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.service.IBizCardService;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -44,15 +43,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AiTutorServiceImpl implements IAiTutorService {
 
-    private static final String MODE_SOCRATIC = "SOCRATIC";
-    private static final String MODE_QA = "QA";
-    private static final String MODE_EXAMPLE = "EXAMPLE";
     private static final String ROLE_USER = "user";
     private static final String ROLE_ASSISTANT = "assistant";
     private static final String TUTOR_SCENE = "TUTOR";
     private static final int CONTENT_MIN = 1;
     private static final int CONTENT_MAX = 2000;
-    private static final int TITLE_MAX = 128;
 
     private final BizAiTutorSessionMapper sessionMapper;
     private final BizAiTutorMessageMapper messageMapper;
@@ -75,7 +70,7 @@ public class AiTutorServiceImpl implements IAiTutorService {
         List<TutorSessionVO> result = new ArrayList<TutorSessionVO>();
         if (sessions != null) {
             for (BizAiTutorSession session : sessions) {
-                result.add(toSessionVO(session));
+                result.add(TutorFormatSupport.toSessionVO(session));
             }
         }
         return result;
@@ -89,8 +84,8 @@ public class AiTutorServiceImpl implements IAiTutorService {
         session.setUserId(userId);
         session.setCardId(req.getCardId());
         session.setSubjectId(req.getSubjectId());
-        session.setMode(normalizeMode(req.getMode()));
-        session.setTitle(resolveTitle(req));
+        session.setMode(TutorFormatSupport.normalizeMode(req.getMode()));
+        session.setTitle(TutorFormatSupport.resolveTitle(req));
         if (session.getSubjectId() == null && req.getCardId() != null) {
             BizCard card = cardService.getById(req.getCardId());
             if (card != null) {
@@ -102,7 +97,7 @@ public class AiTutorServiceImpl implements IAiTutorService {
         session.setLastActiveAt(now);
         session.setCreateTime(now);
         sessionMapper.insert(session);
-        return toSessionVO(session);
+        return TutorFormatSupport.toSessionVO(session);
     }
 
     @Override
@@ -111,7 +106,7 @@ public class AiTutorServiceImpl implements IAiTutorService {
         List<BizAiTutorMessage> messages = loadHistory(session.getSessionId());
         List<TutorMessageVO> result = new ArrayList<TutorMessageVO>();
         for (BizAiTutorMessage message : messages) {
-            result.add(toMessageVO(message));
+            result.add(TutorFormatSupport.toMessageVO(objectMapper, message));
         }
         return result;
     }
@@ -144,21 +139,18 @@ public class AiTutorServiceImpl implements IAiTutorService {
             } else {
                 quotaConsumed = true;
                 RagContextRetriever.RagBundle rag = ragContextRetriever.retrieve(userId, session.getCardId());
-                String systemPrompt = buildSystemPrompt(session, rag);
-                LlmChatRequest request = contextBuilder.buildRequest(config, systemPrompt, history, content);
+                LlmChatRequest request = contextBuilder.buildRequest(config, buildSystemPrompt(session, rag), history, content);
                 response = llmClient.chat(config, request);
                 replyContent = response.getContent() == null ? "" : response.getContent().trim();
                 if (replyContent.isEmpty()) {
                     degraded = true;
                     degradeReason = "AI 返回内容为空，请稍后重试";
-                    if (quotaConsumed) {
-                        aiQuotaService.refund(userId);
-                        quotaConsumed = false;
-                    }
+                    aiQuotaService.refund(userId);
+                    quotaConsumed = false;
                 } else {
                     modelName = response.getModel() != null ? response.getModel() : config.getModel();
                     tokenUsed = Math.max(0, response.getTotalTokens());
-                    ragSourcesJson = serializeSources(rag.getSources());
+                    ragSourcesJson = TutorFormatSupport.serializeSources(objectMapper, rag.getSources());
                 }
             }
         } catch (BusinessException e) {
@@ -166,14 +158,12 @@ public class AiTutorServiceImpl implements IAiTutorService {
             degradeReason = e.getMessage();
             if (quotaConsumed) {
                 aiQuotaService.refund(userId);
-                quotaConsumed = false;
             }
         } catch (RuntimeException e) {
             degraded = true;
             degradeReason = "AI 服务暂时不可用，请稍后重试";
             if (quotaConsumed) {
                 aiQuotaService.refund(userId);
-                quotaConsumed = false;
             }
         }
         if (degraded) {
@@ -191,8 +181,8 @@ public class AiTutorServiceImpl implements IAiTutorService {
 
         TutorReplyVO vo = new TutorReplyVO();
         vo.setSessionId(session.getSessionId());
-        vo.setUserMessage(toMessageVO(userMessage));
-        vo.setAssistantMessage(toMessageVO(assistant));
+        vo.setUserMessage(TutorFormatSupport.toMessageVO(objectMapper, userMessage));
+        vo.setAssistantMessage(TutorFormatSupport.toMessageVO(objectMapper, assistant));
         vo.setDegraded(degraded);
         vo.setDegradeReason(degradeReason);
         vo.setMessageCount(messageCount);
@@ -208,8 +198,6 @@ public class AiTutorServiceImpl implements IAiTutorService {
                 .eq(BizAiTutorMessage::getSessionId, session.getSessionId()));
         sessionMapper.deleteById(session.getSessionId());
     }
-
-    // ==================== 私有辅助 ====================
 
     private Long requireUser(Long userId) {
         if (userId == null) {
@@ -264,76 +252,5 @@ public class AiTutorServiceImpl implements IAiTutorService {
         }
         return AiPromptTemplates.tutorSystemPrompt(session.getMode(), front, back,
                 rag == null ? "" : rag.getContextText());
-    }
-
-    private String normalizeMode(String mode) {
-        if (MODE_QA.equalsIgnoreCase(mode)) {
-            return MODE_QA;
-        }
-        if (MODE_EXAMPLE.equalsIgnoreCase(mode)) {
-            return MODE_EXAMPLE;
-        }
-        return MODE_SOCRATIC;
-    }
-
-    private String resolveTitle(TutorSessionCreateDTO dto) {
-        if (dto.getTitle() != null && !dto.getTitle().trim().isEmpty()) {
-            String trimmed = dto.getTitle().trim();
-            return trimmed.length() > TITLE_MAX ? trimmed.substring(0, TITLE_MAX) : trimmed;
-        }
-        if (dto.getCardId() != null) {
-            return "卡片 #" + dto.getCardId() + " 苏格拉底私教";
-        }
-        return "苏格拉底私教对话";
-    }
-
-    private String serializeSources(List<AiCompanionVO.RagSourceVO> sources) {
-        if (sources == null || sources.isEmpty()) {
-            return null;
-        }
-        try {
-            return objectMapper.writeValueAsString(sources);
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    private List<AiCompanionVO.RagSourceVO> parseSources(String json) {
-        if (json == null || json.trim().isEmpty()) {
-            return new ArrayList<AiCompanionVO.RagSourceVO>();
-        }
-        try {
-            List<AiCompanionVO.RagSourceVO> parsed = objectMapper.readValue(json,
-                    new TypeReference<List<AiCompanionVO.RagSourceVO>>() {});
-            return parsed == null ? new ArrayList<AiCompanionVO.RagSourceVO>() : parsed;
-        } catch (Exception ignored) {
-            return new ArrayList<AiCompanionVO.RagSourceVO>();
-        }
-    }
-
-    private TutorSessionVO toSessionVO(BizAiTutorSession session) {
-        TutorSessionVO vo = new TutorSessionVO();
-        vo.setSessionId(session.getSessionId());
-        vo.setCardId(session.getCardId());
-        vo.setSubjectId(session.getSubjectId());
-        vo.setTitle(session.getTitle());
-        vo.setMode(session.getMode());
-        vo.setMessageCount(session.getMessageCount() == null ? 0 : session.getMessageCount());
-        vo.setLastActiveAt(session.getLastActiveAt());
-        vo.setCreateTime(session.getCreateTime());
-        return vo;
-    }
-
-    private TutorMessageVO toMessageVO(BizAiTutorMessage message) {
-        TutorMessageVO vo = new TutorMessageVO();
-        vo.setMessageId(message.getMessageId());
-        vo.setSessionId(message.getSessionId());
-        vo.setRole(message.getRole());
-        vo.setContent(message.getContent());
-        vo.setRagSources(parseSources(message.getRagSourcesJson()));
-        vo.setModelName(message.getModelName());
-        vo.setTokenUsed(message.getTokenUsed() == null ? 0 : message.getTokenUsed());
-        vo.setCreateTime(message.getCreateTime());
-        return vo;
     }
 }

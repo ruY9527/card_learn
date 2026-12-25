@@ -26,6 +26,7 @@
         <div v-if="deck.shareCode" class="deck-share">分享码 {{ deck.shareCode }}</div>
         <div class="deck-actions">
           <el-button link type="primary" @click="emit('openCards', deck)">查看卡片</el-button>
+          <el-button link type="primary" @click="goPrintDeck(deck)">打印</el-button>
           <el-button link type="success" @click="emit('export', deck, 'MARKDOWN')">导出MD</el-button>
           <el-button link type="warning" @click="emit('export', deck, 'ANKI_TSV')">导出Anki</el-button>
           <el-button link type="danger" @click="emit('delete', deck)">删除</el-button>
@@ -36,12 +37,22 @@
 </template>
 
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import type { UserDeckVO } from '@/api/deepStudy'
+
+const router = useRouter()
 
 defineProps<{
   decks: UserDeckVO[]
   shareCode: string
 }>()
+
+const goPrintDeck = (deck: UserDeckVO) => {
+  router.push({
+    path: '/learn/wrong-book/print',
+    query: { mode: 'deck', deckId: String(deck.deckId), deckName: deck.deckName }
+  })
+}
 
 const emit = defineEmits<{
   (e: 'update:shareCode', value: string): void

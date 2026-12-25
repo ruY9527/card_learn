@@ -23,6 +23,7 @@ import com.card.learn.module.content.model.vo.PipelineJobVO;
 import com.card.learn.module.content.model.vo.PipelineStageLogVO;
 import com.card.learn.module.content.pipeline.BookPipelineRunner;
 import com.card.learn.module.content.pipeline.PipelineArtifactReader;
+import com.card.learn.module.content.pipeline.PipelineJobFileSupport;
 import com.card.learn.module.content.pipeline.PipelineRuntimeConfig;
 import com.card.learn.module.content.service.IBizPipelineJobService;
 import com.card.learn.module.content.transfer.CardBatchImportSupport;
@@ -35,13 +36,11 @@ import java.io.File;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -50,9 +49,6 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
-
-    private static final Set<String> ALLOWED_EXTENSIONS = new HashSet<String>(
-            Arrays.asList(".pdf", ".epub", ".md", ".txt"));
 
     private final BizPipelineJobMapper jobMapper;
     private final BizPipelineStageLogMapper stageLogMapper;
@@ -81,16 +77,15 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
         }
 
         String originalName = file.getOriginalFilename() == null ? "book.md" : file.getOriginalFilename().trim();
-        String ext = extractAllowedExtension(originalName);
-        String safeParser = BookPipelineRunner.normalizeParserMode(parserMode);
+        String ext = PipelineJobFileSupport.extractAllowedExtension(originalName);
         String slug = resolveUniqueSlug(bookSlug);
 
         File uploadDir = cfg.getUploadDirFile();
         if (!uploadDir.exists() && !uploadDir.mkdirs()) {
             throw new BusinessException("创建上传目录失败");
         }
-        String storedFileName = UUID.randomUUID().toString().replace("-", "") + ext;
-        File storedFile = BookPipelineRunner.resolveSafeChild(uploadDir, storedFileName);
+        File storedFile = BookPipelineRunner.resolveSafeChild(uploadDir,
+                UUID.randomUUID().toString().replace("-", "") + ext);
         try {
             file.transferTo(storedFile);
         } catch (IOException e) {
@@ -103,7 +98,7 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
         job.setSourceFilePath(storedFile.getAbsolutePath());
         job.setFileSizeBytes(file.getSize());
         job.setSubjectId(subjectId);
-        job.setParserMode(safeParser);
+        job.setParserMode(BookPipelineRunner.normalizeParserMode(parserMode));
         job.setEnableJudge(Boolean.TRUE.equals(enableJudge) ? 1 : 0);
         job.setStatus(PipelineJobStatus.PENDING.getCode());
         job.setCurrentStage(PipelineStage.PARSE.getCode());
@@ -117,7 +112,7 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
         jobMapper.insert(job);
 
         pipelineRunner.executeAsync(job.getJobId(), PipelineStage.PARSE, false);
-        return toJobVO(job, loadSubjectNameMap(Collections.singletonList(subjectId)));
+        return PipelineJobFileSupport.toJobVO(job, loadSubjectNameMap(Collections.singletonList(subjectId)));
     }
 
     @Override
@@ -146,7 +141,7 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
         Map<Long, String> subjectMap = loadSubjectNameMap(subjectIds);
         List<PipelineJobVO> records = new ArrayList<PipelineJobVO>();
         for (BizPipelineJob j : page.getRecords()) {
-            records.add(toJobVO(j, subjectMap));
+            records.add(PipelineJobFileSupport.toJobVO(j, subjectMap));
         }
         return new PageResultVO<PipelineJobVO>(records, page.getTotal(), (long) pageNum, (long) pageSize);
     }
@@ -156,7 +151,7 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
         BizPipelineJob job = requireJob(jobId);
         Map<Long, String> subjectMap = loadSubjectNameMap(Collections.singletonList(job.getSubjectId()));
         PipelineJobDetailVO detail = new PipelineJobDetailVO();
-        BeanUtils.copyProperties(toJobVO(job, subjectMap), detail);
+        BeanUtils.copyProperties(PipelineJobFileSupport.toJobVO(job, subjectMap), detail);
         detail.setQaReportMd(job.getQaReportMd());
 
         List<BizPipelineStageLog> logs = stageLogMapper.selectList(
@@ -191,7 +186,6 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
         job.setErrorMsg(null);
         job.setFinishTime(null);
         jobMapper.updateById(job);
-
         pipelineRunner.executeAsync(jobId, startStage, force);
     }
 
@@ -219,11 +213,9 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
         stageLogMapper.delete(new LambdaQueryWrapper<BizPipelineStageLog>()
                 .eq(BizPipelineStageLog::getJobId, jobId));
         jobMapper.deleteById(jobId);
-
         if (cleanFiles) {
-            PipelineRuntimeConfig.Snapshot cfg = runtimeConfig.load();
-            File bookDir = BookPipelineRunner.resolveSafeChild(cfg.getWorkDirFile(), job.getBookSlug());
-            deleteRecursively(bookDir);
+            File bookDir = BookPipelineRunner.resolveSafeChild(runtimeConfig.load().getWorkDirFile(), job.getBookSlug());
+            PipelineJobFileSupport.deleteRecursively(bookDir);
         }
     }
 
@@ -251,27 +243,11 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
         if (all.isEmpty()) {
             throw new BusinessException("当前分档没有可提交的候选卡片");
         }
-
-        List<ImportCardItem> targetList;
-        if (commitDTO.getSelectedIndexes() != null && !commitDTO.getSelectedIndexes().isEmpty()) {
-            Set<Integer> idxSet = new HashSet<Integer>(commitDTO.getSelectedIndexes());
-            targetList = new ArrayList<ImportCardItem>();
-            for (ImportCardItem item : all) {
-                if (idxSet.contains(item.getIndex())) {
-                    targetList.add(item);
-                }
-            }
-        } else {
-            targetList = all;
-        }
-
+        List<ImportCardItem> targetList = PipelineJobFileSupport.filterSelectedCards(all, commitDTO.getSelectedIndexes());
         ImportSummaryVO summary = batchImportSupport.commitBatch(
-                job.getSubjectId(),
-                targetList,
-                commitDTO.getTarget(),
+                job.getSubjectId(), targetList, commitDTO.getTarget(),
                 DuplicateStrategy.fromCode(commitDTO.getDuplicateStrategy()),
-                !Boolean.FALSE.equals(commitDTO.getAutoCreateChapter()),
-                operatorId);
+                !Boolean.FALSE.equals(commitDTO.getAutoCreateChapter()), operatorId);
 
         int added = summary.getInserted() + summary.getUpdated() + summary.getDrafted();
         job.setCommittedCount((job.getCommittedCount() == null ? 0 : job.getCommittedCount()) + added);
@@ -287,22 +263,10 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
         return job;
     }
 
-    private String extractAllowedExtension(String fileName) {
-        int dot = fileName.lastIndexOf('.');
-        String ext = dot >= 0 ? fileName.substring(dot).toLowerCase() : "";
-        if (!ALLOWED_EXTENSIONS.contains(ext)) {
-            throw new BusinessException("仅支持上传 .pdf / .epub / .md / .txt 文件");
-        }
-        return ext;
-    }
-
     private String resolveUniqueSlug(String rawSlug) {
-        String slug;
+        String slug = (rawSlug != null && !rawSlug.trim().isEmpty()) ? rawSlug.trim() : "book_" + System.currentTimeMillis();
         if (rawSlug != null && !rawSlug.trim().isEmpty()) {
-            slug = rawSlug.trim();
             BookPipelineRunner.validateBookSlug(slug);
-        } else {
-            slug = "book_" + System.currentTimeMillis();
         }
         Long count = jobMapper.selectCount(new LambdaQueryWrapper<BizPipelineJob>()
                 .eq(BizPipelineJob::getBookSlug, slug));
@@ -322,27 +286,5 @@ public class BizPipelineJobServiceImpl implements IBizPipelineJobService {
             map.put(s.getSubjectId(), s.getSubjectName());
         }
         return map;
-    }
-
-    private PipelineJobVO toJobVO(BizPipelineJob job, Map<Long, String> subjectMap) {
-        PipelineJobVO vo = new PipelineJobVO();
-        BeanUtils.copyProperties(job, vo);
-        vo.setSubjectName(subjectMap.get(job.getSubjectId()));
-        return vo;
-    }
-
-    private void deleteRecursively(File file) {
-        if (file == null || !file.exists()) {
-            return;
-        }
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) {
-                for (File child : children) {
-                    deleteRecursively(child);
-                }
-            }
-        }
-        file.delete();
     }
 }

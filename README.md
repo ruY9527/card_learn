@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v4.4 (2026-12-25)
+
+**自定义卡组 A4 打印讲义、后端红线最前排解压、Web 双页拆分与纯逻辑单测（零新增表、零新增路由）**
+- Phase 1 自定义卡组 A4 打印：扩展 `views/learn/wrong-book/print.vue` 支持 `?mode=deck&deckId=&deckName=`（复用 `getDeckCards`），`DeckTabPanel.vue` 增加「打印」按钮，完成 **考前高危 / 错题本 / 收藏夹 / 自定义卡组** 四合一 A4 打印闭环
+- Phase 2 后端红线最前排解压：`SysConfigController.java` 166 → 117 行（全仓路由/签名零变更）；抽出 `PipelineJobFileSupport`（`BizPipelineJobServiceImpl` 348 → 289 行）与纯静态辅助类 `TutorFormatSupport`（`AiTutorServiceImpl` 339 → 254 行，兼容既有 `V3TutorAndPresenceTest` 构造签名）
+- Phase 3 Web 前两大 `.vue` 拆分：`views/learn/review/index.vue` 484 → 216 行（拆出 `FsrsSettingsCard`、`ReviewProfileDialog`）；`views/feedback/card-audit/index.vue` 478 → 207 行（拆出 `CardAuditDetailDialog`）
+- Phase 4 单测与门禁：新增 `LearningStatsCalculatorTest.java`（5 用例）；路由保持 **321 条**零差异，6 项检查（架构/JDK8/小程序 UI/API 契约 `46/85`/Web 构建/**261 个后端单测**）全部通过
+
 ### v4.3 (2026-12-25)
 
 **小程序收藏科目筛选、全仓 Vue 清零 >500 行、核心服务解压与 `mini-v2` 契约完全齐平（零新增表、零新增路由）**
