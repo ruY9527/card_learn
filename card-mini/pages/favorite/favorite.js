@@ -1,6 +1,7 @@
-// pages/favorite/favorite.js — v1.6 我的收藏夹（v4.1 备注编辑、打包卡组与 Markdown 导出闭环）
+// pages/favorite/favorite.js — v1.6 我的收藏夹（v4.1 操作闭环 + v4.3 科目筛选联动）
 const {
   getFavoriteList,
+  getSubjectList,
   updateFavoriteRemark,
   createDeckFromFavorites,
   exportFavorites
@@ -10,6 +11,8 @@ Page({
   data: {
     loading: true,
     list: [],
+    subjects: [],
+    subjectId: null,
     pageNum: 1,
     pageSize: 20,
     hasMore: true,
@@ -24,7 +27,10 @@ Page({
       this.setData({ isLoggedIn: false, loading: false })
       return
     }
-    this.setData({ isLoggedIn: true }, () => this.fetchList())
+    this.setData({ isLoggedIn: true }, () => {
+      this.fetchSubjects()
+      this.fetchList()
+    })
   },
 
   onShow() {
@@ -33,11 +39,29 @@ Page({
     }
   },
 
+  fetchSubjects() {
+    getSubjectList()
+      .then(res => {
+        const list = (res && res.data) || []
+        this.setData({ subjects: Array.isArray(list) ? list : [] })
+      })
+      .catch(() => this.setData({ subjects: [] }))
+  },
+
+  handleSelectSubject(e) {
+    const raw = e.currentTarget.dataset.subjectId
+    const nextId = raw === '' || raw === null || raw === undefined ? null : Number(raw)
+    if (nextId === this.data.subjectId) return
+    this.setData({ subjectId: nextId, list: [], pageNum: 1, hasMore: true }, () => this.fetchList())
+  },
+
   fetchList() {
     if (this.data.loading && this.data.pageNum > 1) return
     if (!this.data.hasMore && this.data.pageNum > 1) return
     this.setData({ loading: true })
-    getFavoriteList({ pageNum: this.data.pageNum, pageSize: this.data.pageSize })
+    const params = { pageNum: this.data.pageNum, pageSize: this.data.pageSize }
+    if (this.data.subjectId) params.subjectId = this.data.subjectId
+    getFavoriteList(params)
       .then(res => {
         const page = res.data || {}
         const records = page.records || []
@@ -104,7 +128,9 @@ Page({
       success: res => {
         if (!res.confirm) return
         const deckName = (res.content || '').trim() || '收藏专项卡组'
-        createDeckFromFavorites({ deckName })
+        const payload = { deckName }
+        if (this.data.subjectId) payload.subjectId = this.data.subjectId
+        createDeckFromFavorites(payload)
           .then(r => {
             const deck = (r && r.data) || {}
             wx.showToast({
@@ -120,7 +146,7 @@ Page({
   },
 
   handleExportFavorites() {
-    exportFavorites()
+    exportFavorites(this.data.subjectId)
       .then(res => {
         const data = (res && res.data) || {}
         const content = data.content || ''

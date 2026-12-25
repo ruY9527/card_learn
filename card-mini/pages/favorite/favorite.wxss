@@ -1,4 +1,28 @@
 /* pages/favorite/favorite.wxss */
+.subject-bar {
+  display: flex;
+  white-space: nowrap;
+  padding: 20rpx 0 4rpx;
+}
+
+.subject-chip {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 10rpx 24rpx;
+  margin-right: 12rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  color: var(--color-text-secondary);
+  background: var(--color-surface);
+  border: 1rpx solid var(--color-border);
+}
+
+.subject-chip.active {
+  color: #ffffff;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
 .fav-toolbar {
   display: flex;
   gap: 16rpx;

@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v4.3 (2026-12-25)
+
+**小程序收藏科目筛选、全仓 Vue 清零 >500 行、核心服务解压与 `mini-v2` 契约完全齐平（零新增表、零新增路由）**
+- Phase 1 小程序闭环与契约齐平：`card-mini/utils/api/v2.js` 补齐 `deleteRoadmap`（`DELETE /learning/roadmap/{roadmapId}`），`check_api_parity.py` 实测 `mini-v2` 与三原生端全部达成 **`46/85 (54.1%)`**；`pages/favorite/favorite.*` 新增科目筛选芯片栏（`全部` + 科目列表），切换自动重载列表并联动「打包为专项卡组」「导出Markdown复盘」透传 `subjectId`
+- Phase 2 全仓最后一个 >500 行 Vue 拆分：`views/learn/heatmap/index.vue` 562 → 195 行（抽离 `HeatmapDayDrawer.vue`），**全仓所有 `.vue` 文件均 ≤ 483 行**
+- Phase 3 后端核心服务解压：抽出纯静态辅助类 `RoadmapAssembleSupport`（`StudyRoadmapServiceImpl` 367 → 273 行）与 `LearningStatsCalculator`（`LearningServiceImpl` 351 → 189 行），外部契约与构造签名零回归
+- Phase 4 质量门禁：路由保持 **321 条**零差异，6 项检查（架构/JDK8/小程序 UI/API 契约/Web 构建/256 个后端单测）全部通过
+
 ### v4.2 (2026-12-25)
 
 **错题/收藏 A4 打印自测讲义、AI 临界服务解压、Web 双页拆分与跨端 API 契约巡检（零新增表、零新增路由）**

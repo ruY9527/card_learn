@@ -10,6 +10,22 @@
   </view>
 
   <block wx:if="{{isLoggedIn}}">
+    <!-- 科目筛选芯片栏（v4.3） -->
+    <scroll-view class="subject-bar" scroll-x enable-flex wx:if="{{subjects.length > 0}}">
+      <view
+        class="subject-chip {{subjectId === null ? 'active' : ''}}"
+        data-subject-id=""
+        bindtap="handleSelectSubject"
+      >全部</view>
+      <view
+        class="subject-chip {{subjectId === item.subjectId ? 'active' : ''}}"
+        wx:for="{{subjects}}"
+        wx:key="subjectId"
+        data-subject-id="{{item.subjectId}}"
+        bindtap="handleSelectSubject"
+      >{{item.subjectName}}</view>
+    </scroll-view>
+
     <!-- 顶部快捷操作栏（v4.1） -->
     <view class="fav-toolbar" wx:if="{{list.length > 0}}">
       <view class="toolbar-btn pack-btn" bindtap="handlePackFavoritesToDeck">打包为专项卡组</view>

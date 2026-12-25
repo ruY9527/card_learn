@@ -13,6 +13,7 @@ const createV2Apis = (request) => ({
   getTodayRoadmapTasks: () => request({ url: '/learning/roadmap/today', needAuth: true }),
   createRoadmap: (data) => request({ url: '/learning/roadmap', method: 'POST', data, needAuth: true }),
   replanRoadmap: (data = {}) => request({ url: '/learning/roadmap/replan', method: 'POST', data, needAuth: true }),
+  deleteRoadmap: (roadmapId) => request({ url: `/learning/roadmap/${roadmapId}`, method: 'DELETE', needAuth: true }),
 
   // v2.0 真题模考、知识图谱与 FSRS 校准
   calibrateFsrs: () => request({ url: '/learning/fsrs/calibrate', method: 'POST', needAuth: true }),
