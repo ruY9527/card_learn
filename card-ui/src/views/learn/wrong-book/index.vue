@@ -66,7 +66,14 @@
               <el-option label="最近学习优先" value="recent" />
             </el-select>
           </div>
-          <el-table :data="wrongCards" v-loading="loading" border :row-class-name="wrongRowClassName" @row-click="handleRowClick">
+          <div class="batch-bar">
+            <el-button type="danger" plain :disabled="selectedWrongIds.length === 0" @click="handleBatchDismiss">
+              批量移出错题本（{{ selectedWrongIds.length }}）
+            </el-button>
+            <el-button @click="handleExportWrongBook">导出错题 Markdown</el-button>
+          </div>
+          <el-table :data="wrongCards" v-loading="loading" border :row-class-name="wrongRowClassName" @row-click="handleRowClick" @selection-change="handleSelectionChange">
+            <el-table-column type="selection" width="46" />
             <el-table-column prop="cardId" label="ID" width="80" />
             <el-table-column prop="subjectName" label="科目" width="120" />
             <el-table-column prop="frontContent" label="题目" show-overflow-tooltip />
@@ -127,6 +134,11 @@
             <el-table-column prop="frontContent" label="题目" show-overflow-tooltip />
             <el-table-column prop="remark" label="备注" width="160" />
             <el-table-column prop="favoriteTime" label="收藏时间" width="170" />
+            <el-table-column label="操作" width="120" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="openRemarkDialog(row)">编辑备注</el-button>
+              </template>
+            </el-table-column>
           </el-table>
         </el-tab-pane>
       </el-tabs>
@@ -180,6 +192,22 @@
         </el-table>
       </div>
     </el-dialog>
+
+    <!-- 收藏备注 -->
+    <el-dialog v-model="remarkVisible" title="编辑收藏备注" width="440px">
+      <el-input
+        v-model="remarkForm.remark"
+        type="textarea"
+        :rows="3"
+        maxlength="200"
+        show-word-limit
+        placeholder="写下一句话记忆锚点（最多 200 字）"
+      />
+      <template #footer>
+        <el-button @click="remarkVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSaveRemark">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -191,10 +219,12 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { getSubjectList } from '@/api/content'
 import {
   getWrongBookSummary, getWrongBookList, getWrongWeeklyDigest, dismissWrongCard,
+  batchDismissWrongCards, exportWrongBook, updateFavoriteRemark,
   getDeckList, createDeck, deleteDeck, getDeckCards, addDeckCards,
   previewDeckShare, cloneDeck, getFavoriteList
 } from '@/api/deepStudy'
 import { downloadUserDeckExport } from '@/api/contentPipeline'
+import { downloadTextFile } from '@/utils/commonHelpers'
 import type {
   WrongBookSummaryVO, WrongCardVO, WrongWeeklyDigestVO, UserDeckVO, DeckCardVO, DeckShareVO, FavoriteCardVO
 } from '@/api/deepStudy'
@@ -226,6 +256,10 @@ const shareCode = ref('')
 const shareVisible = ref(false)
 const sharePreview = ref<DeckShareVO | null>(null)
 const activeWrongRow = ref(-1)
+const selectedWrongIds = ref<number[]>([])
+const remarkVisible = ref(false)
+const remarkForm = reactive({ remark: '' })
+const editingFavoriteCardId = ref<number | null>(null)
 
 const wrongRowClassName = ({ rowIndex }: { rowIndex: number }) => activeWrongRow.value === rowIndex ? 'active-wrong-row' : ''
 const handleRowClick = (row: WrongCardVO) => {
@@ -320,6 +354,49 @@ const dismiss = async (row: WrongCardVO) => {
   loadWrong()
 }
 
+const handleSelectionChange = (rows: WrongCardVO[]) => {
+  selectedWrongIds.value = rows.map((r) => r.cardId)
+}
+
+const handleBatchDismiss = async () => {
+  const ids = selectedWrongIds.value
+  if (ids.length === 0) return
+  if (ids.length > 100) {
+    ElMessage.warning('单次最多批量移出 100 张错题')
+    return
+  }
+  if (!(await ElMessageBox.confirm(`确定将选中的 ${ids.length} 张错题标记为已掌握并移出错题本？`, '提示', { type: 'warning' }).catch(() => false))) return
+  const res = await batchDismissWrongCards(ids)
+  ElMessage.success(`已移出 ${res.data} 张错题`)
+  selectedWrongIds.value = []
+  activeWrongRow.value = -1
+  loadWrong()
+}
+
+const handleExportWrongBook = async () => {
+  const res = await exportWrongBook(wrongQuery.subjectId)
+  downloadTextFile(res.data.content, res.data.fileName, res.data.mimeType || 'text/markdown;charset=utf-8')
+  ElMessage.success(`已导出 ${res.data.cardCount} 张错题 Markdown`)
+}
+
+const openRemarkDialog = (row: FavoriteCardVO) => {
+  editingFavoriteCardId.value = row.cardId
+  remarkForm.remark = row.remark || ''
+  remarkVisible.value = true
+}
+
+const handleSaveRemark = async () => {
+  if (editingFavoriteCardId.value == null) return
+  if (remarkForm.remark.length > 200) {
+    ElMessage.warning('收藏备注不能超过 200 字')
+    return
+  }
+  await updateFavoriteRemark(editingFavoriteCardId.value, remarkForm.remark.trim())
+  ElMessage.success('备注已更新')
+  remarkVisible.value = false
+  loadFavorites()
+}
+
 const handleCreateDeck = async () => {
   if (!deckForm.deckName) {
     ElMessage.warning('请输入卡组名称')
@@ -402,6 +479,7 @@ onMounted(async () => {
 .summary-row { display: flex; align-items: center; gap: 48px; padding: 16px 20px; background: #fff; border-radius: 14px; margin-bottom: 16px; }
 .subject-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .filter-row, .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
+.batch-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .deck-head { display: flex; justify-content: space-between; align-items: center; }
 .deck-desc { font-size: 13px; color: #606266; min-height: 36px; }

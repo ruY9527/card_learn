@@ -82,7 +82,11 @@ const createV2Apis = (request) => ({
   // v3.6 + v3.7 模考断点续考与放弃
   resumeExamAttempt: (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}`, needAuth: true }),
   listInProgressAttempts: () => request({ url: '/learning/exam/attempts/in-progress', needAuth: true }),
-  discardExamAttempt: (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}`, method: 'DELETE', needAuth: true })
+  discardExamAttempt: (attemptId) => request({ url: `/learning/exam/attempts/${attemptId}`, method: 'DELETE', needAuth: true }),
+
+  // v3.8 错题批量清零与 Markdown 复盘导出
+  batchDismissWrongCards: (cardIds) => request({ url: '/learning/wrong-book/batch-dismiss', method: 'POST', data: { cardIds }, needAuth: true }),
+  exportWrongBook: (subjectId) => request({ url: '/learning/wrong-book/export', data: subjectId ? { subjectId } : {}, needAuth: true })
 })
 
 module.exports = { createV2Apis }

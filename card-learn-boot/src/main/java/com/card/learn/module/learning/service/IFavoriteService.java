@@ -21,4 +21,7 @@ public interface IFavoriteService {
 
     /** 分页查询收藏夹 */
     Page<FavoriteCardVO> list(Long userId, Long subjectId, Integer pageNum, Integer pageSize);
+
+    /** 更新本人收藏备注（v3.8，≤200 字符） */
+    void updateRemark(Long userId, Long cardId, String remark);
 }

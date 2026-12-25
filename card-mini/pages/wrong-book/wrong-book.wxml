@@ -47,6 +47,12 @@
       </view>
     </picker>
 
+    <!-- 批量清零与导出复盘清单 -->
+    <view class="batch-bar" wx:if="{{list.length > 0}}">
+      <view class="batch-btn" bindtap="handleBatchDismiss">批量移出当前页</view>
+      <view class="batch-btn export-btn" bindtap="handleExportWrongBook">导出Markdown复盘清单</view>
+    </view>
+
     <!-- 错题列表 -->
     <view class="wrong-list" wx:if="{{list.length > 0}}">
       <view class="wrong-item ds-card" wx:for="{{list}}" wx:key="cardId">

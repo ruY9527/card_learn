@@ -3,6 +3,8 @@ const {
   getWrongBookSummary,
   getWrongBookList,
   dismissWrongCard,
+  batchDismissWrongCards,
+  exportWrongBook,
   getSubjectList
 } = require('../../utils/request')
 
@@ -118,6 +120,48 @@ Page({
           wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
         })
       }
+    })
+  },
+
+  handleBatchDismiss() {
+    const cardIds = this.data.list.slice(0, 100).map(item => item.cardId)
+    if (cardIds.length === 0) return
+    wx.showModal({
+      title: '批量移出错题本',
+      content: `确认将当前列表中的 ${cardIds.length} 张错题标记为已掌握并移出错题本？`,
+      confirmText: '确认',
+      success: res => {
+        if (!res.confirm) return
+        batchDismissWrongCards(cardIds).then(r => {
+          const count = (r && r.data) || cardIds.length
+          wx.showToast({ title: `已移出 ${count} 张`, icon: 'none' })
+          this.setData({ list: [], pageNum: 1, hasMore: true }, () => {
+            this.fetchSummary()
+            this.fetchList()
+          })
+        }).catch(err => {
+          wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
+        })
+      }
+    })
+  },
+
+  handleExportWrongBook() {
+    exportWrongBook(this.data.subjectId).then(res => {
+      const data = res.data || {}
+      const content = data.content || ''
+      wx.setClipboardData({
+        data: content,
+        success: () => {
+          wx.showModal({
+            title: '错题复盘清单已复制',
+            content: `共 ${data.cardCount || 0} 张错题，Markdown 内容已复制到剪贴板，可粘贴到笔记或导出为文件。`,
+            showCancel: false
+          })
+        }
+      })
+    }).catch(err => {
+      wx.showToast({ title: (err && err.message) || '导出失败', icon: 'none' })
     })
   },
 

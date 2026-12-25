@@ -7,6 +7,7 @@ import com.card.learn.module.learning.model.vo.WrongBookSummaryVO;
 import com.card.learn.module.learning.model.vo.WrongCardVO;
 import com.card.learn.module.learning.service.IWeakPointService;
 import com.card.learn.module.learning.service.impl.WrongBookServiceImpl;
+import com.card.learn.module.learning.wrongbook.WrongBookBatchSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,11 +36,14 @@ class WrongBookServiceTest {
     @Mock
     private IWeakPointService weakPointService;
 
+    @Mock
+    private WrongBookBatchSupport wrongBookBatchSupport;
+
     private WrongBookServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new WrongBookServiceImpl(wrongBookMapper, weakPointService);
+        service = new WrongBookServiceImpl(wrongBookMapper, weakPointService, wrongBookBatchSupport);
     }
 
     private SubjectWrongCountVO subjectCount(long id, String name, int count) {

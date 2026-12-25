@@ -6,11 +6,13 @@ import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.util.ClozeSyntaxUtil;
 import com.card.learn.module.learning.mapper.WrongBookMapper;
 import com.card.learn.module.learning.model.vo.SubjectWrongCountVO;
+import com.card.learn.module.learning.model.vo.WrongBookExportVO;
 import com.card.learn.module.learning.model.vo.WrongBookSummaryVO;
 import com.card.learn.module.learning.model.vo.WrongCardVO;
 import com.card.learn.module.learning.model.vo.WrongWeeklyDigestVO;
 import com.card.learn.module.learning.service.IWeakPointService;
 import com.card.learn.module.learning.service.IWrongBookService;
+import com.card.learn.module.learning.wrongbook.WrongBookBatchSupport;
 import com.card.learn.module.learning.wrongbook.WrongWeeklyDigestBuilder;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,8 @@ public class WrongBookServiceImpl implements IWrongBookService {
     private final WrongBookMapper wrongBookMapper;
 
     private final IWeakPointService weakPointService;
+
+    private final WrongBookBatchSupport wrongBookBatchSupport;
 
     @Override
     public WrongBookSummaryVO summary(Long userId) {
@@ -76,6 +80,16 @@ public class WrongBookServiceImpl implements IWrongBookService {
         List<WrongCardVO> cards = page == null ? null : page.getRecords();
         List<SubjectWrongCountVO> subjectCounts = wrongBookMapper.selectSubjectCounts(userId);
         return WrongWeeklyDigestBuilder.build(cards, subjectCounts, LocalDate.now());
+    }
+
+    @Override
+    public int batchDismiss(Long userId, List<Long> cardIds) {
+        return wrongBookBatchSupport.batchDismiss(userId, cardIds);
+    }
+
+    @Override
+    public WrongBookExportVO exportMarkdown(Long userId, Long subjectId) {
+        return wrongBookBatchSupport.exportMarkdown(userId, subjectId);
     }
 
     private void requireUser(Long userId) {

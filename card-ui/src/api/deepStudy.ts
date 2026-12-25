@@ -58,6 +58,13 @@ export interface FavoriteCardVO {
   favoriteTime?: string
 }
 
+export interface WrongBookExportVO {
+  fileName: string
+  content: string
+  mimeType: string
+  cardCount: number
+}
+
 export interface WrongBookSummaryVO {
   totalCount: number
   todayDismissed: number
@@ -224,6 +231,17 @@ export const getWrongBookList = (params: {
 
 export const dismissWrongCard = (cardId: number) =>
   request.post(`/learning/wrong-book/dismiss/${cardId}`)
+
+export const batchDismissWrongCards = (cardIds: number[]) =>
+  request.post<any, { data: number }>('/learning/wrong-book/batch-dismiss', { cardIds })
+
+export const exportWrongBook = (subjectId?: number) =>
+  request.get<any, { data: WrongBookExportVO }>('/learning/wrong-book/export', {
+    params: subjectId ? { subjectId } : {}
+  })
+
+export const updateFavoriteRemark = (cardId: number, remark: string) =>
+  request.put(`/learning/favorite/${cardId}/remark`, { remark })
 
 export interface WrongWeeklyDigestVO {
   rangeStart: string

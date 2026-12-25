@@ -218,6 +218,14 @@ Android 额外支持：
 
 ## 版本历史
 
+### v3.8 (2026-12-24)
+
+**错题本批量清零与 Markdown 导出、收藏备注更新及门户页瘦身（零新增表）**
+- Phase 1 错题本批量移出与导出：新增 `WrongBookBatchSupport` 与 `WrongBookMarkdownBuilder`，扩展 `WrongBookController` 新增 `POST /learning/wrong-book/batch-dismiss`（单次上限 100、自动去重、单事务幂等移出并重置 `fail_streak`）与 `GET /learning/wrong-book/export?subjectId=`（导出当前用户错题本 Markdown 复盘清单，含题干、参考答案与连续不熟次数）；Web 错题表格开启多选并新增「批量移出错题本」与「导出错题 Markdown」按钮；小程序 `utils/api/v2.js` 补齐 `batchDismissWrongCards` / `exportWrongBook`，错题本页新增批量移出与导出复制入口
+- Phase 2 收藏夹备注更新：扩展 `FavoriteController` 新增 `PUT /learning/favorite/{cardId}/remark`，严格校验归属用户与备注长度 ≤ 200 字符；Web 收藏夹 Tab 增加行内「编辑备注」与弹窗
+- Phase 3 门户页瘦身：拆出 `views/portal/components/PortalHeroSection.vue` 与 `PortalFeatureGrid.vue`，主文件 933 → 287 行（≤500），视觉与跳转行为零回归
+- Phase 4 单元测试与基线：新增 `WrongBookBatchTest.java`（覆盖去重、空列表、>100 抛 `BusinessException`、Markdown 完整性、收藏备注 200 字边界与非本人拦截）；路由 315 → 318 条，五门禁全绿
+
 ### v3.7 (2026-12-24)
 
 **模考会话放弃、成绩趋势图、三原生端续考对齐与管理端试卷页拆分（零新增表）**

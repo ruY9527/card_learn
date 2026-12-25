@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.common.util.Preconditions;
 import com.card.learn.module.content.util.ClozeSyntaxUtil;
 import com.card.learn.module.learning.mapper.BizUserFavoriteMapper;
 import com.card.learn.module.learning.model.dto.FavoriteToggleDTO;
@@ -30,6 +31,7 @@ import java.util.Set;
 public class FavoriteServiceImpl implements IFavoriteService {
 
     private static final int MAX_BATCH_CHECK = 200;
+    private static final int MAX_REMARK_LENGTH = 200;
 
     private final BizUserFavoriteMapper favoriteMapper;
 
@@ -95,6 +97,28 @@ public class FavoriteServiceImpl implements IFavoriteService {
             }
         }
         return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateRemark(Long userId, Long cardId, String remark) {
+        Preconditions.requireUser(userId);
+        if (cardId == null) {
+            throw new BusinessException("卡片ID不能为空");
+        }
+        String clean = remark == null ? "" : remark.trim();
+        if (clean.length() > MAX_REMARK_LENGTH) {
+            throw new BusinessException("收藏备注不能超过 200 字符");
+        }
+        BizUserFavorite existing = favoriteMapper.selectOne(Wrappers.<BizUserFavorite>lambdaQuery()
+                .eq(BizUserFavorite::getUserId, userId)
+                .eq(BizUserFavorite::getCardId, cardId)
+                .last("LIMIT 1"));
+        if (existing == null) {
+            throw new BusinessException("收藏记录不存在或无权修改");
+        }
+        existing.setRemark(clean);
+        favoriteMapper.updateById(existing);
     }
 
     private int totalOf(Long userId) {

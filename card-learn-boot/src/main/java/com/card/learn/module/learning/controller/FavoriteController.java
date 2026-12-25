@@ -3,6 +3,7 @@ package com.card.learn.module.learning.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.learning.model.dto.FavoriteRemarkDTO;
 import com.card.learn.module.learning.model.dto.FavoriteToggleDTO;
 import com.card.learn.module.learning.model.vo.FavoriteCardVO;
 import com.card.learn.module.learning.model.vo.FavoriteCheckVO;
@@ -13,7 +14,9 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -52,5 +55,13 @@ public class FavoriteController {
                                              @RequestParam(defaultValue = "1") Integer pageNum,
                                              @RequestParam(defaultValue = "20") Integer pageSize) {
         return Result.success(favoriteService.list(securityUtils.getCurrentUserId(), subjectId, pageNum, pageSize));
+    }
+
+    @PutMapping("/{cardId}/remark")
+    @ApiOperation("更新本人收藏卡片备注（v3.8，≤200 字符）")
+    public Result<Void> updateRemark(@PathVariable Long cardId,
+                                     @RequestBody(required = false) FavoriteRemarkDTO dto) {
+        favoriteService.updateRemark(securityUtils.getCurrentUserId(), cardId, dto == null ? null : dto.getRemark());
+        return Result.success();
     }
 }

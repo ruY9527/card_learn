@@ -105,6 +105,7 @@ GET	/learning/exam/history
 GET	/learning/exam/papers
 GET	/learning/favorite/check
 GET	/learning/favorite/list
+GET	/learning/wrong-book/export
 GET	/learning/focus/summary
 GET	/learning/fsrs/preview/{cardId}
 GET	/learning/fsrs/retention-forecast
@@ -266,6 +267,7 @@ POST	/learning/roadmap/{roadmapId}/activate
 POST	/learning/smart-review/rebalance
 POST	/learning/sync/push
 POST	/learning/weak-points/{cardId}/review
+POST	/learning/wrong-book/batch-dismiss
 POST	/learning/wrong-book/dismiss/{cardId}
 POST	/major
 POST	/miniprogram/card/create
@@ -292,6 +294,7 @@ PUT	/chapter
 PUT	/content/exam/papers/{paperId}
 PUT	/feedback/{id}/process
 PUT	/learning/deck/{deckId}
+PUT	/learning/favorite/{cardId}/remark
 PUT	/learning/fsrs/settings
 PUT	/learning/smart-review/profile
 PUT	/major
