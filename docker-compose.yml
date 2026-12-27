@@ -14,8 +14,8 @@ services:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      # 仅挂载权威 dump，避免整个 sql/ 目录内多份 dump 与迁移脚本被重复初始化
-      - ./sql/dump-card_learn-202605211811.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      # 仅挂载最新合并版全量 SQL，避免多份 dump 与迁移脚本被重复初始化
+      - ./sql/card_learn_latest.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     command: 
       --character-set-server=utf8mb4 
       --collation-server=utf8mb4_unicode_ci 
