@@ -18,5 +18,5 @@
 
 ## 上线后验证
 ```bash
-python scripts/smoke_check.py --base-url http://127.0.0.1:8080
+python scripts/quality_gate.py smoke --base-url http://127.0.0.1:8080
 ```
