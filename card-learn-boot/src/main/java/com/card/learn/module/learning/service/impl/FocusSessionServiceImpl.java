@@ -3,9 +3,9 @@ package com.card.learn.module.learning.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.community.support.StudyGroupPresenceSupport;
-import com.card.learn.module.incentive.mapper.BizExpLogMapper;
 import com.card.learn.module.incentive.model.entity.BizExpLog;
 import com.card.learn.module.incentive.service.ExpLevelService;
+import com.card.learn.module.incentive.service.IBizExpLogService;
 import com.card.learn.module.learning.mapper.BizFocusSessionMapper;
 import com.card.learn.module.learning.model.dto.FocusFinishDTO;
 import com.card.learn.module.learning.model.dto.FocusStartDTO;
@@ -39,7 +39,7 @@ public class FocusSessionServiceImpl implements IFocusSessionService {
     private static final String STATUS_ABORTED = "ABORTED";
 
     private final BizFocusSessionMapper sessionMapper;
-    private final BizExpLogMapper expLogMapper;
+    private final IBizExpLogService expLogService;
     private final ExpLevelService expLevelService;
     private final StudyGroupPresenceSupport presenceSupport;
 
@@ -144,7 +144,7 @@ public class FocusSessionServiceImpl implements IFocusSessionService {
 
     private int countAwardedToday(Long userId) {
         LocalDateTime start = LocalDate.now().atStartOfDay();
-        Long count = expLogMapper.selectCount(new LambdaQueryWrapper<BizExpLog>()
+        Long count = expLogService.count(new LambdaQueryWrapper<BizExpLog>()
                 .eq(BizExpLog::getUserId, userId)
                 .eq(BizExpLog::getSourceType, EXP_SOURCE_TYPE)
                 .ge(BizExpLog::getCreateTime, start));

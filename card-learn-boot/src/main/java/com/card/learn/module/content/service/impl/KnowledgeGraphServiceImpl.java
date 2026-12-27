@@ -21,8 +21,8 @@ import com.card.learn.module.content.model.vo.EmbeddingRebuildResultVO;
 import com.card.learn.module.content.model.vo.KnowledgeGraphVO;
 import com.card.learn.module.content.model.vo.SimilarCardVO;
 import com.card.learn.module.content.service.IKnowledgeGraphService;
-import com.card.learn.module.learning.mapper.BizUserProgressMapper;
 import com.card.learn.module.learning.model.entity.BizUserProgress;
+import com.card.learn.module.learning.service.IBizUserProgressService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +50,7 @@ public class KnowledgeGraphServiceImpl implements IKnowledgeGraphService {
     private final BizKnowledgeEdgeMapper edgeMapper;
     private final BizCardEmbeddingMapper embeddingMapper;
     private final BizCardMapper cardMapper;
-    private final BizUserProgressMapper progressMapper;
+    private final IBizUserProgressService progressService;
     private final ObjectMapper objectMapper;
 
     @Override
@@ -282,7 +282,7 @@ public class KnowledgeGraphServiceImpl implements IKnowledgeGraphService {
         if (userId == null || cardIds == null || cardIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        List<BizUserProgress> list = progressMapper.selectList(
+        List<BizUserProgress> list = progressService.list(
                 new LambdaQueryWrapper<BizUserProgress>()
                         .eq(BizUserProgress::getUserId, userId)
                         .in(BizUserProgress::getCardId, cardIds));

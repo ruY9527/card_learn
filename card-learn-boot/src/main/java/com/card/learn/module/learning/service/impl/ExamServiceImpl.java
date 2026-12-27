@@ -7,8 +7,8 @@ import com.card.learn.common.constant.ExamAttemptStatus;
 import com.card.learn.common.constant.ExamPaperStatus;
 import com.card.learn.common.constant.StudyStatus;
 import com.card.learn.common.exception.BusinessException;
-import com.card.learn.module.content.mapper.BizCardDraftMapper;
 import com.card.learn.module.content.model.entity.BizCardDraft;
+import com.card.learn.module.content.service.IBizCardDraftService;
 import com.card.learn.module.learning.exam.ExamAttemptDiscardSupport;
 import com.card.learn.module.learning.exam.ExamAttemptResumeSupport;
 import com.card.learn.module.learning.exam.ExamPaperScorer;
@@ -58,7 +58,7 @@ public class ExamServiceImpl implements IExamService {
     private final BizExamQuestionMapper questionMapper;
     private final BizExamAttemptMapper attemptMapper;
     private final BizExamAnswerMapper answerMapper;
-    private final BizCardDraftMapper cardDraftMapper;
+    private final IBizCardDraftService cardDraftService;
     private final ILearningService learningService;
     private final ObjectMapper objectMapper;
     private final ExamAttemptResumeSupport examAttemptResumeSupport;
@@ -270,7 +270,7 @@ public class ExamServiceImpl implements IExamService {
                 draft.setDifficultyLevel(q.getDifficultyLevel() == null ? 3 : q.getDifficultyLevel());
                 draft.setCreateBy(userId);
                 draft.setAuditStatus(CardAuditStatus.PENDING.getCode());
-                cardDraftMapper.insert(draft);
+                cardDraftService.save(draft);
                 draftsCreated++;
             }
         }

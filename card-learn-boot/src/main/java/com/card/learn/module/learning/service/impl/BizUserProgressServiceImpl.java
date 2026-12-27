@@ -58,6 +58,11 @@ public class BizUserProgressServiceImpl extends ServiceImpl<BizUserProgressMappe
     }
 
     @Override
+    public BizUserProgress getByUserIdAndCardId(Long userId, Long cardId) {
+        return baseMapper.selectByUserIdAndCardId(userId, cardId);
+    }
+
+    @Override
     public void updateProgress(BizUserProgress progress) {
         progress.setUpdateTime(LocalDateTime.now());
         if (StudyStatus.isLearned(progress.getStatus())) {

@@ -6,10 +6,10 @@ import com.card.learn.infrastructure.ai.LlmRuntimeConfig;
 import com.card.learn.infrastructure.ai.OpenAiCompatibleClient;
 import com.card.learn.infrastructure.security.SecurityUtils;
 import com.card.learn.infrastructure.web.RateLimitSupport;
-import com.card.learn.module.ai.mapper.BizAiUsageLogMapper;
 import com.card.learn.module.ai.model.entity.BizAiUsageLog;
 import com.card.learn.module.ai.service.AiConfigService;
 import com.card.learn.module.ai.service.AiQuotaService;
+import com.card.learn.module.ai.service.IBizAiUsageLogService;
 import com.card.learn.module.ai.support.AiCompanionCacheSupport;
 import com.card.learn.module.ai.support.RagContextRetriever;
 import com.card.learn.module.ai.tutor.mapper.BizAiTutorMessageMapper;
@@ -20,22 +20,22 @@ import com.card.learn.module.ai.tutor.model.entity.BizAiTutorSession;
 import com.card.learn.module.ai.tutor.model.vo.TutorReplyVO;
 import com.card.learn.module.ai.tutor.service.impl.AiTutorServiceImpl;
 import com.card.learn.module.ai.tutor.support.TutorContextBuilder;
-import com.card.learn.module.community.mapper.BizFeedbackMapper;
 import com.card.learn.module.community.mapper.BizStudyGroupMemberMapper;
 import com.card.learn.module.community.model.vo.GroupCheerVO;
 import com.card.learn.module.community.model.vo.GroupPresenceVO;
+import com.card.learn.module.community.service.IBizFeedbackService;
 import com.card.learn.module.community.support.StudyGroupPresenceSupport;
-import com.card.learn.module.content.mapper.BizCardDraftMapper;
-import com.card.learn.module.content.mapper.BizKnowledgeEdgeMapper;
+import com.card.learn.module.content.service.IBizCardDraftService;
 import com.card.learn.module.content.service.IBizCardService;
-import com.card.learn.module.incentive.mapper.BizUserDailyCountMapper;
+import com.card.learn.module.content.service.IBizKnowledgeEdgeService;
 import com.card.learn.module.incentive.model.entity.BizUserDailyCount;
-import com.card.learn.module.learning.mapper.BizFocusSessionMapper;
-import com.card.learn.module.learning.mapper.BizUserLearningProfileMapper;
+import com.card.learn.module.incentive.service.IBizUserDailyCountService;
 import com.card.learn.module.learning.model.entity.BizUserLearningProfile;
+import com.card.learn.module.learning.service.IBizFocusSessionService;
+import com.card.learn.module.learning.service.IBizUserLearningProfileService;
 import com.card.learn.module.ops.model.vo.OpsOverviewVO;
 import com.card.learn.module.ops.service.impl.OpsOverviewServiceImpl;
-import com.card.learn.module.system.mapper.SysRequestLogMapper;
+import com.card.learn.module.system.service.ISysRequestLogService;
 import com.card.learn.module.system.service.ISysUserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -79,14 +79,14 @@ class V3TutorAndPresenceTest {
     @Mock private ISysUserService sysUserService;
     @Mock private BizStudyGroupMemberMapper memberMapper;
     @Mock private SecurityUtils securityUtils;
-    @Mock private BizUserDailyCountMapper dailyCountMapper;
-    @Mock private BizFocusSessionMapper focusSessionMapper;
-    @Mock private BizUserLearningProfileMapper learningProfileMapper;
-    @Mock private BizAiUsageLogMapper aiUsageLogMapper;
-    @Mock private BizCardDraftMapper cardDraftMapper;
-    @Mock private BizKnowledgeEdgeMapper knowledgeEdgeMapper;
-    @Mock private BizFeedbackMapper feedbackMapper;
-    @Mock private SysRequestLogMapper sysRequestLogMapper;
+    @Mock private IBizUserDailyCountService dailyCountService;
+    @Mock private IBizFocusSessionService focusSessionService;
+    @Mock private IBizUserLearningProfileService learningProfileService;
+    @Mock private IBizAiUsageLogService aiUsageLogService;
+    @Mock private IBizCardDraftService cardDraftService;
+    @Mock private IBizKnowledgeEdgeService knowledgeEdgeService;
+    @Mock private IBizFeedbackService feedbackService;
+    @Mock private ISysRequestLogService sysRequestLogService;
     @Mock private RateLimitSupport rateLimitSupport;
 
     private AiTutorServiceImpl tutorService() {
@@ -204,8 +204,8 @@ class V3TutorAndPresenceTest {
         List<BizUserDailyCount> daily = new ArrayList<BizUserDailyCount>();
         daily.add(d1);
         daily.add(d2);
-        when(dailyCountMapper.selectList(any())).thenReturn(daily);
-        when(focusSessionMapper.selectCount(any())).thenReturn(4L);
+        when(dailyCountService.list(any())).thenReturn(daily);
+        when(focusSessionService.count(any())).thenReturn(4L);
 
         BizUserLearningProfile p1 = new BizUserLearningProfile();
         p1.setSchedulerAlgorithm("FSRS");
@@ -218,7 +218,7 @@ class V3TutorAndPresenceTest {
         profiles.add(p1);
         profiles.add(p2);
         profiles.add(p3);
-        when(learningProfileMapper.selectList(null)).thenReturn(profiles);
+        when(learningProfileService.list()).thenReturn(profiles);
 
         BizAiUsageLog ok1 = new BizAiUsageLog();
         ok1.setCreateTime(LocalDateTime.now());
@@ -237,15 +237,15 @@ class V3TutorAndPresenceTest {
         logs.add(ok1);
         logs.add(ok2);
         logs.add(fail);
-        when(aiUsageLogMapper.selectList(any())).thenReturn(logs);
+        when(aiUsageLogService.list(any())).thenReturn(logs);
 
-        when(cardDraftMapper.selectCount(any())).thenReturn(2L);
-        when(knowledgeEdgeMapper.selectCount(any())).thenReturn(1L);
-        when(feedbackMapper.selectCount(any())).thenReturn(3L);
+        when(cardDraftService.count(any())).thenReturn(2L);
+        when(knowledgeEdgeService.count(any())).thenReturn(1L);
+        when(feedbackService.count(any())).thenReturn(3L);
 
-        OpsOverviewServiceImpl service = new OpsOverviewServiceImpl(securityUtils, dailyCountMapper,
-                focusSessionMapper, learningProfileMapper, aiUsageLogMapper, cardDraftMapper,
-                knowledgeEdgeMapper, feedbackMapper, sysRequestLogMapper, rateLimitSupport);
+        OpsOverviewServiceImpl service = new OpsOverviewServiceImpl(securityUtils, dailyCountService,
+                focusSessionService, learningProfileService, aiUsageLogService, cardDraftService,
+                knowledgeEdgeService, feedbackService, sysRequestLogService, rateLimitSupport);
         OpsOverviewVO vo = service.getOverview();
 
         assertEquals(2, vo.getActive().getDau());

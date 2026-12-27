@@ -5,10 +5,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.constant.AppConstants;
 import com.card.learn.common.constant.ExamPaperStatus;
 import com.card.learn.common.exception.BusinessException;
-import com.card.learn.module.content.mapper.BizCardMapper;
-import com.card.learn.module.content.mapper.BizChapterMapper;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.model.entity.BizChapter;
+import com.card.learn.module.content.service.IBizCardService;
+import com.card.learn.module.content.service.IBizChapterService;
 import com.card.learn.module.learning.mapper.BizExamPaperMapper;
 import com.card.learn.module.learning.mapper.BizExamQuestionMapper;
 import com.card.learn.module.learning.model.entity.BizExamPaper;
@@ -41,8 +41,8 @@ public class UnifiedSearchService {
     public static final int CHAPTER_CAP = 5;
     public static final int QUESTION_CAP = 5;
 
-    private final BizCardMapper cardMapper;
-    private final BizChapterMapper chapterMapper;
+    private final IBizCardService cardService;
+    private final IBizChapterService chapterService;
     private final BizExamPaperMapper paperMapper;
     private final BizExamQuestionMapper questionMapper;
 
@@ -101,20 +101,14 @@ public class UnifiedSearchService {
                 .eq(subjectId != null, BizCard::getSubjectId, subjectId)
                 .and(w -> w.like(BizCard::getFrontContent, keyword).or().like(BizCard::getBackContent, keyword))
                 .orderByAsc(BizCard::getCardId);
-        return toCardHits(cardMapper.selectPage(new Page<BizCard>(1, cap), wrapper).getRecords(), cap);
+        return toCardHits(cardService.page(new Page<BizCard>(1, cap), wrapper).getRecords(), cap);
     }
 
     private List<UnifiedSearchVO.ChapterHit> searchChapters(String keyword, Long subjectId, int cap) {
         if (cap <= 0) {
             return new ArrayList<UnifiedSearchVO.ChapterHit>();
         }
-        LambdaQueryWrapper<BizChapter> wrapper = new LambdaQueryWrapper<BizChapter>()
-                .select(BizChapter::getChapterId, BizChapter::getSubjectId,
-                        BizChapter::getChapterName, BizChapter::getDescription)
-                .eq(subjectId != null, BizChapter::getSubjectId, subjectId)
-                .like(BizChapter::getChapterName, keyword)
-                .orderByAsc(BizChapter::getOrderNum);
-        return toChapterHits(chapterMapper.selectPage(new Page<BizChapter>(1, cap), wrapper).getRecords(), cap);
+        return toChapterHits(chapterService.searchChapters(keyword, subjectId, cap), cap);
     }
 
     private List<UnifiedSearchVO.QuestionHit> searchQuestions(String keyword, Long subjectId, int cap) {

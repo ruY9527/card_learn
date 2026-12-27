@@ -195,11 +195,8 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Check JDK 8 compatibility
-        run: python scripts/check_jdk8.py
-
-      - name: Verify Mini Program UI rules
-        run: python scripts/verify_mini_ui.py
+      - name: Run unified quality gates (JDK8 & Mini UI)
+        run: python scripts/quality_gate.py jdk8 mini-ui
 
   # 汇总门禁：可在 GitHub Branch Protection 中仅勾选此项作为必选检查
   ci-summary:

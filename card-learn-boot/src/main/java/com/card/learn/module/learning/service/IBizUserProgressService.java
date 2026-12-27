@@ -62,4 +62,9 @@ public interface IBizUserProgressService extends IService<BizUserProgress> {
      * 统计学习进度各状态数量
      */
     ProgressStatsVO getProgressStats(Long userId, Long subjectId);
+
+    /**
+     * 按用户与卡片查询单条学习进度
+     */
+    BizUserProgress getByUserIdAndCardId(Long userId, Long cardId);
 }

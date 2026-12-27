@@ -4,8 +4,8 @@ import com.card.learn.module.ai.model.vo.AiCompanionVO;
 import com.card.learn.module.content.model.vo.KnowledgeGraphVO;
 import com.card.learn.module.content.model.vo.SimilarCardVO;
 import com.card.learn.module.content.service.IKnowledgeGraphService;
-import com.card.learn.module.learning.mapper.BizUserProgressMapper;
 import com.card.learn.module.learning.model.entity.BizUserProgress;
+import com.card.learn.module.learning.service.IBizUserProgressService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +27,7 @@ public class RagContextRetriever {
     private static final int MAX_SOURCES = 5;
 
     private final IKnowledgeGraphService knowledgeGraphService;
-    private final BizUserProgressMapper progressMapper;
+    private final IBizUserProgressService progressService;
 
     public static final class RagBundle {
         private final String contextText;
@@ -57,7 +57,7 @@ public class RagContextRetriever {
         seen.add(cardId);
 
         if (userId != null) {
-            BizUserProgress progress = progressMapper.selectByUserIdAndCardId(userId, cardId);
+            BizUserProgress progress = progressService.getByUserIdAndCardId(userId, cardId);
             if (progress != null && progress.getFailStreak() != null && progress.getFailStreak() > 0) {
                 appendLimited(context, "【用户学情预警】该卡片已连续不熟 " + progress.getFailStreak()
                         + " 次，请重点拆解易错原因并给出记忆锚点\n");

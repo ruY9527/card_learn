@@ -5,8 +5,8 @@ import com.card.learn.common.constant.ExamAttemptStatus;
 import com.card.learn.common.constant.MilestoneStatus;
 import com.card.learn.common.constant.RoadmapStatus;
 import com.card.learn.common.exception.BusinessException;
-import com.card.learn.module.content.mapper.BizCardMapper;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.learning.algorithm.ExamReadinessCalculator;
 import com.card.learn.module.learning.algorithm.ExamReadinessCalculator.ReadinessInputs;
 import com.card.learn.module.learning.algorithm.ExamReadinessCalculator.ReadinessResult;
@@ -51,7 +51,7 @@ public class ReadinessServiceImpl implements IReadinessService {
     private final BizExamAttemptMapper attemptMapper;
     private final BizFocusSessionMapper focusMapper;
     private final BizStudyHistoryMapper historyMapper;
-    private final BizCardMapper cardMapper;
+    private final IBizCardService cardService;
 
     @Override
     public ReadinessResult getReadiness(Long userId) {
@@ -232,7 +232,7 @@ public class ReadinessServiceImpl implements IReadinessService {
                 new LambdaQueryWrapper<BizUserProgress>().eq(BizUserProgress::getUserId, userId));
         Map<Long, Integer> counts = new HashMap<Long, Integer>();
         for (BizUserProgress p : progresses) {
-            BizCard card = cardMapper.selectById(p.getCardId());
+            BizCard card = cardService.getById(p.getCardId());
             if (card == null || card.getSubjectId() == null) continue;
             Long sid = card.getSubjectId();
             counts.put(sid, counts.containsKey(sid) ? counts.get(sid) + 1 : 1);

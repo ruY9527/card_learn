@@ -1,6 +1,8 @@
 package com.card.learn.module.content.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.mapper.BizChapterMapper;
@@ -50,6 +52,20 @@ public class BizChapterServiceImpl implements IBizChapterService {
     private final IBizCardTagService cardTagService;
 
     private final IBizTagService tagService;
+
+    @Override
+    public List<BizChapter> searchChapters(String keyword, Long subjectId, int limit) {
+        if (limit <= 0) {
+            return Collections.emptyList();
+        }
+        LambdaQueryWrapper<BizChapter> wrapper = new LambdaQueryWrapper<BizChapter>()
+                .select(BizChapter::getChapterId, BizChapter::getSubjectId,
+                        BizChapter::getChapterName, BizChapter::getDescription)
+                .eq(subjectId != null, BizChapter::getSubjectId, subjectId)
+                .like(BizChapter::getChapterName, keyword)
+                .orderByAsc(BizChapter::getOrderNum);
+        return chapterMapper.selectPage(new Page<BizChapter>(1, limit), wrapper).getRecords();
+    }
 
     @Override
     public List<ChapterTreeVO> tree(Long subjectId, Long userId) {

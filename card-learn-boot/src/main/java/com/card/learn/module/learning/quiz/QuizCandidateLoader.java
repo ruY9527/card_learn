@@ -6,8 +6,8 @@ import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.constant.CardAuditStatus;
 import com.card.learn.common.constant.QuizMode;
 import com.card.learn.common.exception.BusinessException;
-import com.card.learn.module.content.mapper.BizCardMapper;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.support.ChapterQuerySupport;
 import com.card.learn.module.learning.mapper.BizUserDeckCardMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckMapper;
@@ -39,7 +39,7 @@ public class QuizCandidateLoader {
 
     private static final int MAX_CANDIDATES = 100;
 
-    private final BizCardMapper cardMapper;
+    private final IBizCardService cardService;
 
     private final WrongBookMapper wrongBookMapper;
 
@@ -78,7 +78,7 @@ public class QuizCandidateLoader {
         for (WrongCardVO vo : page.getRecords()) {
             ids.add(vo.getCardId());
         }
-        return cardMapper.selectBatchIds(ids);
+        return cardService.listByIds(ids);
     }
 
     private List<BizCard> loadLowProficiency(Long userId, Long subjectId) {
@@ -95,7 +95,7 @@ public class QuizCandidateLoader {
         for (BizUserProgress progress : progressList) {
             ids.add(progress.getCardId());
         }
-        List<BizCard> cards = cardMapper.selectBatchIds(ids);
+        List<BizCard> cards = cardService.listByIds(ids);
         if (subjectId == null || cards == null) {
             return cards == null ? Collections.<BizCard>emptyList() : cards;
         }
@@ -117,7 +117,7 @@ public class QuizCandidateLoader {
         if (chapterIds.isEmpty()) {
             return Collections.emptyList();
         }
-        return cardMapper.selectList(Wrappers.<BizCard>lambdaQuery()
+        return cardService.list(Wrappers.<BizCard>lambdaQuery()
                 .in(BizCard::getChapterId, chapterIds)
                 .eq(dto.getSubjectId() != null, BizCard::getSubjectId, dto.getSubjectId())
                 .eq(BizCard::getDelFlag, "0")
@@ -159,7 +159,7 @@ public class QuizCandidateLoader {
         if (cardIds.isEmpty()) {
             return Collections.emptyList();
         }
-        List<BizCard> cards = cardMapper.selectBatchIds(cardIds);
+        List<BizCard> cards = cardService.listByIds(cardIds);
         List<BizCard> approved = new ArrayList<BizCard>();
         if (cards != null) {
             for (BizCard card : cards) {
@@ -173,7 +173,7 @@ public class QuizCandidateLoader {
     }
 
     private List<BizCard> loadRandomCards(QuizStartDTO dto) {
-        return cardMapper.selectList(Wrappers.<BizCard>lambdaQuery()
+        return cardService.list(Wrappers.<BizCard>lambdaQuery()
                 .eq(dto.getSubjectId() != null, BizCard::getSubjectId, dto.getSubjectId())
                 .eq(BizCard::getDelFlag, "0")
                 .and(w -> w.isNull(BizCard::getAuditStatus)

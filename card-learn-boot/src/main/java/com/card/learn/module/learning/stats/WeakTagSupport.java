@@ -3,12 +3,12 @@ package com.card.learn.module.learning.stats;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.constant.AppConstants;
 import com.card.learn.common.util.Preconditions;
-import com.card.learn.module.content.mapper.BizCardTagMapper;
-import com.card.learn.module.content.mapper.BizTagMapper;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.model.entity.BizCardTag;
 import com.card.learn.module.content.model.entity.BizTag;
 import com.card.learn.module.content.service.IBizCardService;
+import com.card.learn.module.content.service.IBizCardTagService;
+import com.card.learn.module.content.service.IBizTagService;
 import com.card.learn.module.learning.mapper.BizUserProgressMapper;
 import com.card.learn.module.learning.model.entity.BizUserProgress;
 import com.card.learn.module.learning.model.vo.WeakTagVO;
@@ -31,8 +31,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class WeakTagSupport {
 
-    private final BizTagMapper tagMapper;
-    private final BizCardTagMapper cardTagMapper;
+    private final IBizTagService tagService;
+    private final IBizCardTagService cardTagService;
     private final IBizCardService cardService;
     private final BizUserProgressMapper progressMapper;
 
@@ -53,7 +53,7 @@ public class WeakTagSupport {
             return new ArrayList<WeakTagVO>();
         }
 
-        List<BizTag> tags = tagMapper.selectList(new LambdaQueryWrapper<BizTag>()
+        List<BizTag> tags = tagService.list(new LambdaQueryWrapper<BizTag>()
                 .eq(subjectId != null, BizTag::getSubjectId, subjectId));
         Map<Long, BizTag> tagMap = new HashMap<Long, BizTag>();
         for (BizTag tag : tags) {
@@ -74,7 +74,7 @@ public class WeakTagSupport {
             }
         }
 
-        List<BizCardTag> relations = cardTagMapper.selectList(new LambdaQueryWrapper<BizCardTag>());
+        List<BizCardTag> relations = cardTagService.list(new LambdaQueryWrapper<BizCardTag>());
         List<TagMasteryAnalyzer.TagCardRow> rows = new ArrayList<TagMasteryAnalyzer.TagCardRow>();
         for (BizCardTag rel : relations) {
             if (rel == null || rel.getCardId() == null || rel.getTagId() == null) {

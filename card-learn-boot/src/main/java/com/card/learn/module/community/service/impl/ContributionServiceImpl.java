@@ -8,8 +8,8 @@ import com.card.learn.module.community.mapper.BizFeedbackMapper;
 import com.card.learn.module.community.model.entity.BizContributionReward;
 import com.card.learn.module.community.model.entity.BizFeedback;
 import com.card.learn.module.community.service.IContributionService;
-import com.card.learn.module.content.mapper.BizKnowledgeEdgeMapper;
 import com.card.learn.module.content.model.entity.BizKnowledgeEdge;
+import com.card.learn.module.content.service.IBizKnowledgeEdgeService;
 import com.card.learn.module.incentive.service.ExpLevelService;
 import com.card.learn.module.system.service.ISysConfigService;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +31,7 @@ public class ContributionServiceImpl implements IContributionService {
     public static final String KEY_CONTRIBUTION_EXP = "incentive.exp.contribution_approved";
     private static final int DEFAULT_CONTRIBUTION_EXP = 30;
 
-    private final BizKnowledgeEdgeMapper edgeMapper;
+    private final IBizKnowledgeEdgeService edgeService;
     private final BizFeedbackMapper feedbackMapper;
     private final BizContributionRewardMapper rewardMapper;
     private final ExpLevelService expLevelService;
@@ -39,7 +39,7 @@ public class ContributionServiceImpl implements IContributionService {
 
     @Override
     public List<BizKnowledgeEdge> listPendingEdges() {
-        return edgeMapper.selectList(
+        return edgeService.list(
                 new LambdaQueryWrapper<BizKnowledgeEdge>()
                         .eq(BizKnowledgeEdge::getAuditStatus, "PENDING")
                         .orderByAsc(BizKnowledgeEdge::getCreateTime));
@@ -48,7 +48,7 @@ public class ContributionServiceImpl implements IContributionService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> auditEdge(Long reviewerId, Long edgeId, boolean approved, String reason) {
-        BizKnowledgeEdge edge = edgeMapper.selectById(edgeId);
+        BizKnowledgeEdge edge = edgeService.getById(edgeId);
         if (edge == null) {
             throw new BusinessException("待审核图谱关联边不存在");
         }
@@ -56,7 +56,7 @@ public class ContributionServiceImpl implements IContributionService {
         if (reason != null && !reason.trim().isEmpty()) {
             edge.setReason(reason.trim());
         }
-        edgeMapper.updateById(edge);
+        edgeService.updateById(edge);
 
         int awarded = 0;
         if (approved && edge.getCreateBy() != null) {

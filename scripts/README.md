@@ -1,4 +1,25 @@
-# 书籍与教材知识点抽取及数据清洗流水线（5 阶段离线 Pipeline）
+# `scripts/` 工具与流水线说明
+
+## 统一质量门禁脚本（新增）
+
+`scripts/quality_gate.py`（纯标准库、跨平台、零硬编码路径）已整合原分散的静态门禁与冒烟检查脚本：
+
+```bash
+python scripts/quality_gate.py                     # 运行全部静态门禁
+python scripts/quality_gate.py jdk8 mini-ui        # 仅运行指定项
+python scripts/quality_gate.py all --json          # JSON 输出（适合 CI）
+python scripts/quality_gate.py smoke --base-url http://127.0.0.1:8080
+```
+
+子命令：`jdk8`、`mini-ui`、`api-parity`、`module-boundary`、`select-star`、`mojibake`、`ops-integrity`、`smoke`。
+
+历史重构脚本、诊断脚本、已合并的旧检查脚本及临时扫描报告均已归档至 [`scripts/archive/`](archive/README.md)。
+
+> 注：`.github/workflows/ci.yml` 已切换为调用 `python scripts/quality_gate.py jdk8 mini-ui`，原 `check_jdk8.py` 与 `verify_mini_ui.py` 也已归档至 `scripts/archive/legacy_checks/`。
+
+---
+
+## 书籍与教材知识点抽取及数据清洗流水线（5 阶段离线 Pipeline）
 
 按 `plan/2026-11-27_book_knowledge_extraction_pipeline.md` 实现，将「整本书 → 闪卡入库」拆成 5 个可断点续传、可独立重跑的离线阶段。所有输入只来自本地源文件或历史 JSON，不修改 `card-learn-boot/` 业务代码。
 

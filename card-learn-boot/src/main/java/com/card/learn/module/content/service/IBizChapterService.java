@@ -3,6 +3,7 @@ package com.card.learn.module.content.service;
 import com.card.learn.module.content.model.dto.ChapterAssignDTO;
 import com.card.learn.module.content.model.dto.ChapterAutoMatchDTO;
 import com.card.learn.module.content.model.dto.ChapterDTO;
+import com.card.learn.module.content.model.entity.BizChapter;
 import com.card.learn.module.content.model.vo.ChapterAutoMatchVO;
 import com.card.learn.module.content.model.vo.ChapterTreeVO;
 
@@ -30,4 +31,7 @@ public interface IBizChapterService {
 
     /** 标签自动匹配章节建议；dryRun=false 时落库 */
     List<ChapterAutoMatchVO> autoMatch(ChapterAutoMatchDTO dto);
+
+    /** 按关键词分页搜索章节（仅投影基础字段，供统一搜索调用） */
+    List<BizChapter> searchChapters(String keyword, Long subjectId, int limit);
 }

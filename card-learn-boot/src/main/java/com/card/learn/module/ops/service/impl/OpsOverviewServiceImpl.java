@@ -4,23 +4,23 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.infrastructure.security.SecurityUtils;
 import com.card.learn.infrastructure.web.RateLimitSupport;
-import com.card.learn.module.ai.mapper.BizAiUsageLogMapper;
 import com.card.learn.module.ai.model.entity.BizAiUsageLog;
-import com.card.learn.module.community.mapper.BizFeedbackMapper;
-import com.card.learn.module.content.mapper.BizCardDraftMapper;
-import com.card.learn.module.content.mapper.BizKnowledgeEdgeMapper;
-import com.card.learn.module.incentive.mapper.BizUserDailyCountMapper;
+import com.card.learn.module.ai.service.IBizAiUsageLogService;
+import com.card.learn.module.community.service.IBizFeedbackService;
+import com.card.learn.module.content.service.IBizCardDraftService;
+import com.card.learn.module.content.service.IBizKnowledgeEdgeService;
 import com.card.learn.module.incentive.model.entity.BizUserDailyCount;
-import com.card.learn.module.learning.mapper.BizFocusSessionMapper;
-import com.card.learn.module.learning.mapper.BizUserLearningProfileMapper;
+import com.card.learn.module.incentive.service.IBizUserDailyCountService;
 import com.card.learn.module.learning.model.entity.BizFocusSession;
 import com.card.learn.module.learning.model.entity.BizUserLearningProfile;
+import com.card.learn.module.learning.service.IBizFocusSessionService;
+import com.card.learn.module.learning.service.IBizUserLearningProfileService;
 import com.card.learn.module.ops.model.vo.OpsOverviewVO;
 import com.card.learn.module.ops.model.vo.RateLimitStatusVO;
 import com.card.learn.module.ops.model.vo.SlowApiVO;
 import com.card.learn.module.ops.service.IOpsOverviewService;
-import com.card.learn.module.system.mapper.SysRequestLogMapper;
 import com.card.learn.module.system.model.entity.SysRequestLog;
+import com.card.learn.module.system.service.ISysRequestLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -49,14 +49,14 @@ public class OpsOverviewServiceImpl implements IOpsOverviewService {
     private static final DateTimeFormatter DAY_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     private final SecurityUtils securityUtils;
-    private final BizUserDailyCountMapper dailyCountMapper;
-    private final BizFocusSessionMapper focusSessionMapper;
-    private final BizUserLearningProfileMapper learningProfileMapper;
-    private final BizAiUsageLogMapper aiUsageLogMapper;
-    private final BizCardDraftMapper cardDraftMapper;
-    private final BizKnowledgeEdgeMapper knowledgeEdgeMapper;
-    private final BizFeedbackMapper feedbackMapper;
-    private final SysRequestLogMapper sysRequestLogMapper;
+    private final IBizUserDailyCountService dailyCountService;
+    private final IBizFocusSessionService focusSessionService;
+    private final IBizUserLearningProfileService learningProfileService;
+    private final IBizAiUsageLogService aiUsageLogService;
+    private final IBizCardDraftService cardDraftService;
+    private final IBizKnowledgeEdgeService knowledgeEdgeService;
+    private final IBizFeedbackService feedbackService;
+    private final ISysRequestLogService sysRequestLogService;
     private final RateLimitSupport rateLimitSupport;
 
     @Override
@@ -76,7 +76,7 @@ public class OpsOverviewServiceImpl implements IOpsOverviewService {
         requireAdmin();
         int topN = Math.max(1, Math.min(50, limit));
         LocalDateTime since = LocalDateTime.now().minusHours(24);
-        List<SysRequestLog> logs = sysRequestLogMapper.selectList(
+        List<SysRequestLog> logs = sysRequestLogService.list(
                 new LambdaQueryWrapper<SysRequestLog>()
                         .ge(SysRequestLog::getCreateTime, since)
                         .select(SysRequestLog::getRequestMethod, SysRequestLog::getRequestUrl,
@@ -155,7 +155,7 @@ public class OpsOverviewServiceImpl implements IOpsOverviewService {
     private OpsOverviewVO.ActiveBlock buildActive() {
         LocalDate today = LocalDate.now();
         OpsOverviewVO.ActiveBlock active = new OpsOverviewVO.ActiveBlock();
-        List<BizUserDailyCount> counts = dailyCountMapper.selectList(
+        List<BizUserDailyCount> counts = dailyCountService.list(
                 new LambdaQueryWrapper<BizUserDailyCount>().eq(BizUserDailyCount::getCountDate, today));
         if (counts != null) {
             java.util.Set<Long> activeUsers = new java.util.HashSet<Long>();
@@ -173,7 +173,7 @@ public class OpsOverviewServiceImpl implements IOpsOverviewService {
             active.setTodaySwipeCount(swipes);
         }
         LocalDateTime dayStart = today.atStartOfDay();
-        Long focusCount = focusSessionMapper.selectCount(new LambdaQueryWrapper<BizFocusSession>()
+        Long focusCount = focusSessionService.count(new LambdaQueryWrapper<BizFocusSession>()
                 .eq(BizFocusSession::getStatus, STATUS_COMPLETED)
                 .ge(BizFocusSession::getStartedAt, dayStart));
         active.setTodayFocusCount(focusCount == null ? 0 : focusCount.intValue());
@@ -182,7 +182,7 @@ public class OpsOverviewServiceImpl implements IOpsOverviewService {
 
     private OpsOverviewVO.AlgorithmBlock buildAlgorithm() {
         OpsOverviewVO.AlgorithmBlock block = new OpsOverviewVO.AlgorithmBlock();
-        List<BizUserLearningProfile> profiles = learningProfileMapper.selectList(null);
+        List<BizUserLearningProfile> profiles = learningProfileService.list();
         int sm2 = 0;
         int fsrs = 0;
         int calibrated = 0;
@@ -210,7 +210,7 @@ public class OpsOverviewServiceImpl implements IOpsOverviewService {
     private OpsOverviewVO.AiBlock buildAi() {
         OpsOverviewVO.AiBlock block = new OpsOverviewVO.AiBlock();
         LocalDateTime start = LocalDate.now().minusDays(AI_WINDOW_DAYS - 1L).atStartOfDay();
-        List<BizAiUsageLog> logs = aiUsageLogMapper.selectList(
+        List<BizAiUsageLog> logs = aiUsageLogService.list(
                 new LambdaQueryWrapper<BizAiUsageLog>().ge(BizAiUsageLog::getCreateTime, start));
         Map<String, OpsOverviewVO.DailyAiUsage> byDay = new LinkedHashMap<String, OpsOverviewVO.DailyAiUsage>();
         int calls = 0;
@@ -248,13 +248,13 @@ public class OpsOverviewServiceImpl implements IOpsOverviewService {
 
     private OpsOverviewVO.BacklogBlock buildBacklog() {
         OpsOverviewVO.BacklogBlock block = new OpsOverviewVO.BacklogBlock();
-        Long drafts = cardDraftMapper.selectCount(
+        Long drafts = cardDraftService.count(
                 new LambdaQueryWrapper<com.card.learn.module.content.model.entity.BizCardDraft>()
                         .eq(com.card.learn.module.content.model.entity.BizCardDraft::getAuditStatus, AUDIT_PENDING));
-        Long edges = knowledgeEdgeMapper.selectCount(
+        Long edges = knowledgeEdgeService.count(
                 new LambdaQueryWrapper<com.card.learn.module.content.model.entity.BizKnowledgeEdge>()
                         .eq(com.card.learn.module.content.model.entity.BizKnowledgeEdge::getAuditStatus, EDGE_PENDING));
-        Long feedback = feedbackMapper.selectCount(
+        Long feedback = feedbackService.count(
                 new LambdaQueryWrapper<com.card.learn.module.community.model.entity.BizFeedback>()
                         .eq(com.card.learn.module.community.model.entity.BizFeedback::getStatus, AUDIT_PENDING));
         int d = drafts == null ? 0 : drafts.intValue();

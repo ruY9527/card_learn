@@ -1,8 +1,8 @@
 package com.card.learn.module.learning;
 
 import com.card.learn.module.community.support.StudyGroupPresenceSupport;
-import com.card.learn.module.incentive.mapper.BizExpLogMapper;
 import com.card.learn.module.incentive.service.ExpLevelService;
+import com.card.learn.module.incentive.service.IBizExpLogService;
 import com.card.learn.module.learning.mapper.BizFocusSessionMapper;
 import com.card.learn.module.learning.model.dto.FocusFinishDTO;
 import com.card.learn.module.learning.model.dto.FocusStartDTO;
@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
 class FocusSessionServiceTest {
 
     @Mock private BizFocusSessionMapper sessionMapper;
-    @Mock private BizExpLogMapper expLogMapper;
+    @Mock private IBizExpLogService expLogService;
     @Mock private ExpLevelService expLevelService;
     @Mock private StudyGroupPresenceSupport presenceSupport;
 
@@ -42,7 +42,7 @@ class FocusSessionServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new FocusSessionServiceImpl(sessionMapper, expLogMapper, expLevelService, presenceSupport);
+        service = new FocusSessionServiceImpl(sessionMapper, expLogService, expLevelService, presenceSupport);
     }
 
     private BizFocusSession runningSession() {
@@ -69,7 +69,7 @@ class FocusSessionServiceTest {
     @Test
     void finishWithEnoughMinutesAwardsExp() {
         when(sessionMapper.selectById(55L)).thenReturn(runningSession());
-        when(expLogMapper.selectCount(any())).thenReturn(1L);
+        when(expLogService.count(any())).thenReturn(1L);
         when(expLevelService.awardExpOnce(eq(7L), anyInt(), eq("FOCUS"), eq("55"), anyString())).thenReturn(true);
 
         FocusFinishDTO dto = new FocusFinishDTO();
@@ -85,7 +85,7 @@ class FocusSessionServiceTest {
     @Test
     void finishBelowTenMinutesDoesNotAward() {
         when(sessionMapper.selectById(55L)).thenReturn(runningSession());
-        when(expLogMapper.selectCount(any())).thenReturn(0L);
+        when(expLogService.count(any())).thenReturn(0L);
         FocusFinishDTO dto = new FocusFinishDTO();
         dto.setActualMinutes(9);
         Map<String, Object> resp = service.finish(7L, 55L, dto);
@@ -96,7 +96,7 @@ class FocusSessionServiceTest {
     @Test
     void finishRespectsDailyAwardLimit() {
         when(sessionMapper.selectById(55L)).thenReturn(runningSession());
-        when(expLogMapper.selectCount(any())).thenReturn(4L);
+        when(expLogService.count(any())).thenReturn(4L);
         FocusFinishDTO dto = new FocusFinishDTO();
         dto.setActualMinutes(30);
         Map<String, Object> resp = service.finish(7L, 55L, dto);
@@ -108,7 +108,7 @@ class FocusSessionServiceTest {
     @Test
     void summaryAggregatesSessionsAndAwards() {
         when(sessionMapper.selectList(any())).thenReturn(java.util.Collections.singletonList(runningSession()));
-        when(expLogMapper.selectCount(any())).thenReturn(2L);
+        when(expLogService.count(any())).thenReturn(2L);
         FocusSummaryVO vo = service.summary(7L);
         assertEquals(1, vo.getTotalSessions());
         assertEquals(4, vo.getDailyAwardLimit());

@@ -2,8 +2,8 @@ package com.card.learn.module.learning.audio;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.constant.CardAuditStatus;
-import com.card.learn.module.content.mapper.BizCardMapper;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.learning.model.vo.AudioPlaylistItemVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,7 +18,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AudioPlaylistService {
 
-    private final BizCardMapper cardMapper;
+    private final IBizCardService cardService;
 
     public List<AudioPlaylistItemVO> buildPlaylist(Long subjectId, Long chapterId, Integer limit) {
         int max = limit == null ? 20 : Math.max(1, Math.min(100, limit));
@@ -32,7 +32,7 @@ public class AudioPlaylistService {
         }
         qw.orderByDesc(BizCard::getDifficultyLevel).last("LIMIT " + max);
 
-        List<BizCard> cards = cardMapper.selectList(qw);
+        List<BizCard> cards = cardService.list(qw);
         List<AudioPlaylistItemVO> playlist = new ArrayList<AudioPlaylistItemVO>(cards.size());
         for (BizCard c : cards) {
             String front = TtsTextSanitizer.toSpeechText(c.getFrontContent());

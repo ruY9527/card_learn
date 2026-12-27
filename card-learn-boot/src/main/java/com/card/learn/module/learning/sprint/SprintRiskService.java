@@ -1,8 +1,8 @@
 package com.card.learn.module.learning.sprint;
 
 import com.card.learn.common.exception.BusinessException;
-import com.card.learn.module.content.mapper.BizCardMapper;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.learning.algorithm.FsrsAlgorithm;
 import com.card.learn.module.learning.algorithm.MemorySchedulerDispatcher;
 import com.card.learn.module.learning.algorithm.Sm2ToFsrsMigrator;
@@ -27,7 +27,7 @@ import java.util.Map;
 public class SprintRiskService {
 
     private final BizUserProgressMapper progressMapper;
-    private final BizCardMapper cardMapper;
+    private final IBizCardService cardService;
 
     public Map<String, Object> buildRiskReport(Long userId, Long subjectId, Integer topK) {
         if (userId == null) {
@@ -71,7 +71,7 @@ public class SprintRiskService {
         LocalDateTime now = LocalDateTime.now();
         List<ExamRiskPredictor.RiskCardItem> items = new ArrayList<ExamRiskPredictor.RiskCardItem>();
         for (BizUserProgress p : progresses) {
-            BizCard card = cardMapper.selectById(p.getCardId());
+            BizCard card = cardService.getById(p.getCardId());
             if (card == null) {
                 continue;
             }
