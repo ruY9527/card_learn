@@ -24,4 +24,4 @@ def good_cards_path(repo_root: Path) -> Path:
 
 @pytest.fixture(scope="session")
 def dirty_cards_path(repo_root: Path) -> Path:
-    return repo_root / "sql" / "json" / "308" / "nursing_knowledge_points_clean.json"
+    return repo_root / "sql" / "json" / "archive" / "308_raw_drafts" / "nursing_knowledge_points_clean.json"
