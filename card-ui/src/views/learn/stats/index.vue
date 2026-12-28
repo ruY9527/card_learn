@@ -101,10 +101,17 @@
         <el-table-column label="平均记忆保留率" width="140">
           <template #default="{ row }">{{ row.avgRetrievabilityPercent ?? 0 }}%</template>
         </el-table-column>
-        <el-table-column label="操作" width="90">
+        <el-table-column label="操作" width="150">
           <template #default="{ row }">
             <el-button link type="primary" @click="$router.push(row.subjectId ? `/learn/study/${row.subjectId}` : '/learn/study')">
               去攻克
+            </el-button>
+            <el-button
+              link
+              type="warning"
+              @click="$router.push({ path: row.subjectId ? `/learn/study/${row.subjectId}` : '/learn/study', query: { weakTag: row.tagName } })"
+            >
+              AI 特训
             </el-button>
           </template>
         </el-table-column>

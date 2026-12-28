@@ -478,7 +478,7 @@ JSON_DATA_DIR = REPO_ROOT / "sql" / "json"
 REQUIRED_CARD_FIELDS = ("front_content", "back_content", "difficulty_level", "chapter", "tags")
 
 
-def check_json_data() -> CheckResult:
+def check_json_data(min_per_chapter: int = 0) -> CheckResult:
     if not JSON_DATA_DIR.exists():
         return CheckResult("json-data", False, f"json dir missing: {_rel(JSON_DATA_DIR)}")
     issues: List[str] = []
@@ -498,6 +498,8 @@ def check_json_data() -> CheckResult:
         if not isinstance(data, list):
             issues.append(f"[schema] {rel_path}: expected JSON array")
             continue
+        if min_per_chapter > 0 and path.parent.name in ("cn", "co", "ds", "os") and len(data) < min_per_chapter:
+            issues.append(f"[min-cards] {rel_path}: {len(data)} < {min_per_chapter}")
         total_cards += len(data)
         seen = set()
         for idx, item in enumerate(data, 1):
@@ -598,6 +600,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--base-url", default="http://127.0.0.1:8080", help="Base URL for smoke check")
     p.add_argument("--token", default=None, help="Optional JWT token for authenticated smoke probes")
+    p.add_argument("--min-per-chapter", type=int, default=0, help="Require >= N cards per 408 chapter JSON")
     p.add_argument("--include-smoke", action="store_true", help="Include smoke check when running 'all'")
     p.add_argument("--json", action="store_true", help="Print structured JSON output")
     p.add_argument("--fail-fast", action="store_true", help="Stop on first failed check")
@@ -625,7 +628,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     results: List[CheckResult] = []
     for name in ordered:
-        res = check_smoke(args.base_url, args.token) if name == "smoke" else CHECK_REGISTRY[name]()
+        if name == "smoke":
+            res = check_smoke(args.base_url, args.token)
+        elif name == "json-data":
+            res = check_json_data(args.min_per_chapter)
+        else:
+            res = CHECK_REGISTRY[name]()
         results.append(res)
         if args.fail_fast and not res.passed and not res.advisory:
             break

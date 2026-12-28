@@ -6,7 +6,8 @@ const {
   discardExamAttempt,
   saveExamAnswer,
   submitExamAttempt,
-  convertExamWrongToCards
+  convertExamWrongToCards,
+  createDeckFromExamAttempt
 } = require('../../utils/request')
 
 Page({
@@ -165,6 +166,26 @@ Page({
         title: `生成${d.draftsCreated || 0}草稿`,
         icon: 'success'
       })
+    })
+  },
+
+  onPackExamDeck() {
+    if (!this.data.report) return
+    createDeckFromExamAttempt(this.data.report.attemptId).then((res) => {
+      const d = (res && res.data) || {}
+      wx.showModal({
+        title: '已生成专项卡组',
+        content: `卡组「${d.deckName || '模考错题卡组'}」已创建，共 ${d.cardCount || 0} 张关联错题卡片。`,
+        confirmText: '去卡组开刷',
+        cancelText: '留在本页',
+        success: (modalRes) => {
+          if (modalRes.confirm) {
+            wx.navigateTo({ url: '/pages/deck/deck' })
+          }
+        }
+      })
+    }).catch((err) => {
+      wx.showToast({ title: (err && err.message) || '打包失败', icon: 'none' })
     })
   },
 

@@ -118,5 +118,46 @@
       "AOE网",
       "关键活动"
     ]
+  },
+  {
+    "subject_id": 1,
+    "chapter": "图",
+    "tags": [
+      "数据结构",
+      "图",
+      "Dijkstra",
+      "Floyd"
+    ],
+    "front_content": "Dijkstra 算法与 Floyd 算法各自适用场景及时间复杂度是什么？",
+    "back_content": "Dijkstra 用于单源最短路径，要求边权非负，朴素版 O(|V|^2)（堆优化 O((|V|+|E|)log|V|)）；Floyd 基于动态规划求任意两点间最短路径，允许负权边但不能有负权回路，时间复杂度 O(|V|^3)。",
+    "difficulty_level": 4,
+    "id": 57
+  },
+  {
+    "subject_id": 1,
+    "chapter": "图",
+    "tags": [
+      "数据结构",
+      "图",
+      "Kruskal",
+      "Prim"
+    ],
+    "front_content": "最小生成树 Prim 算法与 Kruskal 算法的区别是什么？",
+    "back_content": "Prim 从顶点出发逐步扩张，适合稠密图，时间复杂度 O(|V|^2)；Kruskal 按边权升序选边并配合并查集判环，适合稀疏图，时间复杂度 O(|E|log|E|)。",
+    "difficulty_level": 3,
+    "id": 58
+  },
+  {
+    "subject_id": 1,
+    "chapter": "图",
+    "tags": [
+      "数据结构",
+      "图",
+      "拓扑排序"
+    ],
+    "front_content": "有向图拓扑排序成立的条件是什么？AOV 网与 AOE 网的关键路径有何区别？",
+    "back_content": "当且仅当有向图为 DAG（无环）时存在拓扑序列。AOV 网用顶点表示活动，关心先后顺序；AOE 网用边表示活动与持续时间，关键路径是从源点到汇点长度最长的路径，决定了工程最短工期。",
+    "difficulty_level": 4,
+    "id": 59
   }
 ]

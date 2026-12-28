@@ -43,6 +43,7 @@
       <view class="ex-card-title">诊断报告 · 得分 {{report.obtainedScore}} / {{report.totalScore}}</view>
       <view class="ex-meta">答对 {{report.correctCount}} 题 · 答错 {{report.wrongCount}} 题 · 待评简答 {{report.pendingEssayCount}} 题</view>
       <button class="ex-btn" bindtap="onConvertWrong">错题一键转闪卡回流</button>
+      <button class="ex-btn-ghost" bindtap="onPackExamDeck">错题打包为专项卡组</button>
       <button class="ex-btn-ghost" bindtap="onBackList">返回试卷列表</button>
     </view>
   </view>

@@ -151,5 +151,18 @@
       "输入受限",
       "输出受限"
     ]
+  },
+  {
+    "subject_id": 1,
+    "chapter": "栈和队列",
+    "tags": [
+      "数据结构",
+      "栈和队列",
+      "循环队列"
+    ],
+    "front_content": "循环队列中如何区分队空和队满？常用哪三种方案？",
+    "back_content": "若不处理则 front == rear 同时代表队空和队满。三种方案：1）牺牲一个存储单元，队满条件 (rear + 1) % MaxSize == front；2）增设 size 计数器；3）增设 tag 标志位区分最近一次是入队还是出队。",
+    "difficulty_level": 3,
+    "id": 35
   }
 ]

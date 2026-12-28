@@ -21,6 +21,25 @@ public class TutorContextBuilder {
     /** 每轮由一条 user + 一条 assistant 构成；含当前追问时最多 2*N - 1 条 */
     public static final int MAX_MESSAGES = MAX_TURNS * 2 - 1;
 
+    /** 薄弱标签名最大长度 */
+    public static final int MAX_TAG_NAME_LENGTH = 40;
+
+    /**
+     * 构造 AI 薄弱标签特训的开场引导消息（v4.8，纯函数零外部依赖）。
+     */
+    public static String buildWeakTagStarterMessage(String tagName, Integer weakCount, Double masteryRatePercent) {
+        String safeTag = (tagName == null || tagName.trim().isEmpty()) ? "当前薄弱考点" : tagName.trim();
+        if (safeTag.length() > MAX_TAG_NAME_LENGTH) {
+            safeTag = safeTag.substring(0, MAX_TAG_NAME_LENGTH);
+        }
+        int safeWeak = (weakCount == null || weakCount < 0) ? 0 : weakCount;
+        double safeRate = masteryRatePercent == null ? 0.0 : Math.max(0.0, Math.min(100.0, masteryRatePercent));
+        return String.format(
+                "请围绕薄弱标签「%s」（当前薄弱卡片 %d 张，掌握率 %.1f%%）开启苏格拉底式特训："
+                        + "先用 1 道核心概念追问检测我的理解，再结合易错点逐步拆解。",
+                safeTag, safeWeak, safeRate);
+    }
+
     /**
      * 组装最近若干轮对话消息（按时间正序，最后一条为当前用户追问）
      *
