@@ -1,7 +1,7 @@
 # ==================== 多阶段构建 ====================
 
 # 第一阶段：构建
-FROM maven:3.8.6-openjdk-8-slim AS builder
+FROM maven:3.9.6-eclipse-temurin-17 AS builder
 
 WORKDIR /build
 
@@ -29,7 +29,7 @@ COPY src ./src
 RUN mvn clean package -DskipTests -B
 
 # 第二阶段：运行
-FROM eclipse-temurin:8-jre-alpine
+FROM eclipse-temurin:17-jre-alpine
 
 LABEL maintainer="card-learn"
 LABEL version="1.0.0"
@@ -37,17 +37,19 @@ LABEL description="考研知识点学习卡片系统后端"
 
 WORKDIR /app
 
-# 安装必要工具
-RUN apk add --no-cache tzdata curl bash \
+# 安装必要工具（tzdata 设置时区，curl 供 healthcheck 使用）
+RUN apk add --no-cache tzdata curl \
     && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && echo "Asia/Shanghai" > /etc/timezone \
-    && apk del tzdata
+    && apk del tzdata \
+    && addgroup -S appgroup \
+    && adduser -S appuser -G appgroup
 
-# 从构建阶段复制jar包
+# 从构建阶段复制jar包并创建日志目录
 COPY --from=builder /build/target/*.jar app.jar
+RUN mkdir -p /app/logs && chown -R appuser:appgroup /app
 
-# 创建日志目录
-RUN mkdir -p /app/logs
+USER appuser
 
 # 暴露端口
 EXPOSE 8080
@@ -56,5 +58,5 @@ EXPOSE 8080
 ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC"
 ENV SPRING_PROFILES_ACTIVE="docker"
 
-# 启动命令
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -Djava.security.egd=file:/dev/./urandom -Dspring.profiles.active=$SPRING_PROFILES_ACTIVE -jar app.jar"]
+# 启动命令（exec 替换 sh，确保 Java 作为 PID 1 接收 SIGTERM 实现优雅停机）
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Djava.security.egd=file:/dev/./urandom -Dspring.profiles.active=$SPRING_PROFILES_ACTIVE -jar app.jar"]

@@ -34,9 +34,12 @@ JDK17_HOME="${JDK17_HOME:-}"
 START_TIMEOUT="${START_TIMEOUT:-90}"
 STOP_TIMEOUT="${STOP_TIMEOUT:-30}"
 
-# 日志清理
-LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-7}"
+# 日志清理（与 logback-spring.xml 的 maxHistory=30 保持一致）
+LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
 LOG_MAX_SIZE_MB="${LOG_MAX_SIZE_MB:-100}"
+
+# 健康检查地址（可通过 HEALTH_URL 或 SERVER_PORT 覆盖；留空时自动从 conf/application.yml 推断）
+HEALTH_URL="${HEALTH_URL:-}"
 
 # ==================== 输出 ====================
 if [ -t 1 ]; then
@@ -117,10 +120,18 @@ get_running_pid() {
 }
 
 # 未登记在 PID 文件中、但正在运行本目录 jar 的进程（PID 文件丢失时兜底）
-# 只匹配本目录下的 jar 路径，不会误杀其他目录部署的实例
+# 只匹配本目录下的 jar（相对路径时校验 /proc/<pid>/cwd），不会误杀其他目录部署的实例
 find_orphan_pids() {
     command -v pgrep >/dev/null 2>&1 || return 0
     pgrep -f -- "-jar ${APP_HOME}/(target/)?${APP_NAME}[^ ]*\.jar" 2>/dev/null
+    local p cwd
+    for p in $(pgrep -f -- "-jar (\./)?(target/)?${APP_NAME}[^ ]*\.jar" 2>/dev/null); do
+        [ -r "/proc/${p}/cwd" ] || continue
+        cwd=$(readlink "/proc/${p}/cwd" 2>/dev/null) || continue
+        case "$cwd" in
+            "${APP_HOME}"|"${APP_HOME}/target") echo "$p" ;;
+        esac
+    done
 }
 
 # 当前所有实例 PID（空格分隔）
@@ -309,14 +320,38 @@ prepare_launch() {
     return 0
 }
 
+# 解析健康检查 URL：HEALTH_URL > SERVER_PORT > conf/application.yml 中的 port > 8080
+resolve_health_url() {
+    if [ -n "$HEALTH_URL" ]; then
+        echo "$HEALTH_URL"
+        return 0
+    fi
+    local port="${SERVER_PORT:-}" cfg
+    if [ -z "$port" ] && cfg=$(find_config); then
+        port=$(awk '/^[[:space:]]*port:[[:space:]]*/ {
+            val=$2; sub(/^.*\:/, "", val); gsub(/[^0-9]/, "", val);
+            if (val != "") { print val; exit }
+        }' "$cfg" 2>/dev/null)
+    fi
+    case "$port" in
+        ''|*[!0-9]*) port=8080 ;;
+    esac
+    echo "http://127.0.0.1:${port}/actuator/health"
+}
+
 # 等待启动完成：0=成功，1=进程退出/启动失败，2=超时但进程仍存活
+# 优先探测 /actuator/health，不可用时回退到启动日志关键字匹配
 wait_for_started() {
-    local pid=$1 app_log_from=$2 i=0
+    local pid=$1 app_log_from=$2 i=0 health_url
+    health_url=$(resolve_health_url)
     while [ "$i" -lt "$START_TIMEOUT" ]; do
         pid_alive "$pid" || return 1
         if grep -q 'APPLICATION FAILED TO START' "$CONSOLE_LOG" 2>/dev/null; then
             kill "$pid" 2>/dev/null
             return 1
+        fi
+        if command -v curl >/dev/null 2>&1 && curl -fsS --max-time 2 "$health_url" >/dev/null 2>&1; then
+            return 0
         fi
         if grep -qE 'Started [^ ]+ in [0-9.]+ seconds' "$CONSOLE_LOG" 2>/dev/null; then
             return 0
@@ -620,8 +655,9 @@ usage() {
   JAVA_OPTS           追加的 JVM 参数
   START_TIMEOUT       启动等待秒数 (默认 90)
   STOP_TIMEOUT        优雅停机等待秒数 (默认 30)
-  LOG_RETENTION_DAYS  日志保留天数 (默认 7)
+  LOG_RETENTION_DAYS  日志保留天数 (默认 30，与 logback-spring.xml 一致)
   LOG_MAX_SIZE_MB     单个日志最大 MB (默认 100)
+  HEALTH_URL          健康检查地址 (默认自动探测 http://127.0.0.1:<port>/actuator/health)
 
 示例:
   JDK_VERSION=17 $0 start

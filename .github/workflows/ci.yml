@@ -20,6 +20,7 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
       ios: ${{ steps.filter.outputs.ios }}
       mini: ${{ steps.filter.outputs.mini }}
+      scripts: ${{ steps.filter.outputs.scripts }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -38,6 +39,7 @@ jobs:
             echo "frontend=true" >> "$GITHUB_OUTPUT"
             echo "ios=true" >> "$GITHUB_OUTPUT"
             echo "mini=true" >> "$GITHUB_OUTPUT"
+            echo "scripts=true" >> "$GITHUB_OUTPUT"
             echo "Manual trigger: running all build jobs."
             exit 0
           fi
@@ -55,6 +57,8 @@ jobs:
               echo "backend=true" >> "$GITHUB_OUTPUT"
               echo "frontend=true" >> "$GITHUB_OUTPUT"
               echo "ios=true" >> "$GITHUB_OUTPUT"
+              echo "mini=true" >> "$GITHUB_OUTPUT"
+              echo "scripts=true" >> "$GITHUB_OUTPUT"
               echo "New branch or force push: running all build jobs."
               exit 0
             fi
@@ -69,6 +73,8 @@ jobs:
             echo "backend=true" >> "$GITHUB_OUTPUT"
             echo "frontend=true" >> "$GITHUB_OUTPUT"
             echo "ios=true" >> "$GITHUB_OUTPUT"
+            echo "mini=true" >> "$GITHUB_OUTPUT"
+            echo "scripts=true" >> "$GITHUB_OUTPUT"
             echo "Workflow changed: running all build jobs."
             exit 0
           fi
@@ -77,6 +83,7 @@ jobs:
           FRONTEND=false
           IOS=false
           MINI=false
+          SCRIPTS=false
 
           if grep -qE '^card-learn-boot/' <<< "$CHANGED_FILES"; then
             BACKEND=true
@@ -90,11 +97,15 @@ jobs:
           if grep -qE '^(card-mini|scripts|sql/json)/' <<< "$CHANGED_FILES"; then
             MINI=true
           fi
+          if grep -qE '(^|/)\.?[^/]*\.sh$|\.gitattributes$' <<< "$CHANGED_FILES"; then
+            SCRIPTS=true
+          fi
 
           echo "backend=$BACKEND" >> "$GITHUB_OUTPUT"
           echo "frontend=$FRONTEND" >> "$GITHUB_OUTPUT"
           echo "ios=$IOS" >> "$GITHUB_OUTPUT"
           echo "mini=$MINI" >> "$GITHUB_OUTPUT"
+          echo "scripts=$SCRIPTS" >> "$GITHUB_OUTPUT"
 
   # 1. 后端编译与单元测试 (Spring Boot 2.7 / JDK 17 / Maven)
   backend:
@@ -180,11 +191,11 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build
 
-  # 4. 跨端静态门禁 (JDK 8 兼容 + 小程序 UI 规范)
+  # 4. 跨端静态门禁 (JDK 8 兼容 + 小程序 UI 规范 + Shell 脚本检查)
   quality-gates:
-    name: Quality Gates (JDK8 & Mini UI)
+    name: Quality Gates (JDK8, Mini UI & Shell)
     needs: changes
-    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.mini == 'true'
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.mini == 'true' || needs.changes.outputs.scripts == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -196,7 +207,28 @@ jobs:
           python-version: '3.11'
 
       - name: Run unified quality gates (JDK8, Mini UI & JSON Data)
+        if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.mini == 'true'
         run: python scripts/quality_gate.py jdk8 mini-ui json-data --min-per-chapter 12
+
+      - name: Check active shell scripts syntax and lint
+        if: needs.changes.outputs.scripts == 'true' || needs.changes.outputs.backend == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SCRIPTS=(
+            start-backend.sh
+            start-web.sh
+            card-learn-boot/card-learn.sh
+            card-learn-boot/build.sh
+            card-learn-boot/build-and-run.sh
+            card-learn-boot/scripts/clean_logs.sh
+          )
+          for f in "${SCRIPTS[@]}"; do
+            bash -n "$f"
+          done
+          if command -v shellcheck >/dev/null 2>&1; then
+            shellcheck -S error "${SCRIPTS[@]}"
+          fi
 
   # 汇总门禁：可在 GitHub Branch Protection 中仅勾选此项作为必选检查
   ci-summary:

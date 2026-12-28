@@ -60,13 +60,15 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-123456}
-      REDIS_PASSWORD: ""
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       MAIL_HOST: ${MAIL_HOST:-smtp.exmail.qq.com}
       MAIL_PORT: ${MAIL_PORT:-465}
       MAIL_USERNAME: ${MAIL_USERNAME:-your-email@example.com}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-your-password}
       ACTIVATE_BASE_URL: ${ACTIVATE_BASE_URL:-http://localhost/auth/activate}
-      JWT_SECRET: ${JWT_SECRET:-cardLearnJwtSecretKey2024DefaultForDevOnly!@#$%}
+      REVIEW_BASE_URL: ${REVIEW_BASE_URL:-http://localhost/learn/study}
+      KNIFE4J_ENABLE: ${KNIFE4J_ENABLE:-false}
+      JWT_SECRET: ${JWT_SECRET:?请在 .env 中配置安全的 JWT_SECRET}
       JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx512m -XX:+UseG1GC}
     depends_on:
       mysql:

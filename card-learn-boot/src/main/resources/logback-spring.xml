@@ -56,8 +56,8 @@
         </rollingPolicy>
     </appender>
 
-    <!-- 开发环境配置 -->
-    <springProfile name="dev,default">
+    <!-- 开发环境配置（包含默认激活的 local profile） -->
+    <springProfile name="local,dev,default">
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
             <appender-ref ref="FILE"/>

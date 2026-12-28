@@ -77,8 +77,8 @@ management:
     health:
       show-details: never
 
-# Knife4j配置 - docker 生产环境关闭
+# Knife4j配置 - docker 生产环境默认关闭，可通过环境变量 KNIFE4J_ENABLE 覆盖
 knife4j:
-  enable: false
+  enable: ${KNIFE4J_ENABLE:false}
   setting:
     language: zh-CN

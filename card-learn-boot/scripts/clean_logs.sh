@@ -19,10 +19,11 @@ APP_NAME="card-learn-boot"
 APP_HOME="$(cd "$(dirname "$0")/.." && pwd)"
 LOG_DIR="${CLEAN_LOG_DIR:-${APP_HOME}/logs}"
 
-LOG_RETENTION_DAYS=${LOG_RETENTION_DAYS:-7}        # 历史日志保留天数
-GC_LOG_RETENTION_DAYS=${GC_LOG_RETENTION_DAYS:-3}  # 历史 GC 日志保留天数
+# 与 logback-spring.xml (maxHistory=30, totalSizeCap=500MB) 保持一致，避免提前误删
+LOG_RETENTION_DAYS=${LOG_RETENTION_DAYS:-30}       # 历史日志保留天数
+GC_LOG_RETENTION_DAYS=${GC_LOG_RETENTION_DAYS:-7}  # 历史 GC 日志保留天数
 MAX_LOG_SIZE_MB=${MAX_LOG_SIZE_MB:-100}            # 单文件上限(MB)，超过后截断保留末尾一半
-MAX_TOTAL_SIZE_MB=${MAX_TOTAL_SIZE_MB:-500}        # 目录总上限(MB)，超过后删除最旧的历史文件至 80%
+MAX_TOTAL_SIZE_MB=${MAX_TOTAL_SIZE_MB:-600}        # 目录总上限(MB)，超过后删除最旧的历史文件至 80%
 KEEP_HEAP_DUMPS=${KEEP_HEAP_DUMPS:-2}              # 保留最新 heap dump 个数
 KEEP_HS_ERR=${KEEP_HS_ERR:-5}                      # 保留最新 JVM 崩溃日志个数
 

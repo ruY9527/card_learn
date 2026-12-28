@@ -88,8 +88,8 @@ install_deps() {
             print_error "未找到 npm，请先安装 Node.js"
             exit 1
         fi
-        print_info "依赖缺失或已变更，执行 npm install..."
-        npm install
+        print_info "依赖缺失或已变更，执行 npm install --legacy-peer-deps..."
+        npm install --legacy-peer-deps
         print_success "依赖安装完成"
     fi
 }
