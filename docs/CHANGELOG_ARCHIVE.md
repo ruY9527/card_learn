@@ -6,6 +6,7 @@
 
 | 版本阶段 | 日期 | 核心主题 |
 | :--- | :--- | :--- |
+| **v4.9** | 2026-12-28 | AI 特训闭环、Web API 收口（>90%）与考前 30 分钟高危突击 |
 | **v4.8** | 2026-12-28 | 408 全章节 ≥12 张达标、小程序模考成组闭环与 AI 薄弱标签特训 |
 | **v4.7** | 2026-12-27 | 308/408 数据清洗补强、`json-data` 门禁与模考错题打包卡组 |
 | **v4.6** | 2026-12-25 | 卡组硬骨头瘦身、专项快测直达、乱序重刷与小程序卡组闭环 |
@@ -49,6 +50,11 @@
 ---
 
 ## 详细版本记录
+
+### v4.9 (2026-12-28)
+- **AI 特训端到端体验闭环**：`views/learn/study/index.vue` 读取 `route.query.weakTag` 并展示特训提示条，支持一键打开 `AiCompanionDrawer` 或退出特训。
+- **Web API 层收口**：在 `card-ui/src/api/deepStudy.ts` 集中补齐 `getAudioPlaylist`、`getSprintRiskReport`、`getSprintCheatSheet`、`getWeakTags`、`unifiedSearch`、`gradeExamEssay`，`web-all-api` 覆盖率跃升至 **`80/88 (90.9%)`**。
+- **考前 30 分钟高危突击（Sprint × Focus）**：`ExamRiskPredictor.estimateSprintPackSize` 纯函数与单测；`/learn/sprint` 新增「一键 30 分钟高危突击」联动 `/learn/focus?minutes=30&mode=sprint`。
 
 ### v4.8 (2026-12-28)
 - **408 全章节 ≥ 12 张达标收官**：补齐剩余 9 个低于 12 张的章节（计网物理层/传输层、计组 I/O、数据结构树/图/查找/线性表/排序/栈和队列），实现 **26/26 章节 100% ≥ 12 张**（408 合计 **333 张**，全库 `all/` 合计 **723 张**）；`quality_gate.py json-data` 新增 `--min-per-chapter` 守门参数。

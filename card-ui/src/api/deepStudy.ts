@@ -198,6 +198,29 @@ export const getChapterTree = (subjectId: number) =>
 export const createChapter = (data: ChapterDTO) =>
   request.post<any, { data: number }>('/chapter', data)
 
+// ==================== v4.9 API 收口（音频/冲刺/薄弱标签/统一搜索/简答批改） ====================
+
+export const getAudioPlaylist = (params?: { subjectId?: number; chapterId?: number; limit?: number }) =>
+  request.get<any, { data: any[] }>('/learning/audio-playlist', { params })
+
+export const getSprintRiskReport = (params?: { subjectId?: number; topK?: number }) =>
+  request.get<any, { data: { highRiskCount: number; mediumRiskCount: number; totalReturned: number; items: any[] } }>(
+    '/learning/sprint/risk-report',
+    { params }
+  )
+
+export const getSprintCheatSheet = (params?: { subjectId?: number; topK?: number }) =>
+  request.get<any, { data: string }>('/learning/sprint/cheat-sheet', { params })
+
+export const getWeakTags = (params?: { subjectId?: number; limit?: number }) =>
+  request.get<any, { data: any[] }>('/learning/stats/weak-tags', { params })
+
+export const unifiedSearch = (q: string, params?: { subjectId?: number; limit?: number }) =>
+  request.get<any, { data: any }>('/learning/search', { params: { q, ...(params || {}) } })
+
+export const gradeExamEssay = (attemptId: number, data: { questionId: number; userAnswer?: string }) =>
+  request.post<any, { data: any }>(`/learning/exam/attempts/${attemptId}/grade-essay`, data)
+
 export const updateChapter = (data: ChapterDTO) =>
   request.put('/chapter', data)
 

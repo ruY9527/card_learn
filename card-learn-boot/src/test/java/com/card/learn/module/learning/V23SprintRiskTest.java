@@ -34,4 +34,12 @@ class V23SprintRiskTest {
         assertTrue(md.contains("TCP 拥塞控制四个阶段"));
         assertTrue(md.contains("慢开始、拥塞避免、快重传、快恢复"));
     }
+
+    @Test
+    void estimatesSprintPackSizeSafely() {
+        assertEquals(20, ExamRiskPredictor.estimateSprintPackSize(30, 50));
+        assertEquals(8, ExamRiskPredictor.estimateSprintPackSize(30, 8));
+        assertEquals(0, ExamRiskPredictor.estimateSprintPackSize(0, 10));
+        assertEquals(0, ExamRiskPredictor.estimateSprintPackSize(30, 0));
+    }
 }

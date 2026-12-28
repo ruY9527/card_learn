@@ -77,12 +77,14 @@
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getSubjectList } from '@/api/content'
 import { listStudyGroups } from '@/api/communityPlaza'
 import { startFocusSession, finishFocusSession, getFocusSummary } from '@/api/focus'
 import type { FocusSummaryVO } from '@/api/focus'
 
+const route = useRoute()
 const subjects = ref<any[]>([])
 const groups = ref<any[]>([])
 const summary = ref<FocusSummaryVO>({
@@ -164,6 +166,13 @@ const handleFinish = async (aborted: boolean) => {
 }
 
 onMounted(async () => {
+  const qMin = Number(route.query.minutes)
+  if (!Number.isNaN(qMin) && qMin >= 1 && qMin <= 180) {
+    plannedMinutes.value = Math.round(qMin)
+  }
+  if (route.query.mode === 'sprint') {
+    notice.value = `已进入「考前 ${plannedMinutes.value} 分钟高危突击」模式，点击开始专注即可计时。`
+  }
   await Promise.all([
     getSubjectList().then((res) => { subjects.value = res.data || [] }).catch(() => {}),
     listStudyGroups().then((res) => { groups.value = res.data || [] }).catch(() => {}),

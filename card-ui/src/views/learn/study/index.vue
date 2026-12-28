@@ -12,6 +12,9 @@
           <el-tag v-if="currentStatus" closable type="primary" @close="clearStatusFilter">
             {{ statusLabelMap[currentStatus] || currentStatus }}
           </el-tag>
+          <el-tag v-if="currentWeakTag" closable type="warning" @close="currentWeakTag = undefined">
+            特训：{{ currentWeakTag }}
+          </el-tag>
           <el-select v-model="currentSubjectId" placeholder="全部科目" clearable class="subject-filter" @change="handleSubjectChange">
             <el-option v-for="s in subjects" :key="s.subjectId" :label="s.subjectName" :value="s.subjectId" />
           </el-select>
@@ -35,6 +38,22 @@
       :rebalancing="rebalancing"
       @rebalance="handleRebalance"
     />
+
+    <el-alert
+      v-if="currentWeakTag"
+      type="warning"
+      show-icon
+      :closable="false"
+      style="max-width: 820px; margin: 12px auto 0;"
+    >
+      <template #title>
+        <span>正在进行薄弱标签特训：「{{ currentWeakTag }}」</span>
+      </template>
+      <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px;">
+        <el-button size="small" type="warning" @click="aiDrawerVisible = true">打开 AI 伴学追问</el-button>
+        <el-button size="small" plain @click="currentWeakTag = undefined">退出特训</el-button>
+      </div>
+    </el-alert>
 
     <div class="study-body" v-if="cards.length > 0">
       <StudyProgressHeader :current-index="currentIndex" :total="cards.length" />
@@ -149,6 +168,9 @@ const currentIndex = ref(0)
 const flipped = ref(false)
 const currentSubjectId = ref<number | undefined>(route.params.subjectId ? Number(route.params.subjectId) : undefined)
 const currentStatus = ref<string | undefined>(route.query.status as string | undefined)
+const currentWeakTag = ref<string | undefined>(
+  typeof route.query.weakTag === 'string' && route.query.weakTag.trim() ? route.query.weakTag.trim() : undefined
+)
 const currentChapterId = ref<number | undefined>(
   route.query.chapterId && Number(route.query.chapterId) > 0 ? Number(route.query.chapterId) : undefined
 )

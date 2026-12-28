@@ -4,6 +4,9 @@
       <el-button link @click="$router.push('/learn/home')">返回学习中心</el-button>
       <h2>考前高危考点预测与速查讲义</h2>
       <div class="header-ops">
+        <el-button type="warning" plain @click="$router.push({ path: '/learn/focus', query: { minutes: 30, mode: 'sprint' } })">
+          一键 30 分钟高危突击
+        </el-button>
         <el-button @click="$router.push('/learn/sprint/print')">A4 打印排版</el-button>
         <el-button type="primary" @click="downloadCheatSheet">导出 Markdown 速查表</el-button>
       </div>
@@ -42,7 +45,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import request from '@/api/request'
+import { getSprintCheatSheet, getSprintRiskReport } from '@/api/deepStudy'
 import { downloadTextFile } from '@/utils/commonHelpers'
 
 interface RiskItem {
@@ -62,10 +65,7 @@ const summary = reactive({ highRiskCount: 0, mediumRiskCount: 0, totalReturned: 
 const loadReport = async () => {
   loading.value = true
   try {
-    const res = await request.get<any, { data: { highRiskCount: number; mediumRiskCount: number; totalReturned: number; items: RiskItem[] } }>(
-      '/learning/sprint/risk-report',
-      { params: { topK: 30 } }
-    )
+    const res = await getSprintRiskReport({ topK: 30 })
     const d = res.data
     summary.highRiskCount = d?.highRiskCount || 0
     summary.mediumRiskCount = d?.mediumRiskCount || 0
@@ -77,7 +77,7 @@ const loadReport = async () => {
 }
 
 const downloadCheatSheet = async () => {
-  const res = await request.get<any, { data: string }>('/learning/sprint/cheat-sheet', { params: { topK: 30 } })
+  const res = await getSprintCheatSheet({ topK: 30 })
   downloadTextFile(res.data || '', 'sprint-cheat-sheet.md')
   ElMessage.success('已导出考前速查讲义 sprint-cheat-sheet.md')
 }

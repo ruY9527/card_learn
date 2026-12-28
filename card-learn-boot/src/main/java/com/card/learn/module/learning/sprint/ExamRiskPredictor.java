@@ -76,6 +76,15 @@ public final class ExamRiskPredictor {
         return sb.toString();
     }
 
+    /** 按冲刺分钟数估算建议突击卡片数（v4.9，默认约 1.5 分钟/张，钳位至可用数量） */
+    public static int estimateSprintPackSize(int minutes, int availableCount) {
+        if (minutes <= 0 || availableCount <= 0) {
+            return 0;
+        }
+        int estimated = (int) Math.max(1, Math.round(minutes / 1.5));
+        return Math.min(availableCount, estimated);
+    }
+
     private static String cleanLine(String raw) {
         return com.card.learn.common.util.TextFormatUtil.singleLine(raw);
     }
