@@ -208,7 +208,7 @@ jobs:
 
       - name: Run unified quality gates (JDK8, Mini UI & JSON Data)
         if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.mini == 'true'
-        run: python scripts/quality_gate.py jdk8 mini-ui json-data --min-per-chapter 15
+        run: python scripts/quality_gate.py jdk8 mini-ui json-data --min-per-chapter 15 --strict-content
 
       - name: Check backend Dockerfile syntax
         if: needs.changes.outputs.backend == 'true'

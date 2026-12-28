@@ -1,0 +1,160 @@
+{
+  "source_backup": "sql/json/archive/308_raw_drafts/nursing_all_clean_pre_v53.json",
+  "before_count": 390,
+  "after_count": 124,
+  "removed_count": 266,
+  "reason_breakdown": {
+    "dup_back_mismatched": 91,
+    "ocr_noise": 185
+  },
+  "sample_removed": [
+    {
+      "index": 2,
+      "front_content": "糖尿病的病因是什么？",
+      "reasons": [
+        "dup_back_mismatched",
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 3,
+      "front_content": "糖尿病的临床表现是什么？",
+      "reasons": [
+        "dup_back_mismatched",
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 4,
+      "front_content": "糖尿病的护理措施是什么？",
+      "reasons": [
+        "dup_back_mismatched",
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 6,
+      "front_content": "糖尿病的辅助检查是什么？",
+      "reasons": [
+        "dup_back_mismatched",
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 7,
+      "front_content": "糖尿病的护理诊断是什么？",
+      "reasons": [
+        "dup_back_mismatched",
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 8,
+      "front_content": "糖尿病的健康教育是什么？",
+      "reasons": [
+        "dup_back_mismatched",
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 9,
+      "front_content": "糖尿病的并发症是什么？",
+      "reasons": [
+        "dup_back_mismatched",
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 10,
+      "front_content": "糖尿病的病理生理是什么？",
+      "reasons": [
+        "dup_back_mismatched",
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 11,
+      "front_content": "高血压的病因是什么？",
+      "reasons": [
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 12,
+      "front_content": "高血压的临床表现是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    },
+    {
+      "index": 13,
+      "front_content": "高血压的治疗原则是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    },
+    {
+      "index": 14,
+      "front_content": "高血压的辅助检查是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    },
+    {
+      "index": 15,
+      "front_content": "高血压的护理诊断是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    },
+    {
+      "index": 16,
+      "front_content": "高血压的健康教育是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    },
+    {
+      "index": 17,
+      "front_content": "高血压的并发症是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    },
+    {
+      "index": 18,
+      "front_content": "高血压的病理生理是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    },
+    {
+      "index": 20,
+      "front_content": "感染性心内膜炎的护理措施是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    },
+    {
+      "index": 21,
+      "front_content": "感染性心内膜炎的治疗原则是什么？",
+      "reasons": [
+        "ocr_noise"
+      ]
+    },
+    {
+      "index": 22,
+      "front_content": "感染性心内膜炎的健康教育是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    },
+    {
+      "index": 25,
+      "front_content": "支气管扩张的临床表现是什么？",
+      "reasons": [
+        "dup_back_mismatched"
+      ]
+    }
+  ]
+}

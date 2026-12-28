@@ -209,6 +209,47 @@ interface V2ApiService {
         @Header("Authorization") token: String
     ): APIResponse<Map<String, Any>>
 
+    // ---------- v5.3 全端契约对齐 ----------
+    @GET("learning/deck/{deckId}/export")
+    suspend fun exportDeck(
+        @Path("deckId") deckId: Long,
+        @Query("format") format: String = "MARKDOWN",
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @GET("learning/backup/export")
+    suspend fun exportMemoryBackup(
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @POST("learning/backup/restore")
+    suspend fun restoreMemoryBackup(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @POST("learning/review")
+    suspend fun submitSM2Review(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<Unit>
+
+    @GET("learning/smart-review/queue")
+    suspend fun smartReviewQueue(
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @GET("learning/smart-review/profile")
+    suspend fun smartReviewProfile(
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
+    @POST("learning/smart-review/rebalance")
+    suspend fun smartReviewRebalance(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
     // ---------- v2.0 知识图谱与语义检索 ----------
     @GET("content/graph/card/{cardId}")
     suspend fun graphCard(

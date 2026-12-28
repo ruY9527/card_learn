@@ -479,8 +479,62 @@ def check_ops_integrity() -> CheckResult:
 JSON_DATA_DIR = REPO_ROOT / "sql" / "json"
 REQUIRED_CARD_FIELDS = ("front_content", "back_content", "difficulty_level", "chapter", "tags")
 
+# Common CS / medical uppercase tokens exempted from OCR-noise detection
+KNOWN_ACRONYMS = {
+    "TCP", "UDP", "HTTP", "HTTPS", "SMTP", "POP3", "IMAP", "DNS", "DHCP", "ICMP", "IGMP",
+    "OSPF", "RIP", "BGP", "VLAN", "CSMA", "CDMA", "FDMA", "TDMA", "WDMA", "CIDR", "NAT",
+    "ARP", "RARP", "PPP", "HDLC", "IEEE", "ISO", "OSI", "MIME", "TLS", "SSL", "MTU", "MSS",
+    "RTT", "TTL", "TOS", "ACK", "SYN", "FIN", "RST", "TIME", "WAIT", "DIFS", "SIFS", "RTS",
+    "CTS", "LPM", "CRC", "HTML", "JSON", "YAML", "REST", "API", "SQL", "ACID", "BASE",
+    "CPU", "ALU", "RISC", "CISC", "VLIW", "SRAM", "DRAM", "EPROM", "EEPROM", "DDR", "SDRAM",
+    "DMA", "IRQ", "ISR", "CPI", "IPC", "MIPS", "MFLOPS", "RAID", "BIOS", "UEFI", "MMU",
+    "TLB", "LRU", "FIFO", "OPT", "NRU", "PCB", "TCB", "POSIX", "UNIX", "SPOOL", "NFS",
+    "FAT", "NTFS", "EXT", "DAG", "KMP", "AVL", "BST", "BFS", "DFS", "MST", "ASL", "WPL",
+    "LIFO", "NULL", "TRUE", "FALSE", "ASCII", "UTF", "ANSI", "CMOS", "USB",
+    "SATA", "PCI", "PCIE", "NVME", "HDMI", "ISA", "SIMD", "MIMD", "SISD", "MISD",
+    "CLOSED", "ESTABLISHED", "LISTEN", "LAST", "CLOSING", "PORT", "PASV", "GET", "POST",
+    "PTCA", "STEMI", "NSTEMI", "COPD", "ARDS", "DIC", "SLE", "ECG", "EEG", "MRI", "CBC",
+    "WBC", "RBC", "PLT", "AST", "ALT", "BUN", "GFR", "INR", "APTT", "CRP", "ESR", "PCT",
+    "TSH", "BMI", "MAP", "CVP", "ICP", "GCS", "CPR", "AED", "ACLS", "ICU", "CCU", "PEEP",
+    "AIDS", "HIV", "HBV", "HCV", "DNA", "RNA", "ATP", "ADH", "ACTH", "BNP", "ACEI", "ARB",
+    "NSAID", "PPI", "WHO", "AHA", "TNM", "NYHA", "GOLD", "CHILD", "PUGH", "ASA", "APACHE",
+    "MODS", "SIRS", "DVT", "PTE", "PAH", "CABG", "ABG", "UGI", "IBS", "IBD", "GERD",
+    "PUD", "CKD", "AKI", "ESRD", "BPH", "UTI", "PID", "HPV", "AFP", "CEA", "PSA", "HLA",
+    "TPN", "CLOCK", "SCAN", "CSCAN", "SRTF", "FCFS", "SSTF", "LOOK", "CLOOK", "HRRN",
+    "WRITE", "BACK", "THROUGH", "BURST", "SWAP",
+    "EXEC", "FORK", "KILL", "WAITPID", "STAT", "INODE", "BLOCK", "SIZE", "PAGE", "FAULT",
+    "DEADLOCK", "MUTEX", "SEMAPHORE", "MONITOR", "LOCK", "FREE", "STACK", "HEAP", "QUEUE",
+}
 
-def check_json_data(min_per_chapter: int = 0) -> CheckResult:
+
+def detect_ocr_noise(text: str) -> str | None:
+    """Return a short reason if text looks like OCR-corrupted noise, else None."""
+    cleaned = re.sub(r"\$\$?.*?\$\$?", " ", text, flags=re.S)
+    cleaned = re.sub(r"`[^`]*`", " ", cleaned)
+    # 1. Suspicious all-caps words (>=4 chars) outside medical/CS whitelist
+    caps = [
+        w for w in re.findall(r"\b[A-Z]{4,}\b", cleaned)
+        if w not in KNOWN_ACRONYMS
+    ]
+    if len(caps) >= 2:
+        return f"suspicious caps tokens: {caps[:3]}"
+    # 2. Spaced-out broken OCR words (e.g. "S e R V R", "R e l e a s e")
+    if re.search(r"(?<![A-Za-z0-9_])(?:[A-Za-z]\s+){3,}[A-Za-z](?![A-Za-z0-9_])", cleaned):
+        return "spaced single-letter OCR sequence"
+    # 3. Repeated stray punctuation artifacts from OCR (exclude CS array syntax [] / ]])
+    if re.search(r"[|<>~`]{2,}|\[\[", cleaned):
+        return "stray OCR bracket/symbol sequence"
+    # 4. Random mixed-case OCR garbage: >=3 standalone short English fragments (2-3 letters)
+    #    adjacent to CJK punctuation with non-standard capitalization
+    if re.search(r"\b(?:[A-Z]{2,3}\s+){3,}[A-Z]{2,3}\b", cleaned):
+        seq = re.findall(r"\b(?:[A-Z]{2,3}\s+){3,}[A-Z]{2,3}\b", cleaned)[0]
+        tokens = seq.split()
+        if sum(1 for t in tokens if t not in KNOWN_ACRONYMS) >= 2:
+            return f"garbled uppercase OCR sequence: '{seq[:30]}'"
+    return None
+
+
+def check_json_data(min_per_chapter: int = 0, strict_content: bool = False) -> CheckResult:
     if not JSON_DATA_DIR.exists():
         return CheckResult("json-data", False, f"json dir missing: {_rel(JSON_DATA_DIR)}")
     issues: List[str] = []
@@ -504,6 +558,7 @@ def check_json_data(min_per_chapter: int = 0) -> CheckResult:
             issues.append(f"[min-cards] {rel_path}: {len(data)} < {min_per_chapter}")
         total_cards += len(data)
         seen = set()
+        seen_backs = set()
         for idx, item in enumerate(data, 1):
             if not isinstance(item, dict):
                 issues.append(f"[schema] {rel_path}#{idx}: item is not an object")
@@ -522,6 +577,15 @@ def check_json_data(min_per_chapter: int = 0) -> CheckResult:
                 if norm in seen:
                     issues.append(f"[dup] {rel_path}#{idx}: duplicate front_content")
                 seen.add(norm)
+            if strict_content:
+                norm_back = re.sub(r"\s+", "", a.lower())
+                if norm_back:
+                    if norm_back in seen_backs:
+                        issues.append(f"[dup-back] {rel_path}#{idx}: duplicate back_content")
+                    seen_backs.add(norm_back)
+                noise_reason = detect_ocr_noise(a)
+                if noise_reason:
+                    issues.append(f"[ocr-noise] {rel_path}#{idx}: {noise_reason}")
     return CheckResult(
         name="json-data",
         passed=len(issues) == 0,
@@ -614,6 +678,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--base-url", default="http://127.0.0.1:8080", help="Base URL for smoke check")
     p.add_argument("--token", default=None, help="Optional JWT token for authenticated smoke probes")
     p.add_argument("--min-per-chapter", type=int, default=0, help="Require >= N cards per 408 chapter JSON")
+    p.add_argument("--strict-content", action="store_true", help="Also fail on duplicate back_content or OCR noise in json-data")
     p.add_argument("--include-smoke", action="store_true", help="Include smoke check when running 'all'")
     p.add_argument("--json", action="store_true", help="Print structured JSON output")
     p.add_argument("--fail-fast", action="store_true", help="Stop on first failed check")
@@ -644,7 +709,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if name == "smoke":
             res = check_smoke(args.base_url, args.token)
         elif name == "json-data":
-            res = check_json_data(args.min_per_chapter)
+            res = check_json_data(args.min_per_chapter, args.strict_content)
         else:
             res = CHECK_REGISTRY[name]()
         results.append(res)

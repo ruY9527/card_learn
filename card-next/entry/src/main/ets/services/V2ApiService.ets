@@ -510,6 +510,46 @@ export class V2ApiService {
     return res.data ? { code: res.code, message: res.message, data: res.data } : null
   }
 
+  // ---------- v5.3 全端契约对齐 ----------
+  static async exportDeck(deckId: number, format: string = 'MARKDOWN'): Promise<V2MapResult | null> {
+    const res = await HttpService.get<Record<string, Object>>(`/learning/deck/${deckId}/export`, { format })
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
+  static async exportMemoryBackup(): Promise<V2MapResult | null> {
+    const res = await HttpService.get<Record<string, Object>>('/learning/backup/export')
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
+  static async restoreMemoryBackup(body: Record<string, Object>): Promise<V2MapResult | null> {
+    const res = await HttpService.post<Record<string, Object>>('/learning/backup/restore', body)
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
+  static async smartReviewQueue(): Promise<V2MapResult | null> {
+    const res = await HttpService.get<Record<string, Object>>('/learning/smart-review/queue')
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
+  static async smartReviewProfile(): Promise<V2MapResult | null> {
+    const res = await HttpService.get<Record<string, Object>>('/learning/smart-review/profile')
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
+  static async smartReviewRebalance(spreadDays: number = 5): Promise<V2MapResult | null> {
+    const res = await HttpService.post<Record<string, Object>>('/learning/smart-review/rebalance', { spreadDays })
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
+  static async pullOfflineSyncPack(subjectId?: number, deckId?: number, updatedAfter?: string): Promise<V2MapResult | null> {
+    const params: Record<string, string | number> = {}
+    if (subjectId !== undefined) { params['subjectId'] = subjectId }
+    if (deckId !== undefined) { params['deckId'] = deckId }
+    if (updatedAfter !== undefined) { params['updatedAfter'] = updatedAfter }
+    const res = await HttpService.get<Record<string, Object>>('/learning/sync/pack', params)
+    return res.data ? { code: res.code, message: res.message, data: res.data } : null
+  }
+
   // ---------- v2.0 知识图谱 ----------
   static async graphCard(cardId: number, depth: number = 2, maxNodes: number = 30): Promise<V2KnowledgeGraphVO | null> {
     const res = await HttpService.get<V2KnowledgeGraphVO>(`/content/graph/card/${cardId}`, { depth, maxNodes })

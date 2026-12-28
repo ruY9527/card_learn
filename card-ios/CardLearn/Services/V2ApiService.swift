@@ -242,6 +242,55 @@ final class V2ApiService: BaseApiService {
         return try await sendJSON(request, error: "卡组文本一键入库失败")
     }
 
+    // MARK: - v5.3 全端契约对齐
+
+    /// GET /learning/deck/{deckId}/export (v5.3)
+    func exportDeck(deckId: Int64, format: String = "MARKDOWN", token: String) async throws -> [String: Any] {
+        let items = [URLQueryItem(name: "format", value: format)]
+        let request = try buildRequest(path: "/learning/deck/\(deckId)/export", queryItems: items, method: "GET", body: nil, token: token)
+        return try await sendJSON(request, error: "导出卡组失败")
+    }
+
+    /// GET /learning/backup/export (v5.3)
+    func exportMemoryBackup(token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/backup/export", method: "GET", body: nil, token: token)
+        return try await sendJSON(request, error: "导出学习备份失败")
+    }
+
+    /// POST /learning/backup/restore (v5.3)
+    func restoreMemoryBackup(payload: [String: Any], token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/backup/restore", method: "POST", body: payload, token: token)
+        return try await sendJSON(request, error: "恢复学习备份失败")
+    }
+
+    /// GET /learning/smart-review/queue (v5.3)
+    func smartReviewQueue(token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/smart-review/queue", method: "GET", body: nil, token: token)
+        return try await sendJSON(request, error: "获取智能复习队列失败")
+    }
+
+    /// GET /learning/smart-review/profile (v5.3)
+    func smartReviewProfile(token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/smart-review/profile", method: "GET", body: nil, token: token)
+        return try await sendJSON(request, error: "获取学习画像失败")
+    }
+
+    /// POST /learning/smart-review/rebalance (v5.3)
+    func smartReviewRebalance(spreadDays: Int = 5, token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/smart-review/rebalance", method: "POST", body: ["spreadDays": spreadDays], token: token)
+        return try await sendJSON(request, error: "复习负荷重排失败")
+    }
+
+    /// GET /learning/sync/pack (v5.3)
+    func pullOfflineSyncPack(subjectId: Int? = nil, deckId: Int? = nil, updatedAfter: String? = nil, token: String) async throws -> [String: Any] {
+        var items: [URLQueryItem] = []
+        if let subjectId = subjectId { items.append(URLQueryItem(name: "subjectId", value: String(subjectId))) }
+        if let deckId = deckId { items.append(URLQueryItem(name: "deckId", value: String(deckId))) }
+        if let updatedAfter = updatedAfter { items.append(URLQueryItem(name: "updatedAfter", value: updatedAfter)) }
+        let request = try buildRequest(path: "/learning/sync/pack", queryItems: items, method: "GET", body: nil, token: token)
+        return try await sendJSON(request, error: "拉取离线卡片包失败")
+    }
+
     // MARK: - v2.0 知识图谱与语义检索
 
     /// GET /content/graph/card/{cardId}
