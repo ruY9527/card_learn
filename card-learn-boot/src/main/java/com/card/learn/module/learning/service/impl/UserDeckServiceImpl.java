@@ -6,6 +6,7 @@ import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.constant.ExamAttemptStatus;
 import com.card.learn.common.constant.StudyStatus;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.content.model.vo.ImportCardItem;
 import com.card.learn.module.content.util.ClozeSyntaxUtil;
 import com.card.learn.module.learning.mapper.BizExamAnswerMapper;
 import com.card.learn.module.learning.mapper.BizExamAttemptMapper;
@@ -24,6 +25,7 @@ import com.card.learn.module.learning.model.entity.BizExamQuestion;
 import com.card.learn.module.learning.model.entity.BizUserDeck;
 import com.card.learn.module.learning.model.entity.BizUserDeckCard;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
+import com.card.learn.module.learning.model.vo.DeckImportTextResultVO;
 import com.card.learn.module.learning.model.vo.DeckShareVO;
 import com.card.learn.module.learning.model.vo.FavoriteCardVO;
 import com.card.learn.module.learning.model.vo.UserDeckVO;
@@ -349,6 +351,17 @@ public class UserDeckServiceImpl implements IUserDeckService {
         return packSupport.pack(userId, cardIds, null,
                 "模考错题专项卡组 #" + attemptId, "由模考 #" + attemptId + " 错题一键打包，共 ",
                 "本次模考没有已关联闪卡的错题可打包", null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public DeckImportTextResultVO importParsedCards(Long userId, Long deckId, String detectedFormat,
+                                                    List<ImportCardItem> items, List<String> parseErrors,
+                                                    Long subjectId, boolean skipDuplicates) {
+        requireUser(userId);
+        BizUserDeck deck = requireOwnedDeck(userId, deckId);
+        return packSupport.importParsedCards(
+                userId, deck.getDeckId(), detectedFormat, items, parseErrors, subjectId, skipDuplicates);
     }
 
     private BizUserDeck requirePublicDeck(String shareCode) {

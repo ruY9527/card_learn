@@ -235,6 +235,13 @@ final class V2ApiService: BaseApiService {
         return try await sendJSON(request, error: "卡组文本导入预演失败")
     }
 
+    /// POST /learning/deck/{deckId}/import-text (v5.1)
+    func importDeckText(deckId: Int64, content: String, format: String = "AUTO", skipDuplicates: Bool = true, token: String) async throws -> [String: Any] {
+        let body: [String: Any] = ["content": content, "format": format, "skipDuplicates": skipDuplicates]
+        let request = try buildRequest(path: "/learning/deck/\(deckId)/import-text", method: "POST", body: body, token: token)
+        return try await sendJSON(request, error: "卡组文本一键入库失败")
+    }
+
     // MARK: - v2.0 知识图谱与语义检索
 
     /// GET /content/graph/card/{cardId}

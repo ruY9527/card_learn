@@ -1,10 +1,12 @@
 package com.card.learn.module.learning.service;
 
+import com.card.learn.module.content.model.vo.ImportCardItem;
 import com.card.learn.module.learning.model.dto.DeckCardDTO;
 import com.card.learn.module.learning.model.dto.DeckFromFavoritesDTO;
 import com.card.learn.module.learning.model.dto.DeckFromWrongBookDTO;
 import com.card.learn.module.learning.model.dto.UserDeckDTO;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
+import com.card.learn.module.learning.model.vo.DeckImportTextResultVO;
 import com.card.learn.module.learning.model.vo.DeckShareVO;
 import com.card.learn.module.learning.model.vo.UserDeckVO;
 
@@ -49,4 +51,9 @@ public interface IUserDeckService {
 
     /** 将本人已交卷模考中的错题一键打包为私密专项卡组（v4.7） */
     UserDeckVO createFromExamAttempt(Long userId, Long attemptId);
+
+    /** 将解析后的文本卡片批处理入库并加入指定卡组（v5.1） */
+    DeckImportTextResultVO importParsedCards(Long userId, Long deckId, String detectedFormat,
+                                             List<ImportCardItem> items, List<String> parseErrors,
+                                             Long subjectId, boolean skipDuplicates);
 }

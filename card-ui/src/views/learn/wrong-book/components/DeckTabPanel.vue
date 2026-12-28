@@ -13,8 +13,13 @@
       <el-button plain @click="importVisible = true">文本导入预演</el-button>
     </div>
 
-    <el-dialog v-model="importVisible" title="卡组文本导入预演（JSON / Markdown / Anki TSV）" width="600px">
-      <el-form label-width="80px">
+    <el-dialog v-model="importVisible" title="卡组文本导入（预演 & 一键入库）" width="640px">
+      <el-form label-width="90px">
+        <el-form-item label="目标卡组">
+          <el-select v-model="targetDeckId" placeholder="请选择要导入的卡组" style="width: 260px">
+            <el-option v-for="d in decks" :key="d.deckId" :label="`${d.deckName}（${d.cardCount} 张）`" :value="d.deckId" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="格式">
           <el-select v-model="importFormat" style="width: 180px">
             <el-option label="自动识别 (AUTO)" value="AUTO" />
@@ -22,6 +27,9 @@
             <el-option label="Markdown" value="MARKDOWN" />
             <el-option label="Anki TSV" value="ANKI_TSV" />
           </el-select>
+        </el-form-item>
+        <el-form-item label="去重策略">
+          <el-switch v-model="skipDuplicates" active-text="跳过正面重复卡片" />
         </el-form-item>
         <el-form-item label="卡片文本">
           <el-input
@@ -38,11 +46,19 @@
         :closable="false"
         style="margin-top: 8px"
         :title="`识别格式：${importResult.detectedFormat} · 共解析 ${importResult.totalParsed} 张${importResult.truncated ? '（已按 500 张上限截断预览）' : ''}`"
-        :description="importResult.errors && importResult.errors.length > 0 ? importResult.errors.join('；') : '格式校验通过，未发现错误。'"
+        :description="importResult.errors && importResult.errors.length > 0 ? importResult.errors.join('；') : '格式校验通过，可点击「一键导入」写入目标卡组。'"
       />
       <template #footer>
         <el-button @click="importVisible = false">关闭</el-button>
-        <el-button type="primary" :loading="importing" @click="runPreview">开始预演</el-button>
+        <el-button :loading="importing" @click="runPreview">预演解析</el-button>
+        <el-button
+          type="primary"
+          :loading="committing"
+          :disabled="!importContent.trim() || !targetDeckId"
+          @click="runCommit"
+        >
+          一键导入
+        </el-button>
       </template>
     </el-dialog>
     <div class="deck-grid">
@@ -79,20 +95,31 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { previewDeckImport } from '@/api/deepStudy'
+import { previewDeckImport, importDeckText } from '@/api/deepStudy'
 import type { UserDeckVO } from '@/api/deepStudy'
+
+const props = defineProps<{
+  decks: UserDeckVO[]
+  shareCode: string
+}>()
 
 const router = useRouter()
 const importVisible = ref(false)
 const importFormat = ref('AUTO')
 const importContent = ref('')
+const targetDeckId = ref<number | undefined>(undefined)
+const skipDuplicates = ref(true)
 const importing = ref(false)
+const committing = ref(false)
 const importResult = ref<{ detectedFormat: string; totalParsed: number; truncated: boolean; errors: string[] } | null>(null)
 
 const runPreview = async () => {
   if (!importContent.value.trim()) {
     ElMessage.warning('请先粘贴卡片文本')
     return
+  }
+  if (!targetDeckId.value && props.decks.length > 0) {
+    targetDeckId.value = props.decks[0].deckId
   }
   importing.value = true
   try {
@@ -103,10 +130,34 @@ const runPreview = async () => {
   }
 }
 
-defineProps<{
-  decks: UserDeckVO[]
-  shareCode: string
-}>()
+const runCommit = async () => {
+  if (!targetDeckId.value) {
+    ElMessage.warning('请先选择目标卡组')
+    return
+  }
+  if (!importContent.value.trim()) {
+    ElMessage.warning('请先粘贴卡片文本')
+    return
+  }
+  committing.value = true
+  try {
+    const res = await importDeckText(targetDeckId.value, {
+      content: importContent.value,
+      format: importFormat.value,
+      skipDuplicates: skipDuplicates.value
+    })
+    const d = res.data
+    ElMessage.success(
+      `导入完成：新增 ${d.createdCount} 张，跳过 ${d.skippedCount} 张，当前卡组共 ${d.totalInDeck} 张`
+    )
+    importVisible.value = false
+    importContent.value = ''
+    importResult.value = null
+    emit('imported')
+  } finally {
+    committing.value = false
+  }
+}
 
 const goStudyDeck = (deck: UserDeckVO) => {
   router.push({
@@ -140,6 +191,7 @@ const emit = defineEmits<{
   (e: 'openCards', deck: UserDeckVO): void
   (e: 'export', deck: UserDeckVO, format: 'MARKDOWN' | 'ANKI_TSV' | 'JSON'): void
   (e: 'delete', deck: UserDeckVO): void
+  (e: 'imported'): void
 }>()
 </script>
 

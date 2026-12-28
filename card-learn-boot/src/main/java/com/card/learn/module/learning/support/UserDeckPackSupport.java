@@ -5,12 +5,14 @@ import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.constant.CardAuditStatus;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.content.model.vo.ImportCardItem;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.learning.mapper.BizUserDeckCardMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckMapper;
 import com.card.learn.module.learning.model.entity.BizUserDeck;
 import com.card.learn.module.learning.model.entity.BizUserDeckCard;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
+import com.card.learn.module.learning.model.vo.DeckImportTextResultVO;
 import com.card.learn.module.learning.model.vo.UserDeckVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -168,6 +170,88 @@ public class UserDeckPackSupport {
             }
         }
         return result;
+    }
+
+    /** 将已解析的卡片文本条目批处理落库并加入目标卡组（v5.1） */
+    public DeckImportTextResultVO importParsedCards(Long userId, Long deckId, String detectedFormat,
+                                                    List<ImportCardItem> items, List<String> parseErrors,
+                                                    Long subjectId, boolean skipDuplicates) {
+        DeckImportTextResultVO result = new DeckImportTextResultVO();
+        result.setDetectedFormat(detectedFormat == null ? "AUTO" : detectedFormat);
+        if (parseErrors != null && !parseErrors.isEmpty()) {
+            result.setErrors(new ArrayList<String>(parseErrors));
+        }
+        int existingCount = deckCardMapper.countByDeck(deckId);
+        int remaining = Math.max(0, MAX_CARDS_PER_DECK - existingCount);
+        Set<String> seenFronts = new HashSet<String>();
+        if (skipDuplicates) {
+            List<DeckCardVO> existingCards = deckCardMapper.selectDeckCards(deckId, userId, null);
+            if (!CollectionUtils.isEmpty(existingCards)) {
+                for (DeckCardVO c : existingCards) {
+                    if (c != null && c.getFrontContent() != null) {
+                        seenFronts.add(normalizeFront(c.getFrontContent()));
+                    }
+                }
+            }
+        }
+        long targetSubjectId = subjectId != null && subjectId.longValue() > 0L ? subjectId.longValue() : 1L;
+        int order = deckCardMapper.maxSortOrder(deckId);
+        int created = 0;
+        int skipped = 0;
+        boolean truncated = false;
+        if (items != null) {
+            for (ImportCardItem item : items) {
+                if (item == null || item.getFrontContent() == null || item.getBackContent() == null) {
+                    skipped++;
+                    continue;
+                }
+                String front = item.getFrontContent().trim();
+                String back = item.getBackContent().trim();
+                if (front.isEmpty() || back.isEmpty()) {
+                    skipped++;
+                    continue;
+                }
+                String norm = normalizeFront(front);
+                if (skipDuplicates && seenFronts.contains(norm)) {
+                    skipped++;
+                    continue;
+                }
+                if (created >= remaining) {
+                    truncated = true;
+                    break;
+                }
+                BizCard card = new BizCard();
+                card.setSubjectId(Long.valueOf(targetSubjectId));
+                card.setCardType(item.getCardType() == null || item.getCardType().trim().isEmpty()
+                        ? "QA" : item.getCardType().trim().toUpperCase());
+                card.setFrontContent(front);
+                card.setBackContent(back);
+                int diff = item.getDifficultyLevel() == null ? 3 : item.getDifficultyLevel().intValue();
+                card.setDifficultyLevel(Integer.valueOf(Math.max(1, Math.min(5, diff))));
+                card.setAuditStatus(CardAuditStatus.APPROVED.getCode());
+                card.setCreateBy(userId);
+                card.setDelFlag("0");
+                cardService.save(card);
+
+                BizUserDeckCard link = new BizUserDeckCard();
+                link.setDeckId(deckId);
+                link.setCardId(card.getCardId());
+                link.setSortOrder(++order);
+                deckCardMapper.insert(link);
+
+                seenFronts.add(norm);
+                created++;
+            }
+        }
+        result.setCreatedCount(Integer.valueOf(created));
+        result.setSkippedCount(Integer.valueOf(skipped));
+        result.setTotalInDeck(Integer.valueOf(existingCount + created));
+        result.setTruncated(Boolean.valueOf(truncated));
+        return result;
+    }
+
+    private String normalizeFront(String raw) {
+        return raw.trim().toLowerCase().replaceAll("\\s+", "");
     }
 
     public UserDeckVO toVO(BizUserDeck deck, int cardCount) {

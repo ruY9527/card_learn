@@ -77,6 +77,7 @@
             @open-cards="openDeckCards"
             @export="handleExportDeck"
             @delete="handleDeleteDeck"
+            @imported="loadDecks"
           />
         </el-tab-pane>
 

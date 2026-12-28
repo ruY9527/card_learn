@@ -11,9 +11,11 @@ import com.card.learn.module.content.transfer.CardFileParser;
 import com.card.learn.module.learning.model.dto.DeckCardDTO;
 import com.card.learn.module.learning.model.dto.DeckFromFavoritesDTO;
 import com.card.learn.module.learning.model.dto.DeckFromWrongBookDTO;
+import com.card.learn.module.learning.model.dto.DeckImportTextDTO;
 import com.card.learn.module.learning.model.dto.DeckParsePreviewDTO;
 import com.card.learn.module.learning.model.dto.UserDeckDTO;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
+import com.card.learn.module.learning.model.vo.DeckImportTextResultVO;
 import com.card.learn.module.learning.model.vo.DeckShareVO;
 import com.card.learn.module.learning.model.vo.UserDeckVO;
 import com.card.learn.module.learning.service.IUserDeckService;
@@ -175,6 +177,32 @@ public class UserDeckController {
         resp.put("items", items);
         resp.put("errors", parsed.getErrors());
         return Result.success(resp);
+    }
+
+    @PostMapping("/{deckId}/import-text")
+    @ApiOperation("卡组文本一键入库（JSON / Markdown / Anki TSV，支持去重与 500 张上限，v5.1）")
+    public Result<DeckImportTextResultVO> importText(@PathVariable Long deckId,
+                                                     @RequestBody DeckImportTextDTO dto) {
+        Long userId = securityUtils.getCurrentUserId();
+        if (dto == null || dto.getContent() == null || dto.getContent().trim().isEmpty()) {
+            throw new BusinessException("导入文本不能为空");
+        }
+        TransferFormat requested = TransferFormat.AUTO;
+        if (dto.getFormat() != null && !dto.getFormat().trim().isEmpty()) {
+            try {
+                requested = TransferFormat.valueOf(dto.getFormat().trim().toUpperCase());
+            } catch (IllegalArgumentException ignored) {
+                requested = TransferFormat.AUTO;
+            }
+        }
+        CardFileParser.ParseResult parsed = cardFileParser.parse(
+                dto.getContent().getBytes(StandardCharsets.UTF_8), dto.getFileName(), requested);
+        boolean skipDuplicates = dto.getSkipDuplicates() == null || Boolean.TRUE.equals(dto.getSkipDuplicates());
+        String detectedFormat = parsed.getDetectedFormat() == null ? "AUTO" : parsed.getDetectedFormat().name();
+        DeckImportTextResultVO result = deckService.importParsedCards(
+                userId, deckId, detectedFormat, parsed.getItems(), parsed.getErrors(),
+                dto.getSubjectId(), skipDuplicates);
+        return Result.success(result);
     }
 
     @GetMapping("/{deckId}/export")

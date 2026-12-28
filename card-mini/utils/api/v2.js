@@ -107,7 +107,9 @@ const createV2Apis = (request) => ({
   // v4.7 模考错题一键打包专项卡组
   createDeckFromExamAttempt: (attemptId) => request({ url: `/learning/deck/from-exam/${attemptId}`, method: 'POST', needAuth: true }),
   // v5.0 卡组文本导入预演
-  previewDeckImport: (data) => request({ url: '/learning/deck/parse-preview', method: 'POST', data, needAuth: true })
+  previewDeckImport: (data) => request({ url: '/learning/deck/parse-preview', method: 'POST', data, needAuth: true }),
+  // v5.1 卡组文本一键入库
+  importDeckText: (deckId, data) => request({ url: `/learning/deck/${deckId}/import-text`, method: 'POST', data, needAuth: true })
 })
 
 module.exports = { createV2Apis }

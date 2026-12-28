@@ -531,40 +531,51 @@ def check_json_data(min_per_chapter: int = 0) -> CheckResult:
 # ---------------------------------------------------------------------------
 # 9. Post-deploy HTTP smoke check
 # ---------------------------------------------------------------------------
-def _http_probe(url: str, expected_statuses: set[int], token: str | None = None) -> tuple[bool, str]:
+def _http_probe(
+    url: str,
+    expected_statuses: set[int],
+    token: str | None = None,
+    body_contains: str | None = None,
+) -> tuple[bool, str]:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     req = urllib.request.Request(url, method="GET", headers=headers)
+    body = ""
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:
             code = resp.getcode()
+            if body_contains:
+                body = resp.read().decode("utf-8", errors="ignore")
     except urllib.error.HTTPError as e:
         code = e.code
     except Exception as exc:  # noqa: BLE001
         return False, f"FAIL {url} -> {exc}"
     ok = code in expected_statuses
+    if ok and body_contains and body_contains not in body:
+        return False, f"FAIL {url} -> HTTP {code} missing expected body '{body_contains}'"
     tag = "OK  " if ok else "FAIL"
-    return ok, f"{tag} {url} -> HTTP {code} (expected {sorted(expected_statuses)})"
+    extra = f" (contains '{body_contains}')" if (ok and body_contains) else ""
+    return ok, f"{tag} {url} -> HTTP {code} (expected {sorted(expected_statuses)}){extra}"
 
 
 def check_smoke(base_url: str, token: str | None = None) -> CheckResult:
     base = base_url.rstrip("/")
     probes = [
-        (f"{base}/actuator/health", {200}, None),
-        (f"{base}/miniprogram/majors", {200}, None),
-        (f"{base}/learning/exam/papers", {401, 403}, None),
-        (f"{base}/learning/roadmap/active", {401, 403}, None),
-        (f"{base}/learning/sprint/risk-report", {401, 403}, None),
+        (f"{base}/actuator/health", {200}, None, "UP"),
+        (f"{base}/miniprogram/majors", {200}, None, None),
+        (f"{base}/learning/exam/papers", {401, 403}, None, None),
+        (f"{base}/learning/roadmap/active", {401, 403}, None, None),
+        (f"{base}/learning/sprint/risk-report", {401, 403}, None, None),
     ]
     if token:
         probes.extend([
-            (f"{base}/learning/briefing/today", {200}, token),
-            (f"{base}/learning/stats/weak-tags", {200}, token),
-            (f"{base}/learning/roadmap/active", {200}, token),
+            (f"{base}/learning/briefing/today", {200}, token, None),
+            (f"{base}/learning/stats/weak-tags", {200}, token, None),
+            (f"{base}/learning/roadmap/active", {200}, token, None),
         ])
     details = []
     all_ok = True
-    for url, expected, tok in probes:
-        ok, msg = _http_probe(url, expected, tok)
+    for url, expected, tok, body_contains in probes:
+        ok, msg = _http_probe(url, expected, tok, body_contains)
         all_ok = all_ok and ok
         details.append(msg)
     return CheckResult(

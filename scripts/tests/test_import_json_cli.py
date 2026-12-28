@@ -46,3 +46,26 @@ def test_write_sql_output(tmp_path: Path):
     assert out_file.exists()
     content = out_file.read_text(encoding="utf-8")
     assert content.count("INSERT INTO biz_card") == 75
+
+
+def test_check_schema_passes_against_latest_sql():
+    assert cli.verify_schema_columns() == []
+
+
+def test_diff_filters_existing_sql_entries(tmp_path: Path):
+    full_sql = tmp_path / "cn_full.sql"
+    diff_sql = tmp_path / "cn_diff.sql"
+    assert cli.main(["--subject", "cn", "--target", "sql", "--out", str(full_sql)]) == 0
+    assert cli.main(["--subject", "cn", "--diff", str(full_sql), "--target", "sql", "--out", str(diff_sql)]) == 0
+    assert diff_sql.read_text(encoding="utf-8").count("INSERT INTO biz_card") == 0
+
+
+def test_diff_filters_existing_json_entries(tmp_path: Path):
+    import json
+    base = tmp_path / "base.json"
+    cn_cards = cli.load_subject_cards("cn")
+    base.write_text(json.dumps([cn_cards[0]], ensure_ascii=False), encoding="utf-8")
+    diff_sql = tmp_path / "cn_diff.sql"
+    assert cli.main(["--subject", "cn", "--diff", str(base), "--target", "sql", "--out", str(diff_sql)]) == 0
+    assert diff_sql.read_text(encoding="utf-8").count("INSERT INTO biz_card") == len(cn_cards) - 1
+

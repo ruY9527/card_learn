@@ -175,3 +175,52 @@ export const getSmartReviewProfile = () => {
 export const updateSmartReviewProfile = (data: Partial<LearningProfileVO>) => {
   return request.put<any, { data: LearningProfileVO }>('/learning/smart-review/profile', data)
 }
+
+// ==================== v5.1 Web API 100% 收口（SM-2 / 复习计划 / 设备注册 / 离线同步） ====================
+
+export const getSM2Progress = (userId: number, cardId: number) => {
+  return request.get<any, { data: any }>('/learning/sm2/progress', { params: { userId, cardId } })
+}
+
+export const submitSM2Review = (data: {
+  userId: number
+  cardId: number
+  quality: number
+  interval?: number
+  easeFactor?: number
+  repetitions?: number
+}) => {
+  return request.post<any, any>('/learning/review', data)
+}
+
+export const getReviewPlan = (userId: number) => {
+  return request.get<any, { data: any[] }>('/learning/plan', { params: { userId } })
+}
+
+export const getSubjectProgress = (userId: number) => {
+  return request.get<any, { data: any[] }>('/learning/subject-progress', { params: { userId } })
+}
+
+export const registerLearningDevice = (data: {
+  userId: number
+  deviceToken: string
+  platform: string
+}) => {
+  return request.post<any, any>('/learning/device/register', data)
+}
+
+export const pullOfflineSyncPack = (params?: {
+  subjectId?: number
+  deckId?: number
+  updatedAfter?: string
+}) => {
+  return request.get<any, { data: any }>('/learning/sync/pack', { params })
+}
+
+export const pushOfflineSyncEvents = (data: { events: any[] }) => {
+  return request.post<any, { data: any }>('/learning/sync/push', data)
+}
+
+export const getOfflineSyncStatus = () => {
+  return request.get<any, { data: any }>('/learning/sync/status')
+}

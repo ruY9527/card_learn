@@ -24,6 +24,8 @@ if hasattr(sys.stdout, "reconfigure"):
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 JSON_ALL_DIR = REPO_ROOT / "sql" / "json" / "all"
+SCHEMA_SQL_FILE = REPO_ROOT / "sql" / "card_learn_latest.sql"
+GENERATED_COLUMNS = ("subject_id", "front_content", "back_content", "difficulty_level", "audit_status", "del_flag")
 
 SUBJECT_FILES: Dict[str, Tuple[str, int]] = {
     "cn": ("cn_all.json", 1),
@@ -110,18 +112,74 @@ def summarize(cards: Sequence[dict]) -> str:
     return "\n".join(parts)
 
 
+def extract_existing_fronts(path: Path) -> set[str]:
+    """Load normalized front_content set from an existing JSON or SQL file for --diff."""
+    if not path.exists():
+        raise FileNotFoundError(f"Diff baseline file missing: {path}")
+    text = path.read_text(encoding="utf-8-sig", errors="replace")
+    fronts: set[str] = set()
+    if path.suffix.lower() == ".json":
+        data = json.loads(text)
+        items = data if isinstance(data, list) else data.get("cards", [])
+        for item in items:
+            q = str(item.get("front_content") or "").strip()
+            if q:
+                fronts.add(normalize_question(q))
+        return fronts
+    # SQL fallback: match SELECT <sid>, '<front>' or front_content = '<front>'
+    for m in re.finditer(r"front_content\s*=\s*'((?:\\'|[^'])*)'", text):
+        raw = m.group(1).replace("\\n", "\n").replace("\\'", "'").replace("\\\\", "\\")
+        fronts.add(normalize_question(raw))
+    return fronts
+
+
+def filter_diff(cards: Sequence[dict], existing_fronts: set[str]) -> Tuple[List[dict], int]:
+    kept: List[dict] = []
+    skipped = 0
+    for c in cards:
+        if normalize_question(c["front_content"]) in existing_fronts:
+            skipped += 1
+        else:
+            kept.append(c)
+    return kept, skipped
+
+
+def verify_schema_columns(schema_path: Path = SCHEMA_SQL_FILE) -> List[str]:
+    """Verify generated biz_card columns exist in sql/card_learn_latest.sql."""
+    if not schema_path.exists():
+        return [f"Schema SQL missing: {schema_path}"]
+    text = schema_path.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?biz_card`?\s*\((.*?)\)\s*ENGINE", text, re.S | re.I)
+    if not m:
+        return [f"CREATE TABLE biz_card not found in {schema_path}"]
+    body = m.group(1)
+    cols = set(re.findall(r"^\s*`?([a-zA-Z0-9_]+)`?\s+(?:bigint|int|varchar|text|mediumtext|longtext|char|tinyint|datetime|decimal)", body, re.M | re.I))
+    missing = [col for col in GENERATED_COLUMNS if col not in cols]
+    return [f"Missing column in biz_card: {col}" for col in missing]
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Card Learn JSON dataset dry-run & idempotent SQL generator")
     p.add_argument("--subject", default="all", choices=sorted(list(SUBJECT_FILES.keys()) + ["all"]))
     p.add_argument("--subject-id", type=int, default=None, help="Override subject_id when importing a single subject")
     p.add_argument("--target", default="dry-run", choices=["dry-run", "sql"])
     p.add_argument("--out", default=None, help="Output SQL path when --target sql")
+    p.add_argument("--diff", default=None, help="Exclude cards already present in given JSON or SQL file")
+    p.add_argument("--check-schema", action="store_true", help="Verify biz_card columns against sql/card_learn_latest.sql")
     p.add_argument("--dry-run", action="store_true", help="Force preview mode without writing any file")
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.check_schema:
+        schema_errors = verify_schema_columns()
+        if schema_errors:
+            for err in schema_errors:
+                print(f"ERROR: {err}", file=sys.stderr)
+            return 1
+        print(f"Schema check OK: biz_card covers {', '.join(GENERATED_COLUMNS)}")
+
     subjects = sorted(SUBJECT_FILES.keys()) if args.subject == "all" else [args.subject]
     if args.subject == "all" and args.subject_id is not None:
         print("ERROR: --subject-id can only be used with a single --subject", file=sys.stderr)
@@ -130,6 +188,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     all_cards: List[dict] = []
     for subj in subjects:
         all_cards.extend(load_subject_cards(subj, args.subject_id))
+
+    if args.diff:
+        existing = extract_existing_fronts(Path(args.diff))
+        all_cards, skipped = filter_diff(all_cards, existing)
+        print(f"Diff baseline: {args.diff} (skipped {skipped} existing, {len(all_cards)} new)")
 
     print(summarize(all_cards))
     sql_text = build_idempotent_sql(all_cards)
