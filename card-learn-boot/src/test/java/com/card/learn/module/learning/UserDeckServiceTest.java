@@ -59,6 +59,7 @@ class UserDeckServiceTest {
     @BeforeEach
     void setUp() {
         service = new UserDeckServiceImpl(deckMapper, deckCardMapper, wrongBookMapper, favoriteMapper,
+                null, null, null,
                 new UserDeckPackSupport(deckMapper, deckCardMapper, cardService));
     }
 

@@ -1,38 +1,141 @@
 [
   {
     "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)"
+    ],
     "front_content": "PC（程序计数器）的作用是什么？",
     "back_content": "**PC（Program Counter）：**\n\n**定义：**\nPC存放下一条指令的地址。\n\n**功能：**\n1. 取指时：PC内容送MAR\n2. 取指后：PC自动加1（或加指令长度）\n3. 执行转移指令时：PC被新地址替换\n\n**PC自增方式：**\n- 按字节寻址：PC + 指令字节数\n- 按字寻址：PC + 1\n\n**注意：**\n- PC位数由存储器地址空间决定\n- PC不一定是字长",
     "difficulty_level": 3
   },
   {
     "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)"
+    ],
     "front_content": "MAR和MDR的作用是什么？",
     "back_content": "**MAR（Memory Address Register）：**\n\n存放要访问的主存单元地址。\n\n**位数：** 与主存地址线宽度相同\n\n**功能：**\n- 地址总线与主存连接\n- CPU访存时地址送MAR\n\n---\n\n**MDR（Memory Data Register）：**\n\n存放从主存读出的数据或要写入主存的数据。\n\n**位数：** 与主存数据线宽度相同\n\n**功能：**\n- 数据总线与主存连接\n- 读操作：主存数据→MDR\n- 写操作：MDR数据→主存",
     "difficulty_level": 3
   },
   {
     "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)",
+      "流水线"
+    ],
     "front_content": "什么是流水线技术？",
     "back_content": "**流水线技术：**\n\n将指令执行过程分解为若干个子过程，每个子过程由独立的功能部件并行执行。\n\n**基本原理：**\n```\n时间片:  1   2   3   4   5   6   7   8\n指令1:  IF  ID  EX  WB\n指令2:      IF  ID  EX  WB\n指令3:          IF  ID  EX  WB\n指令4:              IF  ID  EX  WB\n```\n\n**流水线阶段：**\n- IF（Instruction Fetch）：取指\n- ID（Instruction Decode）：译码\n- EX（Execute）：执行\n- WB（Write Back）：写回\n\n**理想吞吐率：**\n$$TP = \\frac{n}{T}$$",
     "difficulty_level": 4
   },
   {
     "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)",
+      "流水线"
+    ],
     "front_content": "流水线有哪些冲突？如何解决？",
     "back_content": "**流水线冲突（Hazard）：**\n\n**1. 结构冲突**\n- 多条指令同时使用同一硬件资源\n- 解决：资源重复配置\n\n**2. 数据冲突**\n- 后续指令需要前面指令的结果\n- 解决方法：\n  - 暂停（ Stall）\n  - 数据旁路（Forwarding）\n  - 编译优化\n\n**3. 控制冲突**\n- 转移指令改变执行顺序\n- 解决方法：\n  - 分支预测\n  - 延迟分支\n  - 预取目标指令",
     "difficulty_level": 5
   },
   {
     "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)"
+    ],
     "front_content": "什么是数据旁路技术？",
     "back_content": "**数据旁路（Forwarding）：**\n\n将前一条指令的执行结果直接送到后一条指令的执行阶段，避免等待写回。\n\n**工作原理：**\n```\n指令1: IF  ID  EX  *──→ WB\n指令2:     IF  ID ←──* EX  WB\n                  (旁路连接)\n```\n\n**优点：**\n- 减少流水线停顿\n- 提高流水线效率\n\n**适用条件：**\n- RAW（Read After Write）冲突\n- 后读前写的情况",
     "difficulty_level": 4
   },
   {
     "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)"
+    ],
     "front_content": "什么是超标量处理器？",
     "back_content": "**超标量处理器：**\n\n**定义：**\n具有多条流水线，可同时发射多条指令并行执行。\n\n**特点：**\n1. 多个执行单元\n2. 多条指令并行发射\n3. 动态指令调度\n\n**与普通流水线的区别：**\n\n| 特性 | 普通流水线 | 超标量 |\n|------|-----------|--------|\n| 指令发射 | 1条/周期 | 多条/周期 |\n| 流水线数 | 1条 | 多条 |\n| 并行度 | 时间并行 | 时间+空间并行 |\n\n**例子：**\n- Intel Core系列\n- AMD Ryzen系列",
     "difficulty_level": 5
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)"
+    ],
+    "front_content": "硬布线控制器与微程序控制器的主要区别是什么？",
+    "back_content": "硬布线控制器由组合逻辑门电路直接产生微命令，执行速度快、结构复杂不易扩展（常用于 RISC）；微程序控制器将微指令存放在控制存储器 CM 中，通过读出微指令译码产生控制信号，规整易修改扩展但速度略慢（常用于 CISC）。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)",
+      "冒险"
+    ],
+    "front_content": "什么是数据冒险？常见的解决方法有哪些？",
+    "back_content": "数据冒险指后续指令依赖前面尚未写回的结果（RAW/WAR/WAW）。解决方法包括：数据旁路（转发 Forwarding）、插入气泡（阻塞 Stall）、编译器指令调度（重排无依赖指令）。",
+    "difficulty_level": 4
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)",
+      "冒险"
+    ],
+    "front_content": "什么是控制冒险？常用缓解措施有哪些？",
+    "back_content": "控制冒险由分支/跳转指令改变 PC 引起，导致已预取的指令失效。常用措施：分支预测（静态/动态）、分支延迟槽、尽早计算跳转目标与条件、多流预取。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)",
+      "冒险"
+    ],
+    "front_content": "什么是结构冒险？如何避免？",
+    "back_content": "结构冒险指多条指令在同一时钟周期争用同一硬件资源（如指令和数据共用单口存储器）。解决方法：指令 Cache 与数据 Cache 分离（哈佛结构）、读写端口分离或插入气泡。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)",
+      "CPU",
+      "中断"
+    ],
+    "front_content": "CPU 响应中断必须满足哪些条件？",
+    "back_content": "1）中断源发出中断请求；2）CPU 允许中断（IF=1）且该中断未被屏蔽；3）当前指令执行完毕（指令周期末尾）；4）无更高级别中断正在处理或同时到达。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第五章 中央处理器(CPU)",
+    "tags": [
+      "计算机组成原理",
+      "中央处理器(CPU)"
+    ],
+    "front_content": "指令周期、机器周期和时钟周期的关系是什么？",
+    "back_content": "时钟周期是 CPU 最小时间单位（主频倒数）；机器周期（CPU 周期）通常由若干时钟周期组成，常以一次访存时间为基准；指令周期是取出并执行一条指令的全部时间，由若干机器周期组成。",
+    "difficulty_level": 2
   }
 ]

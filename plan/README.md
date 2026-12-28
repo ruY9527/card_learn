@@ -1,6 +1,9 @@
 # 规划与设计文档归档索引（`plan/`）
 
-`plan/routes_baseline.txt` 保留在 `plan/` 根目录，供统一门禁脚本 `scripts/quality_gate.py api-parity` 与历史架构基线引用。其余历史规划与设计 Markdown 文档已按阶段和版本归档至 `plan/archive/`。
+`plan/routes_baseline.txt` 保留在 `plan/` 根目录，供统一门禁脚本 `scripts/quality_gate.py api-parity` 与历史架构基线引用。
+
+## 当前进行中规划
+- [2026-12-27_v4.7_数据补强与全端闭环规划.md](2026-12-27_v4.7_数据补强与全端闭环规划.md)
 
 ## 归档分类
 

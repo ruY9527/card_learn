@@ -138,6 +138,11 @@ export const convertExamWrongToCards = (attemptId: number, data?: { questionIds?
     data || {}
   )
 
+export const createDeckFromExamAttempt = (attemptId: number) =>
+  request.post<any, { data: { deckId: number; deckName: string; cardCount: number } }>(
+    `/learning/deck/from-exam/${attemptId}`
+  )
+
 export const listExamHistory = () =>
   request.get<any, { data: ExamAttemptSummaryVO[] }>('/learning/exam/history')
 

@@ -129,6 +129,12 @@ public class UserDeckController {
         return Result.success(deckService.pruneMastered(securityUtils.getCurrentUserId(), deckId));
     }
 
+    @PostMapping("/from-exam/{attemptId}")
+    @ApiOperation("将已交卷模考中的错题一键打包生成私密专项卡组（v4.7）")
+    public Result<UserDeckVO> createFromExamAttempt(@PathVariable Long attemptId) {
+        return Result.success(deckService.createFromExamAttempt(securityUtils.getCurrentUserId(), attemptId));
+    }
+
     @GetMapping("/{deckId}/export")
     @ApiOperation("导出个人卡组（Markdown / Anki TSV / JSON）")
     public ResponseEntity<byte[]> exportDeck(

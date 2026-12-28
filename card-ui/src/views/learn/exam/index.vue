@@ -116,7 +116,10 @@
         <template #header>
           <div class="card-head">
             <span>{{ report.title }} - 诊断报告</span>
-            <el-button type="warning" size="small" @click="handleConvertWrong">错题一键转闪卡回流</el-button>
+            <div class="card-head-right">
+              <el-button type="primary" size="small" plain @click="handlePackExamDeck">错题打包为专项卡组</el-button>
+              <el-button type="warning" size="small" @click="handleConvertWrong">错题一键转闪卡回流</el-button>
+            </div>
           </div>
         </template>
         <el-row :gutter="16" style="margin-bottom: 14px">
@@ -150,6 +153,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import ExamScoreTrendChart from './components/ExamScoreTrendChart.vue'
 import {
   convertExamWrongToCards,
+  createDeckFromExamAttempt,
   discardExamAttempt,
   listExamHistory,
   listInProgressAttempts,
@@ -387,6 +391,13 @@ const handleConvertWrong = async () => {
   const res = await convertExamWrongToCards(report.value.attemptId, { syncToScheduler: true })
   const d = res.data
   ElMessage.success(`已生成 ${d.draftsCreated} 张闪卡草稿，回流 ${d.syncedToScheduler} 张卡片至复习队列`)
+}
+
+const handlePackExamDeck = async () => {
+  if (!report.value) return
+  const res = await createDeckFromExamAttempt(report.value.attemptId)
+  const d = res.data
+  ElMessage.success(`已创建卡组「${d.deckName}」，共 ${d.cardCount} 张关联错题卡片`)
 }
 </script>
 

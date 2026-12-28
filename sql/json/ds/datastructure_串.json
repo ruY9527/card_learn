@@ -69,5 +69,91 @@
       "nextval数组",
       "优化"
     ]
+  },
+  {
+    "id": 40,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "数据结构",
+      "串"
+    ],
+    "front_content": "朴素模式匹配（BF）算法的时间复杂度是多少？为什么低效？",
+    "back_content": "最坏时间复杂度为 O(n·m)（n 为主串长度，m 为模式串长度）。因为每次失配时主串指针都要回溯到本趟起始位置的下一位，丢失了已匹配字符的信息。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 41,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "数据结构",
+      "串",
+      "KMP"
+    ],
+    "front_content": "KMP 算法的核心思想与时间复杂度是什么？",
+    "back_content": "KMP 利用模式串自身的局部对称性构造 next 数组，失配时主串指针 i 不回溯，仅将模式串指针 j 回退到 next[j]，整体时间复杂度降至 O(n + m)。",
+    "difficulty_level": 4
+  },
+  {
+    "id": 42,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "数据结构",
+      "串"
+    ],
+    "front_content": "什么是串的前缀、后缀和最长相等前后缀（PM 值）？",
+    "back_content": "前缀是除最后一个字符外的全部头部子串；后缀是除第一个字符外的全部尾部子串；PM 值是某子串的所有前缀与后缀中，最长相等前后缀的长度。KMP 的 next 数组通常由 PM 值整体右移一位（首项置 -1 或 0）得到。",
+    "difficulty_level": 3
+  },
+  {
+    "id": 43,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "数据结构",
+      "串",
+      "KMP"
+    ],
+    "front_content": "KMP 中 nextval 数组相比 next 数组做了什么优化？",
+    "back_content": "若模式串中存在 p[j] == p[next[j]]，则失配后跳到 next[j] 必然再次与同一主串字符失配；nextval 直接跳过这些等价位置，使 nextval[j] = nextval[next[j]]，进一步减少无效比较。",
+    "difficulty_level": 4
+  },
+  {
+    "id": 44,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "数据结构",
+      "串"
+    ],
+    "front_content": "串与普通线性表的主要区别是什么？",
+    "back_content": "串的数据元素限定为字符集中的字符；并且串的操作通常以子串（整体）为对象，如求子串、串连接、模式匹配和替换，而非单个元素。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 45,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "数据结构",
+      "串"
+    ],
+    "front_content": "定长顺序存储、堆分配存储和块链存储各自适用于什么场景？",
+    "back_content": "定长顺序存储（静态数组）实现简单但易截断；堆分配存储（动态数组）长度灵活但需动态内存管理；块链存储（每结点存多字符）方便插入删除但存储密度较低且不支持随机访问。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 46,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "数据结构",
+      "串"
+    ],
+    "front_content": "什么是空串和空格串？二者长度分别是多少？",
+    "back_content": "空串是不含任何字符的串（长度 0）；空格串是由一个或多个空格字符组成的串（长度等于空格个数），两者并不相等。",
+    "difficulty_level": 1
   }
 ]

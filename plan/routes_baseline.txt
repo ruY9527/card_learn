@@ -242,6 +242,7 @@ POST	/incentive/goal/set
 POST	/learning/backup/restore
 POST	/learning/deck
 POST	/learning/deck/clone/{shareCode}
+POST	/learning/deck/from-exam/{attemptId}
 POST	/learning/deck/from-favorites
 POST	/learning/deck/from-wrong-book
 POST	/learning/deck/{deckId}/cards

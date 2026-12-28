@@ -10,6 +10,7 @@
   - select-star     : Mapper XML 的 Base_Column_List 与 SELECT * 检查（原 check_select_star.py）
   - mojibake        : Java/XML 中文乱码与替换字符扫描（原 scan_mojibake.py）
   - ops-integrity   : 运维脚本完整性、BOM、旧包名残留、XML namespace 检查（原 final_check.py）
+  - json-data       : sql/json/ 数据集质量门禁（空字段/重复/乱码/LaTeX/Schema 一致性）
   - smoke           : 上线后轻量 HTTP 冒烟检查（原 smoke_check.py，需显式调用或传 --include-smoke）
 
 用法示例:
@@ -250,7 +251,7 @@ def check_mini_ui() -> CheckResult:
 # 3. Cross-platform API parity (advisory read-only audit)
 # ---------------------------------------------------------------------------
 API_CLIENTS = {
-    "web-deepStudy": REPO_ROOT / "card-ui" / "src" / "api" / "deepStudy.ts",
+    "web-all-api": REPO_ROOT / "card-ui" / "src" / "api",
     "mini-v2": REPO_ROOT / "card-mini" / "utils" / "api" / "v2.js",
     "ios-V2Api": REPO_ROOT / "card-ios" / "CardLearn" / "Services" / "V2ApiService.swift",
     "android-V2Api": (
@@ -269,6 +270,15 @@ def _normalize_route(route: str) -> str:
     return s
 
 
+def _read_client_text(target: Path) -> str:
+    if target.is_dir():
+        chunks = []
+        for p in sorted(target.rglob("*.ts")):
+            chunks.append(p.read_text(encoding="utf-8", errors="ignore"))
+        return "\n".join(chunks)
+    return target.read_text(encoding="utf-8", errors="ignore")
+
+
 def check_api_parity() -> CheckResult:
     if not BASELINE_FILE.exists():
         return CheckResult("api-parity", True, f"baseline missing: {_rel(BASELINE_FILE)}", advisory=True)
@@ -281,9 +291,9 @@ def check_api_parity() -> CheckResult:
     details: List[str] = []
     for name, fpath in API_CLIENTS.items():
         if not fpath.exists():
-            details.append(f"{name:16s} file missing ({_rel(fpath)})")
+            details.append(f"{name:16s} path missing ({_rel(fpath)})")
             continue
-        text = fpath.read_text(encoding="utf-8", errors="ignore")
+        text = _read_client_text(fpath)
         found = set()
         for m in re.finditer(r"['\"`](/learning/[^'\"`]+)['\"`]", text):
             found.add(_normalize_route(m.group(1)))
@@ -462,7 +472,62 @@ def check_ops_integrity() -> CheckResult:
 
 
 # ---------------------------------------------------------------------------
-# 8. Post-deploy HTTP smoke check
+# 8. JSON dataset quality gate (sql/json/)
+# ---------------------------------------------------------------------------
+JSON_DATA_DIR = REPO_ROOT / "sql" / "json"
+REQUIRED_CARD_FIELDS = ("front_content", "back_content", "difficulty_level", "chapter", "tags")
+
+
+def check_json_data() -> CheckResult:
+    if not JSON_DATA_DIR.exists():
+        return CheckResult("json-data", False, f"json dir missing: {_rel(JSON_DATA_DIR)}")
+    issues: List[str] = []
+    targets: List[Path] = []
+    for sub in ("all", "cn", "co", "ds", "os"):
+        d = JSON_DATA_DIR / sub
+        if d.is_dir():
+            targets.extend(sorted(d.glob("*.json")))
+    total_cards = 0
+    for path in targets:
+        rel_path = _rel(path, JSON_DATA_DIR)
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except Exception as exc:  # noqa: BLE001
+            issues.append(f"[json-error] {rel_path}: {exc}")
+            continue
+        if not isinstance(data, list):
+            issues.append(f"[schema] {rel_path}: expected JSON array")
+            continue
+        total_cards += len(data)
+        seen = set()
+        for idx, item in enumerate(data, 1):
+            if not isinstance(item, dict):
+                issues.append(f"[schema] {rel_path}#{idx}: item is not an object")
+                continue
+            for field_name in REQUIRED_CARD_FIELDS:
+                if field_name not in item or not item[field_name]:
+                    issues.append(f"[missing] {rel_path}#{idx}: missing/empty '{field_name}'")
+            q = str(item.get("front_content") or "").strip()
+            a = str(item.get("back_content") or "").strip()
+            if "\ufffd" in q or "\ufffd" in a:
+                issues.append(f"[mojibake] {rel_path}#{idx}: contains U+FFFD")
+            if q.count("$") % 2 == 1 or a.count("$") % 2 == 1:
+                issues.append(f"[latex] {rel_path}#{idx}: unmatched '$' delimiter")
+            norm = re.sub(r"\s+", "", q.lower())
+            if norm:
+                if norm in seen:
+                    issues.append(f"[dup] {rel_path}#{idx}: duplicate front_content")
+                seen.add(norm)
+    return CheckResult(
+        name="json-data",
+        passed=len(issues) == 0,
+        summary=f"checked {len(targets)} JSON files ({total_cards} entries), issues: {len(issues)}",
+        details=issues,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 9. Post-deploy HTTP smoke check
 # ---------------------------------------------------------------------------
 def _http_probe(url: str, expected_statuses: set[int], token: str | None = None) -> tuple[bool, str]:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
@@ -516,6 +581,7 @@ CHECK_REGISTRY: dict[str, Callable[[], CheckResult]] = {
     "select-star": check_select_star,
     "mojibake": check_mojibake,
     "ops-integrity": check_ops_integrity,
+    "json-data": check_json_data,
 }
 DEFAULT_STATIC_ORDER = list(CHECK_REGISTRY.keys())
 

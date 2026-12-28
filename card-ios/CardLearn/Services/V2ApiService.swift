@@ -223,6 +223,12 @@ final class V2ApiService: BaseApiService {
         return try await sendJSON(request, error: "移出已掌握卡片失败")
     }
 
+    /// POST /learning/deck/from-exam/{attemptId} (v4.7)
+    func createDeckFromExamAttempt(attemptId: Int, token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/deck/from-exam/\(attemptId)", method: "POST", body: nil, token: token)
+        return try await sendJSON(request, error: "模考错题打包卡组失败")
+    }
+
     // MARK: - v2.0 知识图谱与语义检索
 
     /// GET /content/graph/card/{cardId}

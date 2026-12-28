@@ -103,7 +103,9 @@ const createV2Apis = (request) => ({
   mergeDecks: (targetDeckId, sourceDeckId) => request({ url: `/learning/deck/${targetDeckId}/merge-from/${sourceDeckId}`, method: 'POST', needAuth: true }),
 
   // v4.6 一键移出卡组内已掌握卡片
-  pruneMasteredFromDeck: (deckId) => request({ url: `/learning/deck/${deckId}/prune-mastered`, method: 'POST', needAuth: true })
+  pruneMasteredFromDeck: (deckId) => request({ url: `/learning/deck/${deckId}/prune-mastered`, method: 'POST', needAuth: true }),
+  // v4.7 模考错题一键打包专项卡组
+  createDeckFromExamAttempt: (attemptId) => request({ url: `/learning/deck/from-exam/${attemptId}`, method: 'POST', needAuth: true })
 })
 
 module.exports = { createV2Apis }

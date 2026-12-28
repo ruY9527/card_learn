@@ -46,4 +46,7 @@ public interface IUserDeckService {
 
     /** 一键移出本卡组中当前用户已掌握的卡片（v4.6，不删除卡片本体与进度） */
     UserDeckVO pruneMastered(Long userId, Long deckId);
+
+    /** 将本人已交卷模考中的错题一键打包为私密专项卡组（v4.7） */
+    UserDeckVO createFromExamAttempt(Long userId, Long attemptId);
 }

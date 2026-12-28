@@ -3,9 +3,13 @@ package com.card.learn.module.learning.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.constant.AppMessages;
+import com.card.learn.common.constant.ExamAttemptStatus;
 import com.card.learn.common.constant.StudyStatus;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.util.ClozeSyntaxUtil;
+import com.card.learn.module.learning.mapper.BizExamAnswerMapper;
+import com.card.learn.module.learning.mapper.BizExamAttemptMapper;
+import com.card.learn.module.learning.mapper.BizExamQuestionMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckCardMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckMapper;
 import com.card.learn.module.learning.mapper.BizUserFavoriteMapper;
@@ -14,6 +18,9 @@ import com.card.learn.module.learning.model.dto.DeckCardDTO;
 import com.card.learn.module.learning.model.dto.DeckFromFavoritesDTO;
 import com.card.learn.module.learning.model.dto.DeckFromWrongBookDTO;
 import com.card.learn.module.learning.model.dto.UserDeckDTO;
+import com.card.learn.module.learning.model.entity.BizExamAnswer;
+import com.card.learn.module.learning.model.entity.BizExamAttempt;
+import com.card.learn.module.learning.model.entity.BizExamQuestion;
 import com.card.learn.module.learning.model.entity.BizUserDeck;
 import com.card.learn.module.learning.model.entity.BizUserDeckCard;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
@@ -48,6 +55,12 @@ public class UserDeckServiceImpl implements IUserDeckService {
     private final WrongBookMapper wrongBookMapper;
 
     private final BizUserFavoriteMapper favoriteMapper;
+
+    private final BizExamAttemptMapper examAttemptMapper;
+
+    private final BizExamAnswerMapper examAnswerMapper;
+
+    private final BizExamQuestionMapper examQuestionMapper;
 
     private final UserDeckPackSupport packSupport;
 
@@ -291,6 +304,51 @@ public class UserDeckServiceImpl implements IUserDeckService {
                     .in(BizUserDeckCard::getCardId, masteredIds));
         }
         return packSupport.toVO(deck, Math.max(0, totalCount - removed));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserDeckVO createFromExamAttempt(Long userId, Long attemptId) {
+        requireUser(userId);
+        if (attemptId == null) {
+            throw new BusinessException("模考记录不存在");
+        }
+        BizExamAttempt attempt = examAttemptMapper.selectById(attemptId);
+        if (attempt == null) {
+            throw new BusinessException("模考记录不存在");
+        }
+        if (!userId.equals(attempt.getUserId())) {
+            throw new BusinessException("无权访问他人的模考记录");
+        }
+        if (!ExamAttemptStatus.SUBMITTED.getCode().equals(attempt.getStatus())) {
+            throw new BusinessException("仅已交卷的模考记录支持错题打包");
+        }
+        List<BizExamAnswer> wrongAnswers = examAnswerMapper.selectList(
+                Wrappers.<BizExamAnswer>lambdaQuery()
+                        .eq(BizExamAnswer::getAttemptId, attemptId)
+                        .eq(BizExamAnswer::getIsCorrect, 0));
+        List<Long> qIds = new ArrayList<Long>();
+        if (!CollectionUtils.isEmpty(wrongAnswers)) {
+            for (BizExamAnswer ans : wrongAnswers) {
+                if (ans != null && ans.getQuestionId() != null) {
+                    qIds.add(ans.getQuestionId());
+                }
+            }
+        }
+        List<Long> cardIds = new ArrayList<Long>();
+        if (!qIds.isEmpty()) {
+            List<BizExamQuestion> questions = examQuestionMapper.selectBatchIds(qIds);
+            if (!CollectionUtils.isEmpty(questions)) {
+                for (BizExamQuestion q : questions) {
+                    if (q != null && q.getRelatedCardId() != null) {
+                        cardIds.add(q.getRelatedCardId());
+                    }
+                }
+            }
+        }
+        return packSupport.pack(userId, cardIds, null,
+                "模考错题专项卡组 #" + attemptId, "由模考 #" + attemptId + " 错题一键打包，共 ",
+                "本次模考没有已关联闪卡的错题可打包", null);
     }
 
     private BizUserDeck requirePublicDeck(String shareCode) {
