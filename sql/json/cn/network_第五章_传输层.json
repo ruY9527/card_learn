@@ -147,5 +147,41 @@
     "front_content": "UDP 相比 TCP 有哪些特点？典型应用场景有哪些？",
     "back_content": "UDP 无连接、尽最大努力交付、无拥塞控制、首部仅 8 字节（TCP 至少 20 字节）、面向报文不拆分不合并。适合对实时性要求高或短报文场景，如 DNS、DHCP、RTP 音视频流、在线游戏。",
     "difficulty_level": 2
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第五章 传输层",
+    "tags": [
+      "传输层",
+      "TCP",
+      "流量控制"
+    ],
+    "front_content": "TCP 零窗口探测（坚持定时器）解决了什么死锁问题？",
+    "back_content": "当接收方通告 `rwnd=0` 后，若后续恢复窗口的非零 ACK 在网络中丢失，双方会互相永远等待。发送方在收到零窗口后启动**坚持定时器**，定期发送 1 字节探测报文，迫使接收方回应当前窗口大小以打破死锁。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第五章 传输层",
+    "tags": [
+      "传输层",
+      "TCP",
+      "拥塞控制"
+    ],
+    "front_content": "TCP 慢开始、拥塞避免、快重传和快恢复分别在什么条件下触发？",
+    "back_content": "初始 `cwnd=1` 指数增长为**慢开始**；达到 `ssthresh` 后线性加 1 为**拥塞避免**；收到 **3 个重复 ACK** 触发**快重传**与**快恢复**（`ssthresh=cwnd/2, cwnd=ssthresh`）；**超时**则 `ssthresh=cwnd/2, cwnd=1` 重新慢开始。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第五章 传输层",
+    "tags": [
+      "传输层",
+      "TCP",
+      "TIME_WAIT"
+    ],
+    "front_content": "TCP 为什么要求接收方处于 TIME_WAIT 状态并等待 2MSL？",
+    "back_content": "1. 确保最后一个 ACK 若丢失，接收方能收到对方重传的 FIN 并重新回应 ACK；2. 让本次连接在网络中残留的所有旧报文段在 `2MSL` 内全部自然消失，避免干扰随后复用同一四元组的新连接。",
+    "difficulty_level": 3
   }
 ]

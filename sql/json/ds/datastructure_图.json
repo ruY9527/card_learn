@@ -159,5 +159,45 @@
     "back_content": "当且仅当有向图为 DAG（无环）时存在拓扑序列。AOV 网用顶点表示活动，关心先后顺序；AOE 网用边表示活动与持续时间，关键路径是从源点到汇点长度最长的路径，决定了工程最短工期。",
     "difficulty_level": 4,
     "id": 59
+  },
+  {
+    "id": 92,
+    "subject_id": 1,
+    "chapter": "图",
+    "tags": [
+      "图",
+      "拓扑排序",
+      "DAG"
+    ],
+    "front_content": "有向图存在拓扑序列的充分必要条件是什么？",
+    "back_content": "该图是**有向无环图（DAG）**。使用 Kahn 算法（不断移除入度为 0 的顶点）或 DFS 均可求解拓扑排序；若最终输出顶点数小于总顶点数 $V$，则说明图中一定存在环。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 93,
+    "subject_id": 1,
+    "chapter": "图",
+    "tags": [
+      "图",
+      "最小生成树",
+      "Prim",
+      "Kruskal"
+    ],
+    "front_content": "Prim 与 Kruskal 最小生成树算法各自的适用场景和时间复杂度？",
+    "back_content": "**Prim** 按顶点扩展，稠密图优势明显，邻接矩阵实现 $O(V^2)$（堆优化 $O(E \\log V)$）；**Kruskal** 按边权排序并借助并查集判环，适合**稀疏图**，复杂度 $O(E \\log E)$。",
+    "difficulty_level": 3
+  },
+  {
+    "id": 94,
+    "subject_id": 1,
+    "chapter": "图",
+    "tags": [
+      "图",
+      "最短路径",
+      "Dijkstra"
+    ],
+    "front_content": "Dijkstra 算法为什么不能处理带有负权边的图？应改用什么算法？",
+    "back_content": "Dijkstra 基于贪心假设“已确定最短路径集合外的最小距离顶点不会被后续边再松弛缩短”；若存在负权边，该不变量会被破坏。存在负权边（无负环）时应改用 **Bellman-Ford** 或 **SPFA**，多源场景可用 **Floyd**。",
+    "difficulty_level": 3
   }
 ]

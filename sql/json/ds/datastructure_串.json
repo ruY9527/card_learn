@@ -155,5 +155,43 @@
     "front_content": "什么是空串和空格串？二者长度分别是多少？",
     "back_content": "空串是不含任何字符的串（长度 0）；空格串是由一个或多个空格字符组成的串（长度等于空格个数），两者并不相等。",
     "difficulty_level": 1
+  },
+  {
+    "id": 86,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "串",
+      "KMP",
+      "nextval"
+    ],
+    "front_content": "KMP 算法中 `next` 与 `nextval` 数组的核心优化点是什么？",
+    "back_content": "`next` 在失配时避免了主串指针回溯；**`nextval`** 进一步消除无效比较：若 `pattern[j] == pattern[next[j]]`，则直接令 `nextval[j] = nextval[next[j]]`，跳过必然再次失配的位置。",
+    "difficulty_level": 3
+  },
+  {
+    "id": 87,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "串",
+      "模式匹配",
+      "复杂度"
+    ],
+    "front_content": "朴素模式匹配算法在最坏情况下的时间复杂度是多少？举例说明。",
+    "back_content": "$O(nm)$（$n$ 为主串长度，$m$ 为模式串长度）。典型最坏例子：主串为 `\"aaaa...ab\"`，模式串为 `\"aaaab\"`，每次几乎匹配到最后一位才失配并回溯。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 88,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "串",
+      "基本概念"
+    ],
+    "front_content": "串的长度与空串、空格串有什么区别？",
+    "back_content": "**空串**不含任何字符，长度为 `0`；**空格串**由一个或多个空格字符组成，长度等于空格个数，并非空串。子串必须是主串中**连续**的字符序列。",
+    "difficulty_level": 1
   }
 ]

@@ -252,14 +252,15 @@ def check_mini_ui() -> CheckResult:
 # ---------------------------------------------------------------------------
 API_CLIENTS = {
     "web-all-api": REPO_ROOT / "card-ui" / "src" / "api",
-    "mini-v2": REPO_ROOT / "card-mini" / "utils" / "api" / "v2.js",
-    "ios-V2Api": REPO_ROOT / "card-ios" / "CardLearn" / "Services" / "V2ApiService.swift",
-    "android-V2Api": (
+    "mini-all-api": REPO_ROOT / "card-mini" / "utils" / "api",
+    "ios-all-api": REPO_ROOT / "card-ios" / "CardLearn" / "Services",
+    "android-all-api": (
         REPO_ROOT / "card-android" / "app" / "src" / "main" / "java" / "com" / "card" / "learn"
-        / "android" / "network" / "V2ApiService.kt"
+        / "android" / "network"
     ),
-    "harmony-V2Api": REPO_ROOT / "card-next" / "entry" / "src" / "main" / "ets" / "services" / "V2ApiService.ets",
+    "harmony-all-api": REPO_ROOT / "card-next" / "entry" / "src" / "main" / "ets" / "services",
 }
+API_CLIENT_EXTS = (".ts", ".js", ".swift", ".kt", ".ets")
 
 
 def _normalize_route(route: str) -> str:
@@ -273,8 +274,9 @@ def _normalize_route(route: str) -> str:
 def _read_client_text(target: Path) -> str:
     if target.is_dir():
         chunks = []
-        for p in sorted(target.rglob("*.ts")):
-            chunks.append(p.read_text(encoding="utf-8", errors="ignore"))
+        for p in sorted(target.rglob("*")):
+            if p.is_file() and p.suffix in API_CLIENT_EXTS:
+                chunks.append(p.read_text(encoding="utf-8", errors="ignore"))
         return "\n".join(chunks)
     return target.read_text(encoding="utf-8", errors="ignore")
 

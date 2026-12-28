@@ -153,5 +153,43 @@
     "back_content": "每次从候选集合中选权值最小的两棵树合并为新树，新根权值为二者之和，直到剩一棵树。带权路径长度 WPL = Σ(叶结点权值 × 该叶结点到根的边数)，等价于所有非叶结点的权值之和。",
     "difficulty_level": 3,
     "id": 51
+  },
+  {
+    "id": 89,
+    "subject_id": 1,
+    "chapter": "树与二叉树",
+    "tags": [
+      "树与二叉树",
+      "完全二叉树"
+    ],
+    "front_content": "具有 n 个结点的完全二叉树，其高度 h 及叶子结点数如何计算？",
+    "back_content": "高度 $h = \\lfloor \\log_2 n \\rfloor + 1$；叶子结点数为 $\\lceil n / 2 \\rceil$；编号 $i$ 的结点父结点为 $\\lfloor i/2 \\rfloor$，左右孩子为 $2i$、$2i+1$（根节点从 1 编号）。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 90,
+    "subject_id": 1,
+    "chapter": "树与二叉树",
+    "tags": [
+      "树与二叉树",
+      "线索二叉树",
+      "遍历"
+    ],
+    "front_content": "中序线索二叉树中，如何无栈无递归地寻找某结点 p 的中序后继？",
+    "back_content": "若 `p->rtag == 1`，`p->rchild` 直接指向中序后继；若 `p->rtag == 0`，则进入其右子树并一路向左（沿 `ltag == 0` 走到最左下结点），该结点即为中序后继。",
+    "difficulty_level": 3
+  },
+  {
+    "id": 91,
+    "subject_id": 1,
+    "chapter": "树与二叉树",
+    "tags": [
+      "树与二叉树",
+      "哈夫曼树",
+      "WPL"
+    ],
+    "front_content": "哈夫曼（Huffman）树的带权路径长度 WPL 公式是什么？为什么是最优二叉树？",
+    "back_content": "$\\mathrm{WPL} = \\sum_{i=1}^{n} w_i \\cdot l_i$（叶子权值乘以到根路径长度）。每次贪心合并权值最小的两棵树，使大权值靠近根、小权值远离根，故得到的 WPL 全局最小，且可用于构造无歧义前缀编码。",
+    "difficulty_level": 2
   }
 ]

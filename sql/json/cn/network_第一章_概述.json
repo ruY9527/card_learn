@@ -157,5 +157,17 @@
     "front_content": "应用层的主要功能是什么？",
     "back_content": "**应用层功能：**\n\n1. **定义应用协议**\n   - 规定应用进程间的通信规则\n\n2. **提供网络服务接口**\n   - 为用户提供各种网络服务\n\n**常见应用协议：**\n\n- WWW：HTTP\n- 文件传输：FTP\n- 电子邮件：SMTP、POP3、IMAP\n- 域名解析：DNS\n- 远程登录：Telnet、SSH",
     "difficulty_level": 2
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第一章 计算机网络体系结构",
+    "tags": [
+      "概述",
+      "OSI",
+      "TCP/IP"
+    ],
+    "front_content": "OSI 七层模型与 TCP/IP 四层模型在表示层和会话层上的处理有何不同？",
+    "back_content": "TCP/IP 模型没有独立的表示层（数据格式转换、加解密、压缩）和会话层（会话建立与同步管理），这些职责全部下放并合并到**应用层**由具体应用协议（如 TLS、HTTP）自行实现。",
+    "difficulty_level": 2
   }
 ]

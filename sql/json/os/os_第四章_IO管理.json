@@ -134,5 +134,41 @@
     "front_content": "单缓冲与双缓冲在处理时间上的计算区别是什么？",
     "back_content": "设磁盘读入一块时间为 T、传送到用户区时间为 M、CPU 处理时间为 C。单缓冲每块平均耗时约 max(C, T) + M；双缓冲可在传输与处理间充分重叠，每块平均耗时约 max(C + M, T)。",
     "difficulty_level": 4
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第四章 I/O管理",
+    "tags": [
+      "IO管理",
+      "DMA",
+      "通道"
+    ],
+    "front_content": "程序查询、中断驱动、DMA 与通道四种 I/O 控制方式在 CPU 干预频率上有何递进？",
+    "back_content": "CPU 干预频率由高到低：**程序查询**（CPU 忙等轮询）$>$ **中断驱动**（按字/字节中断）$>$ **DMA**（按数据块中断，内存与外设直传）$>$ **通道**（专用 I/O 处理器执行通道程序，多设备并发后一次中断）。",
+    "difficulty_level": 2
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第四章 I/O管理",
+    "tags": [
+      "IO管理",
+      "SPOOLing",
+      "虚拟设备"
+    ],
+    "front_content": "SPOOLing 假脱机系统的组成及核心作用是什么？",
+    "back_content": "SPOOLing 由**输入井/输出井**（磁盘缓冲区）、**输入/输出缓冲区**（内存）、**输入/输出进程**及**井管理程序**组成。它将独占设备（如打印机）改造为可并发共享的虚拟设备，提高设备利用率并缩短用户等待时间。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第四章 I/O管理",
+    "tags": [
+      "IO管理",
+      "磁盘调度",
+      "SCAN"
+    ],
+    "front_content": "磁盘调度中 SCAN（电梯）与 C-SCAN（循环扫描）算法有何差异？",
+    "back_content": "**SCAN** 磁头到达两端后立即折返服务，可能导致靠近两端的磁道刚被访问完又很快被访问（局部等待不均）；**C-SCAN** 只在单方向移动时服务请求，到达尽头后直接空载返回起点，使各磁道的响应时间更均匀。",
+    "difficulty_level": 3
   }
 ]

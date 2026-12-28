@@ -153,5 +153,43 @@
     "back_content": "快指针 fast 每次走 2 步、慢指针 slow 每次走 1 步。无环时 fast 到达表尾时 slow 恰好位于中间结点；若有环则 fast 与 slow 必然在环内相遇（Floyd 判圈算法）。",
     "difficulty_level": 3,
     "id": 25
+  },
+  {
+    "id": 80,
+    "subject_id": 1,
+    "chapter": "线性表",
+    "tags": [
+      "线性表",
+      "单链表",
+      "头结点"
+    ],
+    "front_content": "单链表引入头结点（带头结点）有哪些工程与判空优势？",
+    "back_content": "1. **统一首元结点与其他结点的插入/删除操作**，无需特殊修改头指针；2. **统一空表与非空表判别逻辑**（空表表现为 `head->next == NULL`），降低边界条件出错概率。",
+    "difficulty_level": 1
+  },
+  {
+    "id": 81,
+    "subject_id": 1,
+    "chapter": "线性表",
+    "tags": [
+      "线性表",
+      "双链表",
+      "删除"
+    ],
+    "front_content": "双链表在已知节点指针 p 的前提下删除 p 本身的时间复杂度是多少？",
+    "back_content": "$O(1)$。只需修改 `p->prior->next = p->next` 和 `p->next->prior = p->prior`（判空尾结点后释放），无需像单链表那样从头遍历寻找前驱。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 82,
+    "subject_id": 1,
+    "chapter": "线性表",
+    "tags": [
+      "线性表",
+      "静态链表"
+    ],
+    "front_content": "静态链表使用数组模拟链表时，通常如何表示空指针和表头？",
+    "back_content": "用数组下标作为游标（`next`），通常约定 **`-1`**（或 `0`）表示空指针 NULL；节点插入/删除通过修改游标实现，无需大量移动数组元素，但不支持随机存取。",
+    "difficulty_level": 2
   }
 ]

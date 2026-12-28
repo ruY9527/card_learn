@@ -141,5 +141,41 @@
     "front_content": "多体交叉存储器中，高位交叉与低位交叉的区别是什么？",
     "back_content": "高位交叉按模块顺序连续编址，适合扩容但连续访存易集中在同一模块；低位交叉将连续地址分散到不同模块，能利用流水/重叠方式显著提升顺序访存带宽。",
     "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第三章 存储系统",
+    "tags": [
+      "存储系统",
+      "Cache",
+      "写策略"
+    ],
+    "front_content": "Cache 写策略中“写回法（Write-Back）”与“全写法（Write-Through）”有何区别？",
+    "back_content": "**全写法**命中时同时写入 Cache 和主存，一致性好但写流量大（常配写缓冲）；**写回法**仅写 Cache 并置**脏位（Dirty）**，直到该行被替换时才写回主存，性能高但控制更复杂。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第三章 存储系统",
+    "tags": [
+      "存储系统",
+      "SRAM",
+      "DRAM"
+    ],
+    "front_content": "SRAM 与 DRAM 在存储原理、刷新需求及典型用途上有何区别？",
+    "back_content": "**SRAM** 基于双稳态触发器，无需刷新、速度快、成本高、集成度低，用于 **Cache**；**DRAM** 基于电容电荷，需**定期刷新**（防止漏电）、速度较慢、密度高、成本低，用于**主存**。",
+    "difficulty_level": 2
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第三章 存储系统",
+    "tags": [
+      "存储系统",
+      "交叉编址",
+      "带宽"
+    ],
+    "front_content": "多模块交叉编址（低位交叉）如何提高主存带宽？",
+    "back_content": "连续地址的数据分散存放在多个独立存储体中，采用**流水线方式**轮流启动各体读写，使平均存取周期趋近于 $\\frac{T}{m}$（$m$ 为体数且需大于恢复周期比），适合顺序批量访存与 Cache 行填充。",
+    "difficulty_level": 3
   }
 ]

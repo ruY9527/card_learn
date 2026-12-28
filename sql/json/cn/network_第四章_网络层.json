@@ -134,5 +134,41 @@
     "front_content": "BGP协议的特点是什么？",
     "back_content": "**BGP（边界网关协议）：**\n\n**特点：**\n\n1. **自治系统间路由**\n   - 用于不同AS之间\n   - AS号标识自治系统\n\n2. **路径向量算法**\n   - 记录完整路径信息\n   - 避免环路\n\n3. **基于策略**\n   - 可根据策略选择路由\n   - 非纯技术最优\n\n4. **TCP传输**\n   - 端口179\n   - 可靠传输\n\n**BGP报文：**\n- Open、Update、Keepalive、Notification",
     "difficulty_level": 4
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第四章 网络层",
+    "tags": [
+      "网络层",
+      "CIDR",
+      "最长前缀匹配"
+    ],
+    "front_content": "最长前缀匹配（LPM）在路由表查找中遵循什么原则？",
+    "back_content": "当目的 IP 同时匹配多条路由表项时，路由器选择**子网掩码中连续 1 最多（即前缀最长、范围最具体）**的那一条表项转发，从而支持 CIDR 路由聚合下的精细路由覆盖。",
+    "difficulty_level": 2
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第四章 网络层",
+    "tags": [
+      "网络层",
+      "RIP",
+      "OSPF"
+    ],
+    "front_content": "RIP 与 OSPF 分别使用什么算法、度量值与封装协议？",
+    "back_content": "**RIP**：距离向量算法（Bellman-Ford），度量值为**跳数**（最大 15，16 为不可达），封装在 **UDP 520** 端口；**OSPF**：链路状态算法（Dijkstra），度量值为**代价 Cost**（如带宽倒数），直接封装在 **IP 数据报（协议号 89）** 中。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第四章 网络层",
+    "tags": [
+      "网络层",
+      "IP分片",
+      "首部字段"
+    ],
+    "front_content": "IP 数据报分片时，标识、MF、DF 和片偏移字段各自起什么作用？",
+    "back_content": "**标识**区分是否属于同一原始数据报；**DF=1** 禁止分片；**MF=1** 表示后面还有分片（最后一片 MF=0）；**片偏移**以 **8 字节**为单位指示该分片载荷在原数据报载荷中的起始位置。",
+    "difficulty_level": 3
   }
 ]

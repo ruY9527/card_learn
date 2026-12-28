@@ -157,6 +157,44 @@
     "difficulty_level": 1
   },
   {
+    "id": 86,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "串",
+      "KMP",
+      "nextval"
+    ],
+    "front_content": "KMP 算法中 `next` 与 `nextval` 数组的核心优化点是什么？",
+    "back_content": "`next` 在失配时避免了主串指针回溯；**`nextval`** 进一步消除无效比较：若 `pattern[j] == pattern[next[j]]`，则直接令 `nextval[j] = nextval[next[j]]`，跳过必然再次失配的位置。",
+    "difficulty_level": 3
+  },
+  {
+    "id": 87,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "串",
+      "模式匹配",
+      "复杂度"
+    ],
+    "front_content": "朴素模式匹配算法在最坏情况下的时间复杂度是多少？举例说明。",
+    "back_content": "$O(nm)$（$n$ 为主串长度，$m$ 为模式串长度）。典型最坏例子：主串为 `\"aaaa...ab\"`，模式串为 `\"aaaab\"`，每次几乎匹配到最后一位才失配并回溯。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 88,
+    "subject_id": 1,
+    "chapter": "串",
+    "tags": [
+      "串",
+      "基本概念"
+    ],
+    "front_content": "串的长度与空串、空格串有什么区别？",
+    "back_content": "**空串**不含任何字符，长度为 `0`；**空格串**由一个或多个空格字符组成，长度等于空格个数，并非空串。子串必须是主串中**连续**的字符序列。",
+    "difficulty_level": 1
+  },
+  {
     "id": 48,
     "subject_id": 1,
     "chapter": "图",
@@ -318,6 +356,46 @@
     "id": 59
   },
   {
+    "id": 92,
+    "subject_id": 1,
+    "chapter": "图",
+    "tags": [
+      "图",
+      "拓扑排序",
+      "DAG"
+    ],
+    "front_content": "有向图存在拓扑序列的充分必要条件是什么？",
+    "back_content": "该图是**有向无环图（DAG）**。使用 Kahn 算法（不断移除入度为 0 的顶点）或 DFS 均可求解拓扑排序；若最终输出顶点数小于总顶点数 $V$，则说明图中一定存在环。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 93,
+    "subject_id": 1,
+    "chapter": "图",
+    "tags": [
+      "图",
+      "最小生成树",
+      "Prim",
+      "Kruskal"
+    ],
+    "front_content": "Prim 与 Kruskal 最小生成树算法各自的适用场景和时间复杂度？",
+    "back_content": "**Prim** 按顶点扩展，稠密图优势明显，邻接矩阵实现 $O(V^2)$（堆优化 $O(E \\log V)$）；**Kruskal** 按边权排序并借助并查集判环，适合**稀疏图**，复杂度 $O(E \\log E)$。",
+    "difficulty_level": 3
+  },
+  {
+    "id": 94,
+    "subject_id": 1,
+    "chapter": "图",
+    "tags": [
+      "图",
+      "最短路径",
+      "Dijkstra"
+    ],
+    "front_content": "Dijkstra 算法为什么不能处理带有负权边的图？应改用什么算法？",
+    "back_content": "Dijkstra 基于贪心假设“已确定最短路径集合外的最小距离顶点不会被后续边再松弛缩短”；若存在负权边，该不变量会被破坏。存在负权边（无负环）时应改用 **Bellman-Ford** 或 **SPFA**，多源场景可用 **Floyd**。",
+    "difficulty_level": 3
+  },
+  {
     "id": 66,
     "subject_id": 1,
     "chapter": "排序",
@@ -471,6 +549,45 @@
     "id": 77
   },
   {
+    "id": 98,
+    "subject_id": 1,
+    "chapter": "排序",
+    "tags": [
+      "排序",
+      "快速排序",
+      "枢轴"
+    ],
+    "front_content": "快速排序在什么情况下退化为 $O(n^2)$？如何缓解？",
+    "back_content": "当待排序列**基本有序**（正序或逆序）或包含大量重复元素且每次选定极值作为枢轴时，递归树高度退化为 $O(n)$。缓解措施包括：**随机选枢轴**、**三数取中**、小数组切换插入排序以及**三路快排**。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 99,
+    "subject_id": 1,
+    "chapter": "排序",
+    "tags": [
+      "排序",
+      "归并排序",
+      "堆排序"
+    ],
+    "front_content": "归并排序与堆排序在时间复杂度、空间复杂度和稳定性上的对比？",
+    "back_content": "两者最好/最坏/平均时间复杂度均为 **$O(n \\log n)$**。区别在于：**归并排序稳定**，但需 $O(n)$ 辅助空间；**堆排序不稳定**，但辅助空间仅需 $O(1)$。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 100,
+    "subject_id": 1,
+    "chapter": "排序",
+    "tags": [
+      "排序",
+      "时间复杂度",
+      "稳定性"
+    ],
+    "front_content": "哪些经典内部排序算法的比较/移动次数与初始序列是否基本有序有关？",
+    "back_content": "**直接插入排序**和**冒泡排序**在基本有序时接近 $O(n)$；**快速排序**在基本有序时反而退化到 $O(n^2)$；而**简单选择排序、堆排序、归并排序和基数排序**的时间复杂度与初始状态基本无关。",
+    "difficulty_level": 2
+  },
+  {
     "id": 57,
     "subject_id": 1,
     "chapter": "查找",
@@ -621,6 +738,45 @@
     "back_content": "要求顺序存储且关键字有序。时间复杂度 O(log n)；判定树是一棵平衡二叉排序树（任意结点左右子树高度差不超过 1），最大比较次数不超过 ⌊log2 n⌋ + 1。",
     "difficulty_level": 3,
     "id": 68
+  },
+  {
+    "id": 95,
+    "subject_id": 1,
+    "chapter": "查找",
+    "tags": [
+      "查找",
+      "B树",
+      "B+树"
+    ],
+    "front_content": "B 树与 B+ 树在关键字存储位置和范围查询上的核心区别？",
+    "back_content": "**B 树**所有结点都存放关键字与数据指针，查到即可返回；**B+ 树**仅**叶子结点**存放全部关键字及数据记录，且叶子结点以链表串联，范围查询和顺序扫描效率远高于 B 树，广泛用于数据库索引。",
+    "difficulty_level": 3
+  },
+  {
+    "id": 96,
+    "subject_id": 1,
+    "chapter": "查找",
+    "tags": [
+      "查找",
+      "散列表",
+      "装填因子"
+    ],
+    "front_content": "散列表中什么是“装填因子 $\\alpha$”？它如何影响平均查找长度？",
+    "back_content": "$\\alpha = \\frac{\\text{表中记录数 } n}{\\text{散列表长度 } m}$。$\\alpha$ 越大，冲突概率越高，平均查找长度（ASL）越大；工程上通常在 $\\alpha$ 超过阈值（如 0.75）时触发扩容与重哈希（Rehash）。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 97,
+    "subject_id": 1,
+    "chapter": "查找",
+    "tags": [
+      "查找",
+      "折半查找",
+      "判定树"
+    ],
+    "front_content": "折半查找（二分查找）的判定树一定是怎样的二叉树？",
+    "back_content": "是一棵**平衡二叉树**（任意结点左右子树高度差不超过 1），包含 $n$ 个结点的判定树高度为 $\\lfloor \\log_2 n \\rfloor + 1$（不含失败结点），查找成功与失败的最坏复杂度均为 $O(\\log_2 n)$。",
+    "difficulty_level": 2
   },
   {
     "id": 24,
@@ -789,6 +945,44 @@
     "id": 35
   },
   {
+    "id": 83,
+    "subject_id": 1,
+    "chapter": "栈和队列",
+    "tags": [
+      "栈和队列",
+      "循环队列",
+      "判满"
+    ],
+    "front_content": "循环队列区分“队空”与“队满”的三种经典方法是什么？",
+    "back_content": "1. **牺牲一个存储单元**：队满 `(rear + 1) % MaxSize == front`；2. **增设 `size` 计数器**：队空 `size == 0`，队满 `size == MaxSize`；3. **增设 `tag` 标志位**：记录最后一次操作是入队还是出队。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 84,
+    "subject_id": 1,
+    "chapter": "栈和队列",
+    "tags": [
+      "栈和队列",
+      "卡特兰数",
+      "出栈序列"
+    ],
+    "front_content": "n 个不同元素依次进栈，合法出栈序列的总数是多少？",
+    "back_content": "等于第 $n$ 个**卡特兰数（Catalan Number）**：$C_n = \\frac{1}{n+1}\\binom{2n}{n}$。例如 $n=3$ 时有 5 种合法出栈序列。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 85,
+    "subject_id": 1,
+    "chapter": "栈和队列",
+    "tags": [
+      "栈和队列",
+      "共享栈"
+    ],
+    "front_content": "共享栈（两个栈共享同一数组）的设计原则与判满条件是什么？",
+    "back_content": "两栈底分别设在数组两端 `top0 = -1`、`top1 = MaxSize`，分别向中间增长；当 **`top0 + 1 == top1`** 时共享栈满，显著提高内存利用率。",
+    "difficulty_level": 2
+  },
+  {
     "id": 40,
     "subject_id": 1,
     "chapter": "树与二叉树",
@@ -944,6 +1138,44 @@
     "id": 51
   },
   {
+    "id": 89,
+    "subject_id": 1,
+    "chapter": "树与二叉树",
+    "tags": [
+      "树与二叉树",
+      "完全二叉树"
+    ],
+    "front_content": "具有 n 个结点的完全二叉树，其高度 h 及叶子结点数如何计算？",
+    "back_content": "高度 $h = \\lfloor \\log_2 n \\rfloor + 1$；叶子结点数为 $\\lceil n / 2 \\rceil$；编号 $i$ 的结点父结点为 $\\lfloor i/2 \\rfloor$，左右孩子为 $2i$、$2i+1$（根节点从 1 编号）。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 90,
+    "subject_id": 1,
+    "chapter": "树与二叉树",
+    "tags": [
+      "树与二叉树",
+      "线索二叉树",
+      "遍历"
+    ],
+    "front_content": "中序线索二叉树中，如何无栈无递归地寻找某结点 p 的中序后继？",
+    "back_content": "若 `p->rtag == 1`，`p->rchild` 直接指向中序后继；若 `p->rtag == 0`，则进入其右子树并一路向左（沿 `ltag == 0` 走到最左下结点），该结点即为中序后继。",
+    "difficulty_level": 3
+  },
+  {
+    "id": 91,
+    "subject_id": 1,
+    "chapter": "树与二叉树",
+    "tags": [
+      "树与二叉树",
+      "哈夫曼树",
+      "WPL"
+    ],
+    "front_content": "哈夫曼（Huffman）树的带权路径长度 WPL 公式是什么？为什么是最优二叉树？",
+    "back_content": "$\\mathrm{WPL} = \\sum_{i=1}^{n} w_i \\cdot l_i$（叶子权值乘以到根路径长度）。每次贪心合并权值最小的两棵树，使大权值靠近根、小权值远离根，故得到的 WPL 全局最小，且可用于构造无歧义前缀编码。",
+    "difficulty_level": 2
+  },
+  {
     "id": 14,
     "subject_id": 1,
     "chapter": "线性表",
@@ -1097,6 +1329,44 @@
     "back_content": "快指针 fast 每次走 2 步、慢指针 slow 每次走 1 步。无环时 fast 到达表尾时 slow 恰好位于中间结点；若有环则 fast 与 slow 必然在环内相遇（Floyd 判圈算法）。",
     "difficulty_level": 3,
     "id": 25
+  },
+  {
+    "id": 80,
+    "subject_id": 1,
+    "chapter": "线性表",
+    "tags": [
+      "线性表",
+      "单链表",
+      "头结点"
+    ],
+    "front_content": "单链表引入头结点（带头结点）有哪些工程与判空优势？",
+    "back_content": "1. **统一首元结点与其他结点的插入/删除操作**，无需特殊修改头指针；2. **统一空表与非空表判别逻辑**（空表表现为 `head->next == NULL`），降低边界条件出错概率。",
+    "difficulty_level": 1
+  },
+  {
+    "id": 81,
+    "subject_id": 1,
+    "chapter": "线性表",
+    "tags": [
+      "线性表",
+      "双链表",
+      "删除"
+    ],
+    "front_content": "双链表在已知节点指针 p 的前提下删除 p 本身的时间复杂度是多少？",
+    "back_content": "$O(1)$。只需修改 `p->prior->next = p->next` 和 `p->next->prior = p->prior`（判空尾结点后释放），无需像单链表那样从头遍历寻找前驱。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 82,
+    "subject_id": 1,
+    "chapter": "线性表",
+    "tags": [
+      "线性表",
+      "静态链表"
+    ],
+    "front_content": "静态链表使用数组模拟链表时，通常如何表示空指针和表头？",
+    "back_content": "用数组下标作为游标（`next`），通常约定 **`-1`**（或 `0`）表示空指针 NULL；节点插入/删除通过修改游标实现，无需大量移动数组元素，但不支持随机存取。",
+    "difficulty_level": 2
   },
   {
     "id": 1,
@@ -1272,5 +1542,31 @@
       "辅助空间",
       "递归栈"
     ]
+  },
+  {
+    "id": 78,
+    "subject_id": 1,
+    "chapter": "绪论",
+    "tags": [
+      "绪论",
+      "逻辑结构",
+      "存储结构"
+    ],
+    "front_content": "数据的逻辑结构与存储结构（物理结构）之间是什么关系？",
+    "back_content": "**逻辑结构**描述数据元素之间的抽象关系（集合、线性、树、图），独立于计算机；**存储结构**是逻辑结构在内存中的实现（顺序、链式、索引、散列），同一种逻辑结构可对应多种存储结构。",
+    "difficulty_level": 1
+  },
+  {
+    "id": 79,
+    "subject_id": 1,
+    "chapter": "绪论",
+    "tags": [
+      "绪论",
+      "空间复杂度",
+      "原地工作"
+    ],
+    "front_content": "什么是算法原地工作（In-place）？辅助空间复杂度是多少？",
+    "back_content": "原地工作是指算法执行时所需的**辅助空间为常量**，与输入规模 $n$ 无关，即空间复杂度为 $O(1)$（不计输入数据本身占用的存储空间）。",
+    "difficulty_level": 1
   }
 ]

@@ -134,5 +134,41 @@
     "front_content": "总线的主要性能指标有哪些？",
     "back_content": "**总线性能指标：**\n\n**1. 总线宽度**\n- 数据总线位数\n- 如32位、64位\n\n**2. 总线频率**\n- 总线工作频率\n- 单位：MHz、GHz\n\n**3. 总线带宽**\n$$带宽 = \\frac{总线宽度 \\times 总线频率}{8}$$\n\n单位：MB/s 或 GB/s\n\n**4. 总线传输率**\n- 单位时间传输的数据量\n\n**示例：**\n64位总线，频率800MHz\n$$带宽 = \\frac{64 \\times 800 \\times 10^6}{8} = 6.4 GB/s$$",
     "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第一章 计算机系统概述",
+    "tags": [
+      "概述",
+      "性能指标",
+      "CPI"
+    ],
+    "front_content": "CPI、IPC 与 CPU 执行时间的计算公式是什么？",
+    "back_content": "$T_{\\text{CPU}} = \\frac{\\text{IC} \\times \\text{CPI}}{f} = \\text{IC} \\times \\text{CPI} \\times T_{\\text{clk}}$，其中 $\\text{IC}$ 为指令总数，$\\text{CPI}$ 为平均每条指令时钟周期数，$f$ 为主频；$\\text{IPC} = 1 / \\text{CPI}$。",
+    "difficulty_level": 2
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第一章 计算机系统概述",
+    "tags": [
+      "概述",
+      "Amdahl定律",
+      "加速比"
+    ],
+    "front_content": "阿姆达尔（Amdahl）定律的核心结论是什么？",
+    "back_content": "系统整体加速比 $S = \\frac{1}{(1-f) + f/k}$，其中 $f$ 为可优化部分占比，$k$ 为该部分加速倍数。即使 $k \\to \\infty$，最大加速比也受限于串行/不可优化部分 $\\frac{1}{1-f}$。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第一章 计算机系统概述",
+    "tags": [
+      "概述",
+      "字长",
+      "体系结构"
+    ],
+    "front_content": "机器字长、指令字长与存储字长三者有什么区别？",
+    "back_content": "**机器字长**是 CPU 一次整数运算的位数（通常等于 ALU/通用寄存器宽度）；**指令字长**是一条指令包含的二进制位数；**存储字长**是一个存储单元存放的二进制位数。三者可以相等，也可以互不相等。",
+    "difficulty_level": 2
   }
 ]

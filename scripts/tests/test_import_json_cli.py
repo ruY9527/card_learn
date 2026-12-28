@@ -45,7 +45,7 @@ def test_write_sql_output(tmp_path: Path):
     assert rc == 0
     assert out_file.exists()
     content = out_file.read_text(encoding="utf-8")
-    assert content.count("INSERT INTO biz_card") == 75
+    assert content.count("INSERT INTO biz_card") == 90
 
 
 def test_check_schema_passes_against_latest_sql():

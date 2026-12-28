@@ -142,5 +142,29 @@
     "front_content": "TCP的流量控制机制是怎样的？",
     "back_content": "**TCP流量控制：**\n\n**滑动窗口机制：**\n\n- 接收方在ACK中携带窗口大小\n- 发送方根据窗口控制发送量\n\n**零窗口处理：**\n\n1. 接收方窗口为0时，发送方停止发送\n2. 发送方启动零窗口探测定时器\n3. 定时器到期发送1字节探测\n4. 接收方回复新窗口大小\n\n**窗口更新：**\n- 接收方有空间时发送窗口更新通告",
     "difficulty_level": 4
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第三章 数据链路层",
+    "tags": [
+      "数据链路层",
+      "CSMA/CA",
+      "802.11"
+    ],
+    "front_content": "IEEE 802.11 无线局域网为何采用 CSMA/CA 而不是 CSMA/CD？",
+    "back_content": "无线信道存在**隐蔽站问题**和信号衰减极快，发送端无法在发送同时可靠检测到碰撞（难以做到边发边听）。因此 CSMA/CA 通过 **DIFS/SIFS 帧间间隔、随机退避、RTS/CTS 预约与 ACK 确认**来避免碰撞。",
+    "difficulty_level": 3
+  },
+  {
+    "subject_id": 1,
+    "chapter": "第三章 数据链路层",
+    "tags": [
+      "数据链路层",
+      "VLAN",
+      "802.1Q"
+    ],
+    "front_content": "VLAN（虚拟局域网）通过什么协议标准打标？有什么核心优势？",
+    "back_content": "采用 **IEEE 802.1Q** 标准，在以太网帧头插入 4 字节 Tag（含 12 位 VLAN ID，最多支持 4094 个可用 VLAN）。它能逻辑隔离广播域、增强安全性并灵活划分工作组。",
+    "difficulty_level": 2
   }
 ]

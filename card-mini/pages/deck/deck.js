@@ -7,7 +7,9 @@ const {
   previewDeckShare,
   cloneDeck,
   mergeDecks,
-  pruneMasteredFromDeck
+  pruneMasteredFromDeck,
+  previewDeckImport,
+  importDeckText
 } = require('../../utils/request')
 
 const THEMES = ['indigo', 'violet', 'emerald', 'amber', 'rose']
@@ -25,7 +27,11 @@ Page({
     showImport: false,
     shareCode: '',
     sharePreview: null,
-    importing: false
+    importing: false,
+    showTextImport: false,
+    textDeckIndex: 0,
+    textImportContent: '',
+    textPreview: null
   },
 
   onLoad() {
@@ -227,6 +233,52 @@ Page({
       this.setData({ showImport: false, sharePreview: null }, () => this.fetchDecks())
     }).catch(err => {
       wx.showToast({ title: (err && err.message) || '克隆失败', icon: 'none' })
+    })
+  },
+
+  openTextImport() {
+    if (this.data.decks.length === 0) {
+      wx.showToast({ title: '请先新建一个目标卡组', icon: 'none' })
+      return
+    }
+    this.setData({ showTextImport: true, textDeckIndex: 0, textImportContent: '', textPreview: null })
+  },
+
+  closeTextImport() {
+    this.setData({ showTextImport: false })
+  },
+
+  onTextDeckChange(e) {
+    this.setData({ textDeckIndex: Number(e.detail.value || 0) })
+  },
+
+  onTextImportInput(e) {
+    this.setData({ textImportContent: e.detail.value || '', textPreview: null })
+  },
+
+  previewText() {
+    const content = (this.data.textImportContent || '').trim()
+    if (!content) {
+      wx.showToast({ title: '请先粘贴卡片文本', icon: 'none' })
+      return
+    }
+    previewDeckImport({ content, format: 'AUTO' }).then(res => {
+      this.setData({ textPreview: res.data || null })
+    }).catch(err => {
+      wx.showToast({ title: (err && err.message) || '预演失败', icon: 'none' })
+    })
+  },
+
+  confirmTextImport() {
+    const content = (this.data.textImportContent || '').trim()
+    const target = this.data.decks[this.data.textDeckIndex]
+    if (!content || !target) return
+    importDeckText(target.deckId, { content, format: 'AUTO', skipDuplicates: true }).then(res => {
+      const d = (res && res.data) || {}
+      wx.showToast({ title: `新增 ${d.createdCount || 0} 张`, icon: 'success' })
+      this.setData({ showTextImport: false, textImportContent: '', textPreview: null }, () => this.fetchDecks())
+    }).catch(err => {
+      wx.showToast({ title: (err && err.message) || '导入失败', icon: 'none' })
     })
   },
 

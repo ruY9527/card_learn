@@ -208,7 +208,19 @@ jobs:
 
       - name: Run unified quality gates (JDK8, Mini UI & JSON Data)
         if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.mini == 'true'
-        run: python scripts/quality_gate.py jdk8 mini-ui json-data --min-per-chapter 12
+        run: python scripts/quality_gate.py jdk8 mini-ui json-data --min-per-chapter 15
+
+      - name: Check backend Dockerfile syntax
+        if: needs.changes.outputs.backend == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker buildx version >/dev/null 2>&1; then
+            docker buildx build --check card-learn-boot
+          else
+            grep -q 'eclipse-temurin:17-jre-alpine' card-learn-boot/Dockerfile
+            grep -q 'exec java' card-learn-boot/Dockerfile
+          fi
 
       - name: Check active shell scripts syntax and lint
         if: needs.changes.outputs.scripts == 'true' || needs.changes.outputs.backend == 'true'

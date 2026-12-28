@@ -164,5 +164,43 @@
     "back_content": "若不处理则 front == rear 同时代表队空和队满。三种方案：1）牺牲一个存储单元，队满条件 (rear + 1) % MaxSize == front；2）增设 size 计数器；3）增设 tag 标志位区分最近一次是入队还是出队。",
     "difficulty_level": 3,
     "id": 35
+  },
+  {
+    "id": 83,
+    "subject_id": 1,
+    "chapter": "栈和队列",
+    "tags": [
+      "栈和队列",
+      "循环队列",
+      "判满"
+    ],
+    "front_content": "循环队列区分“队空”与“队满”的三种经典方法是什么？",
+    "back_content": "1. **牺牲一个存储单元**：队满 `(rear + 1) % MaxSize == front`；2. **增设 `size` 计数器**：队空 `size == 0`，队满 `size == MaxSize`；3. **增设 `tag` 标志位**：记录最后一次操作是入队还是出队。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 84,
+    "subject_id": 1,
+    "chapter": "栈和队列",
+    "tags": [
+      "栈和队列",
+      "卡特兰数",
+      "出栈序列"
+    ],
+    "front_content": "n 个不同元素依次进栈，合法出栈序列的总数是多少？",
+    "back_content": "等于第 $n$ 个**卡特兰数（Catalan Number）**：$C_n = \\frac{1}{n+1}\\binom{2n}{n}$。例如 $n=3$ 时有 5 种合法出栈序列。",
+    "difficulty_level": 2
+  },
+  {
+    "id": 85,
+    "subject_id": 1,
+    "chapter": "栈和队列",
+    "tags": [
+      "栈和队列",
+      "共享栈"
+    ],
+    "front_content": "共享栈（两个栈共享同一数组）的设计原则与判满条件是什么？",
+    "back_content": "两栈底分别设在数组两端 `top0 = -1`、`top1 = MaxSize`，分别向中间增长；当 **`top0 + 1 == top1`** 时共享栈满，显著提高内存利用率。",
+    "difficulty_level": 2
   }
 ]
