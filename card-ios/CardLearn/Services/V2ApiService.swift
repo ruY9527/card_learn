@@ -229,6 +229,12 @@ final class V2ApiService: BaseApiService {
         return try await sendJSON(request, error: "模考错题打包卡组失败")
     }
 
+    /// POST /learning/deck/parse-preview (v5.0)
+    func previewDeckImport(content: String, format: String = "AUTO", token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/learning/deck/parse-preview", method: "POST", body: ["content": content, "format": format], token: token)
+        return try await sendJSON(request, error: "卡组文本导入预演失败")
+    }
+
     // MARK: - v2.0 知识图谱与语义检索
 
     /// GET /content/graph/card/{cardId}

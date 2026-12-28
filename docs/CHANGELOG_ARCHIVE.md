@@ -6,6 +6,7 @@
 
 | 版本阶段 | 日期 | 核心主题 |
 | :--- | :--- | :--- |
+| **v5.0** | 2026-12-28 | 一键入库 CLI、卡组文本导入预演与 CI 数据质量守门 |
 | **v4.9** | 2026-12-28 | AI 特训闭环、Web API 收口（>90%）与考前 30 分钟高危突击 |
 | **v4.8** | 2026-12-28 | 408 全章节 ≥12 张达标、小程序模考成组闭环与 AI 薄弱标签特训 |
 | **v4.7** | 2026-12-27 | 308/408 数据清洗补强、`json-data` 门禁与模考错题打包卡组 |
@@ -50,6 +51,11 @@
 ---
 
 ## 详细版本记录
+
+### v5.0 (2026-12-28)
+- **`sql/json/` 一键预演与幂等导入 CLI**：新增纯标准库 `scripts/import_json_cli.py`（支持 `--subject cn|co|ds|os|308|all`、`--dry-run` 预览与 `--target sql --out` 生成幂等 `INSERT ... SELECT ... WHERE NOT EXISTS` SQL）及 4 项 `pytest` 单测。
+- **个人卡组文本导入预演**：复用 `CardFileParser`，新增 `POST /learning/deck/parse-preview`（JSON / Markdown / Anki TSV）、`DeckParsePreviewTest`（3 用例），Web `DeckTabPanel.vue` 接入「文本导入预演」弹窗，四端契约同步至 **`50/89`**。
+- **CI 数据质量守门升级**：`.github/workflows/ci.yml` 监听 `sql/json/` 变更并执行 `quality_gate.py jdk8 mini-ui json-data --min-per-chapter 12`。
 
 ### v4.9 (2026-12-28)
 - **AI 特训端到端体验闭环**：`views/learn/study/index.vue` 读取 `route.query.weakTag` 并展示特训提示条，支持一键打开 `AiCompanionDrawer` 或退出特训。

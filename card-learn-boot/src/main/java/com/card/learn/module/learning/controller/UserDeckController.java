@@ -1,18 +1,23 @@
 package com.card.learn.module.learning.controller;
 
+import com.card.learn.common.constant.TransferFormat;
+import com.card.learn.common.exception.BusinessException;
 import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.content.controller.CardTransferController;
+import com.card.learn.module.content.service.ICardTransferService;
+import com.card.learn.module.content.transfer.CardFileExporter;
+import com.card.learn.module.content.transfer.CardFileParser;
 import com.card.learn.module.learning.model.dto.DeckCardDTO;
 import com.card.learn.module.learning.model.dto.DeckFromFavoritesDTO;
 import com.card.learn.module.learning.model.dto.DeckFromWrongBookDTO;
+import com.card.learn.module.learning.model.dto.DeckParsePreviewDTO;
 import com.card.learn.module.learning.model.dto.UserDeckDTO;
 import com.card.learn.module.learning.model.vo.DeckCardVO;
 import com.card.learn.module.learning.model.vo.DeckShareVO;
 import com.card.learn.module.learning.model.vo.UserDeckVO;
-import com.card.learn.module.content.controller.CardTransferController;
-import com.card.learn.module.content.service.ICardTransferService;
-import com.card.learn.module.content.transfer.CardFileExporter;
 import com.card.learn.module.learning.service.IUserDeckService;
+import com.card.learn.module.learning.support.UserDeckPackSupport;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +33,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 用户自定义卡组控制器（严格校验归属权，防 IDOR）
@@ -42,6 +50,8 @@ public class UserDeckController {
     private final IUserDeckService deckService;
 
     private final ICardTransferService cardTransferService;
+
+    private final CardFileParser cardFileParser;
 
     private final SecurityUtils securityUtils;
 
@@ -133,6 +143,38 @@ public class UserDeckController {
     @ApiOperation("将已交卷模考中的错题一键打包生成私密专项卡组（v4.7）")
     public Result<UserDeckVO> createFromExamAttempt(@PathVariable Long attemptId) {
         return Result.success(deckService.createFromExamAttempt(securityUtils.getCurrentUserId(), attemptId));
+    }
+
+    @PostMapping("/parse-preview")
+    @ApiOperation("卡组文本导入预演（JSON / Markdown / Anki TSV，不落库，v5.0）")
+    public Result<Map<String, Object>> parsePreview(@RequestBody DeckParsePreviewDTO dto) {
+        securityUtils.getCurrentUserId();
+        if (dto == null || dto.getContent() == null || dto.getContent().trim().isEmpty()) {
+            throw new BusinessException("导入文本不能为空");
+        }
+        TransferFormat requested = TransferFormat.AUTO;
+        if (dto.getFormat() != null && !dto.getFormat().trim().isEmpty()) {
+            try {
+                requested = TransferFormat.valueOf(dto.getFormat().trim().toUpperCase());
+            } catch (IllegalArgumentException ignored) {
+                requested = TransferFormat.AUTO;
+            }
+        }
+        CardFileParser.ParseResult parsed = cardFileParser.parse(
+                dto.getContent().getBytes(StandardCharsets.UTF_8), dto.getFileName(), requested);
+        int max = UserDeckPackSupport.MAX_CARDS_PER_DECK;
+        List<?> items = parsed.getItems();
+        boolean truncated = items.size() > max;
+        if (truncated) {
+            items = items.subList(0, max);
+        }
+        Map<String, Object> resp = new LinkedHashMap<String, Object>();
+        resp.put("detectedFormat", parsed.getDetectedFormat() == null ? "AUTO" : parsed.getDetectedFormat().name());
+        resp.put("totalParsed", parsed.getItems().size());
+        resp.put("truncated", truncated);
+        resp.put("items", items);
+        resp.put("errors", parsed.getErrors());
+        return Result.success(resp);
     }
 
     @GetMapping("/{deckId}/export")

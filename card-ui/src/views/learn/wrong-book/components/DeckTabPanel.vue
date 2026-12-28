@@ -10,7 +10,41 @@
       />
       <el-button @click="emit('preview')">预览</el-button>
       <el-button type="primary" @click="emit('clone')">克隆</el-button>
+      <el-button plain @click="importVisible = true">文本导入预演</el-button>
     </div>
+
+    <el-dialog v-model="importVisible" title="卡组文本导入预演（JSON / Markdown / Anki TSV）" width="600px">
+      <el-form label-width="80px">
+        <el-form-item label="格式">
+          <el-select v-model="importFormat" style="width: 180px">
+            <el-option label="自动识别 (AUTO)" value="AUTO" />
+            <el-option label="JSON" value="JSON" />
+            <el-option label="Markdown" value="MARKDOWN" />
+            <el-option label="Anki TSV" value="ANKI_TSV" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="卡片文本">
+          <el-input
+            v-model="importContent"
+            type="textarea"
+            :rows="7"
+            placeholder="粘贴 JSON 数组、Markdown（## 问题 / 答案 / ---）或 Anki TSV（正面\t反面）"
+          />
+        </el-form-item>
+      </el-form>
+      <el-alert
+        v-if="importResult"
+        :type="importResult.errors && importResult.errors.length > 0 ? 'warning' : 'success'"
+        :closable="false"
+        style="margin-top: 8px"
+        :title="`识别格式：${importResult.detectedFormat} · 共解析 ${importResult.totalParsed} 张${importResult.truncated ? '（已按 500 张上限截断预览）' : ''}`"
+        :description="importResult.errors && importResult.errors.length > 0 ? importResult.errors.join('；') : '格式校验通过，未发现错误。'"
+      />
+      <template #footer>
+        <el-button @click="importVisible = false">关闭</el-button>
+        <el-button type="primary" :loading="importing" @click="runPreview">开始预演</el-button>
+      </template>
+    </el-dialog>
     <div class="deck-grid">
       <el-card v-for="deck in decks" :key="deck.deckId" class="deck-card" shadow="hover">
         <template #header>
@@ -42,10 +76,32 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { previewDeckImport } from '@/api/deepStudy'
 import type { UserDeckVO } from '@/api/deepStudy'
 
 const router = useRouter()
+const importVisible = ref(false)
+const importFormat = ref('AUTO')
+const importContent = ref('')
+const importing = ref(false)
+const importResult = ref<{ detectedFormat: string; totalParsed: number; truncated: boolean; errors: string[] } | null>(null)
+
+const runPreview = async () => {
+  if (!importContent.value.trim()) {
+    ElMessage.warning('请先粘贴卡片文本')
+    return
+  }
+  importing.value = true
+  try {
+    const res = await previewDeckImport({ content: importContent.value, format: importFormat.value })
+    importResult.value = res.data
+  } finally {
+    importing.value = false
+  }
+}
 
 defineProps<{
   decks: UserDeckVO[]

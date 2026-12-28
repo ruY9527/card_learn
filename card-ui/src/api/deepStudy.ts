@@ -221,6 +221,12 @@ export const unifiedSearch = (q: string, params?: { subjectId?: number; limit?: 
 export const gradeExamEssay = (attemptId: number, data: { questionId: number; userAnswer?: string }) =>
   request.post<any, { data: any }>(`/learning/exam/attempts/${attemptId}/grade-essay`, data)
 
+export const previewDeckImport = (data: { content: string; fileName?: string; format?: string }) =>
+  request.post<any, { data: { detectedFormat: string; totalParsed: number; truncated: boolean; items: any[]; errors: string[] } }>(
+    '/learning/deck/parse-preview',
+    data
+  )
+
 export const updateChapter = (data: ChapterDTO) =>
   request.put('/chapter', data)
 

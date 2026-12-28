@@ -196,6 +196,12 @@ interface V2ApiService {
         @Header("Authorization") token: String
     ): APIResponse<Map<String, Any>>
 
+    @POST("learning/deck/parse-preview")
+    suspend fun previewDeckImport(
+        @Body body: Map<String, Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<Map<String, Any>>
+
     // ---------- v2.0 知识图谱与语义检索 ----------
     @GET("content/graph/card/{cardId}")
     suspend fun graphCard(

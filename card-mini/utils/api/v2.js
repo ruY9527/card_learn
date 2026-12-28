@@ -105,7 +105,9 @@ const createV2Apis = (request) => ({
   // v4.6 一键移出卡组内已掌握卡片
   pruneMasteredFromDeck: (deckId) => request({ url: `/learning/deck/${deckId}/prune-mastered`, method: 'POST', needAuth: true }),
   // v4.7 模考错题一键打包专项卡组
-  createDeckFromExamAttempt: (attemptId) => request({ url: `/learning/deck/from-exam/${attemptId}`, method: 'POST', needAuth: true })
+  createDeckFromExamAttempt: (attemptId) => request({ url: `/learning/deck/from-exam/${attemptId}`, method: 'POST', needAuth: true }),
+  // v5.0 卡组文本导入预演
+  previewDeckImport: (data) => request({ url: '/learning/deck/parse-preview', method: 'POST', data, needAuth: true })
 })
 
 module.exports = { createV2Apis }
