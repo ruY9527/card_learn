@@ -1,0 +1,6 @@
+# Shell 脚本统一使用 LF 换行，避免在 Linux/macOS 上出现 "/bin/bash^M: bad interpreter"
+*.sh text eol=lf
+
+# Windows 批处理保持 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf

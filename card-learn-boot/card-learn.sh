@@ -1,653 +1,658 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # ============================================================================
 # card-learn-boot 服务管理脚本
-# 功能：启动、停止、重启、状态查看、日志清理
+# 功能：启动(后台/前台)、停止、重启、状态查看、日志查看与清理
+#
+# 本脚本可脱离源码单独部署（与 jar、conf/ 放在同一目录），因此不依赖其他脚本。
+# 注意：不使用 set -e，所有错误显式处理，避免 kill/grep 等预期内的失败导致脚本中途退出。
 # ============================================================================
 
-set -e
-
-# ==================== 基础配置 ====================
+# ==================== 基础配置（均可通过环境变量覆盖） ====================
 APP_NAME="card-learn-boot"
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-APP_HOME="${SCRIPT_DIR}"
+APP_HOME="$(cd "$(dirname "$0")" && pwd)"
 
-# 目录配置
-JAR_DIR="${APP_HOME}"
-CONF_DIR="${JAR_DIR}/conf"
-LOG_DIR="${JAR_DIR}/logs"
-PID_FILE="${JAR_DIR}/${APP_NAME}.pid"
-
-# JVM 配置
-JVM_XMS="256m"
-JVM_XMX="512m"
-
-# JDK 版本配置: 支持 8 和 17，默认自动检测
-# 通过环境变量 JDK_VERSION 指定 (8 或 17)
-JDK_VERSION="${JDK_VERSION:-auto}"  # auto: 自动检测, 8: JDK8, 17: JDK17
-
-# GC 配置
-GC_TYPE="G1"  # 可选: G1, CMS, Parallel
+CONF_DIR="${APP_HOME}/conf"
+LOG_DIR="${APP_HOME}/logs"
+PID_FILE="${APP_HOME}/${APP_NAME}.pid"
+CONSOLE_LOG="${LOG_DIR}/console.log"
+APP_LOG="${LOG_DIR}/${APP_NAME}.log"
 GC_LOG_FILE="${LOG_DIR}/gc.log"
 
-# JDK 安装路径配置
+# JVM
+JVM_XMS="${JVM_XMS:-256m}"
+JVM_XMX="${JVM_XMX:-512m}"
+GC_TYPE="${GC_TYPE:-G1}"              # G1 / Parallel / CMS(仅 JDK 8~13)
+EXTRA_JAVA_OPTS="${JAVA_OPTS:-}"      # 追加的 JVM 参数，例如 JAVA_OPTS="-Dserver.port=9090"
+
+# JDK：auto 自动检测；8 / 17 时优先使用 JDK8_HOME / JDK17_HOME
+JDK_VERSION="${JDK_VERSION:-auto}"
 JDK8_HOME="${JDK8_HOME:-}"
 JDK17_HOME="${JDK17_HOME:-}"
 
-# 日志清理配置
-LOG_RETENTION_DAYS=7
-LOG_MAX_SIZE_MB=100
+# 启停超时（秒）
+START_TIMEOUT="${START_TIMEOUT:-90}"
+STOP_TIMEOUT="${STOP_TIMEOUT:-30}"
 
-# ==================== 颜色输出 ====================
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+# 日志清理
+LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-7}"
+LOG_MAX_SIZE_MB="${LOG_MAX_SIZE_MB:-100}"
 
-print_info() {
-    echo -e "${BLUE}[INFO]${NC} $1"
-}
+# ==================== 输出 ====================
+if [ -t 1 ]; then
+    RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; NC='\033[0m'
+else
+    RED=''; GREEN=''; YELLOW=''; BLUE=''; NC=''
+fi
 
-print_success() {
-    echo -e "${GREEN}[SUCCESS]${NC} $1"
-}
+print_info()    { echo -e "${BLUE}[INFO]${NC} $*"; }
+print_success() { echo -e "${GREEN}[SUCCESS]${NC} $*"; }
+print_warning() { echo -e "${YELLOW}[WARNING]${NC} $*"; }
+print_error()   { echo -e "${RED}[ERROR]${NC} $*" >&2; }
 
-print_warning() {
-    echo -e "${YELLOW}[WARNING]${NC} $1"
-}
+# ==================== 文件查找 ====================
 
-print_error() {
-    echo -e "${RED}[ERROR]${NC} $1"
-}
-
-# ==================== 辅助函数 ====================
-
-# 查找 jar 文件
+# 查找 jar：优先 target/（开发环境），其次脚本所在目录（部署环境）
 find_jar() {
-    local jar_file=""
-    # 优先查找 target 目录（开发环境）
-    if [ -d "${JAR_DIR}/target" ]; then
-        jar_file=$(find "${JAR_DIR}/target" -name "${APP_NAME}*.jar" -type f | grep -v '\.original' | head -1)
-    fi
-    # 如果没找到，查找当前目录
-    if [ -z "$jar_file" ]; then
-        jar_file=$(find "${JAR_DIR}" -maxdepth 1 -name "${APP_NAME}*.jar" -type f | head -1)
-    fi
-    echo "$jar_file"
-}
-
-# 查找配置文件
-find_config() {
-    local config_file=""
-    # 查找 conf 目录下的 yml 文件
-    if [ -d "$CONF_DIR" ]; then
-        config_file=$(find "$CONF_DIR" \( -name "*.yml" -o -name "*.yaml" \) -print | head -1)
-    fi
-    echo "$config_file"
-}
-
-# 检查服务是否运行
-is_running() {
-    if [ -f "$PID_FILE" ]; then
-        local pid=$(cat "$PID_FILE")
-        if ps -p "$pid" > /dev/null 2>&1; then
-            return 0
-        else
-            # PID 文件存在但进程不存在，清理 PID 文件
-            rm -f "$PID_FILE"
-            return 1
-        fi
-    fi
+    local f
+    for f in "${APP_HOME}/target/${APP_NAME}"*.jar "${APP_HOME}/${APP_NAME}"*.jar; do
+        [ -f "$f" ] || continue
+        case "$f" in
+            *-sources.jar|*-javadoc.jar) continue ;;
+        esac
+        echo "$f"
+        return 0
+    done
     return 1
 }
 
-# 获取进程 PID
-get_pid() {
-    if [ -f "$PID_FILE" ]; then
-        cat "$PID_FILE"
-    else
-        echo ""
-    fi
+# 查找外部配置：优先 conf/application.yml
+find_config() {
+    local f
+    for f in "${CONF_DIR}/application.yml" "${CONF_DIR}/application.yaml" "${CONF_DIR}"/*.yml "${CONF_DIR}"/*.yaml; do
+        if [ -f "$f" ]; then
+            echo "$f"
+            return 0
+        fi
+    done
+    return 1
 }
+
+# ==================== 进程管理 ====================
+
+pid_alive() {
+    kill -0 "$1" 2>/dev/null
+}
+
+# 进程存活且命令行包含应用名（防止 PID 被系统复用后误判、误杀）
+pid_is_app() {
+    pid_alive "$1" || return 1
+    local args
+    # ps 不支持 -o（如 Git Bash）时退化为仅判断存活
+    args=$(ps -p "$1" -o args= 2>/dev/null) || return 0
+    case "$args" in
+        *"$APP_NAME"*) return 0 ;;
+    esac
+    return 1
+}
+
+read_pid() {
+    [ -f "$PID_FILE" ] || return 1
+    local pid
+    pid=$(tr -dc '0-9' < "$PID_FILE")
+    [ -n "$pid" ] || return 1
+    echo "$pid"
+}
+
+# PID 文件对应的有效进程；PID 文件失效时顺手清理
+get_running_pid() {
+    local pid
+    pid=$(read_pid) || return 1
+    if pid_is_app "$pid"; then
+        echo "$pid"
+        return 0
+    fi
+    rm -f "$PID_FILE"
+    return 1
+}
+
+# 未登记在 PID 文件中、但正在运行本目录 jar 的进程（PID 文件丢失时兜底）
+# 只匹配本目录下的 jar 路径，不会误杀其他目录部署的实例
+find_orphan_pids() {
+    command -v pgrep >/dev/null 2>&1 || return 0
+    pgrep -f -- "-jar ${APP_HOME}/(target/)?${APP_NAME}[^ ]*\.jar" 2>/dev/null
+}
+
+# 当前所有实例 PID（空格分隔）
+current_pids() {
+    local pids="" pid
+    if pid=$(get_running_pid); then
+        pids="$pid"
+    fi
+    for pid in $(find_orphan_pids); do
+        case " $pids " in
+            *" $pid "*) ;;
+            *) pids="${pids:+$pids }$pid" ;;
+        esac
+    done
+    echo "$pids"
+}
+
+# 优雅停止单个进程：SIGTERM -> 等待 -> SIGKILL
+stop_pid() {
+    local pid=$1 i=0
+    print_info "发送 SIGTERM 到进程 ${pid}"
+    kill "$pid" 2>/dev/null
+    while pid_alive "$pid" && [ "$i" -lt "$STOP_TIMEOUT" ]; do
+        sleep 1
+        i=$((i + 1))
+        if [ $((i % 5)) -eq 0 ]; then
+            print_info "等待进程退出... (${i}/${STOP_TIMEOUT}s)"
+        fi
+    done
+    if pid_alive "$pid"; then
+        print_warning "进程 ${pid} 未在 ${STOP_TIMEOUT}s 内退出，强制终止"
+        kill -9 "$pid" 2>/dev/null
+        sleep 1
+    fi
+    if pid_alive "$pid"; then
+        print_error "无法停止进程 ${pid}"
+        return 1
+    fi
+    return 0
+}
+
+# ==================== Java 环境 ====================
 
 # 查找 java 命令（兼容非交互式 shell PATH 不完整的情况）
 find_java() {
-    # 1. 已有 JAVA_HOME 且包含 java
-    if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
-        echo "$JAVA_HOME/bin/java"
-        return
+    if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
+        echo "${JAVA_HOME}/bin/java"
+        return 0
     fi
-    # 2. PATH 中有 java
-    if command -v java &> /dev/null; then
-        echo "java"
-        return
+    local c
+    if c=$(command -v java 2>/dev/null); then
+        echo "$c"
+        return 0
     fi
-    # 3. 常见安装路径查找
-    for candidate in \
-        /usr/bin/java \
-        /usr/java/latest/bin/java \
-        /usr/local/java/bin/java; do
-        if [ -x "$candidate" ]; then
-            echo "$candidate"
-            return
+    for c in /usr/bin/java /usr/java/latest/bin/java /usr/local/java/bin/java \
+             /usr/lib/jvm/java-17-openjdk*/bin/java /usr/lib/jvm/java-11-openjdk*/bin/java \
+             /usr/lib/jvm/java-8-openjdk*/bin/java /usr/lib/jvm/*/bin/java; do
+        if [ -x "$c" ]; then
+            echo "$c"
+            return 0
         fi
     done
-    for dir in \
-        /usr/lib/jvm/java-17-openjdk* \
-        /usr/lib/jvm/java-11-openjdk* \
-        /usr/lib/jvm/java-8-openjdk*; do
-        if [ -x "$dir/bin/java" ]; then
-            echo "$dir/bin/java"
-            return
-        fi
-    done
-    echo ""
+    return 1
 }
 
-# 检测 JDK 版本
-detect_jdk_version() {
-    if [ "$JDK_VERSION" != "auto" ]; then
-        echo "$JDK_VERSION"
-        return
-    fi
-
-    local java_cmd=$(find_java)
-    if [ -z "$java_cmd" ]; then
-        echo ""
-        return
-    fi
-
-    local version=$("$java_cmd" -version 2>&1 | head -1 | cut -d'"' -f2 | cut -d'.' -f1)
-    if [ "$version" = "1" ]; then
-        "$java_cmd" -version 2>&1 | head -1 | cut -d'"' -f2 | cut -d'.' -f2
-    else
-        echo "$version"
-    fi
+# 输出 java 主版本号：1.8.0_352 -> 8，17.0.2 -> 17，21 -> 21
+java_major_version() {
+    local raw
+    # 只取包含 version "x" 的行，跳过 "Picked up JAVA_TOOL_OPTIONS" 之类的输出
+    raw=$("$1" -version 2>&1 | awk -F'"' '/version "/ {print $2; exit}')
+    case "$raw" in
+        "")  return 1 ;;
+        1.*) raw="${raw#1.}"; echo "${raw%%[._]*}" ;;
+        *)   echo "${raw%%[.+-]*}" ;;
+    esac
 }
 
-# 设置 JAVA_CMD
-set_java_home() {
-    local version=$1
+# 确定 JAVA_CMD 与 JDK_VER（在当前 shell 中设置，不要在 $(...) 中调用）
+resolve_java() {
+    JAVA_CMD=""
+    case "$JDK_VERSION" in
+        auto) ;;
+        8)  [ -z "$JDK8_HOME" ]  || JAVA_CMD="${JDK8_HOME}/bin/java" ;;
+        17) [ -z "$JDK17_HOME" ] || JAVA_CMD="${JDK17_HOME}/bin/java" ;;
+        *)  print_error "JDK_VERSION 仅支持 auto / 8 / 17，当前: ${JDK_VERSION}"; return 1 ;;
+    esac
 
-    if [ "$version" = "8" ]; then
-        if [ -n "$JDK8_HOME" ] && [ -d "$JDK8_HOME" ]; then
-            JAVA_CMD="$JDK8_HOME/bin/java"
-        elif [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
-            JAVA_CMD="$JAVA_HOME/bin/java"
-        else
-            JAVA_CMD=$(find_java)
-        fi
-    elif [ "$version" = "17" ]; then
-        if [ -n "$JDK17_HOME" ] && [ -d "$JDK17_HOME" ]; then
-            JAVA_CMD="$JDK17_HOME/bin/java"
-        elif [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
-            JAVA_CMD="$JAVA_HOME/bin/java"
-        else
-            JAVA_CMD=$(find_java)
-        fi
-    else
-        JAVA_CMD=$(find_java)
-    fi
-}
-
-# 构建 JVM 参数
-build_jvm_opts() {
-    local opts=""
-    local jdk_ver=$(detect_jdk_version)
-
-    set_java_home "$jdk_ver"
-
-    opts="-Xms${JVM_XMS} -Xmx${JVM_XMX}"
-
-    if [ "$jdk_ver" -ge 17 ]; then
-        opts="$opts -XX:+UseG1GC"
-        opts="$opts -XX:MaxGCPauseMillis=200"
-        opts="$opts -XX:InitiatingHeapOccupancyPercent=45"
-        opts="$opts -XX:+UseStringDeduplication"
-        opts="$opts -XX:+DisableExplicitGC"
-    else
-        opts="$opts -XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=256m"
-        case "$GC_TYPE" in
-            "G1")
-                opts="$opts -XX:+UseG1GC"
-                opts="$opts -XX:MaxGCPauseMillis=200"
-                opts="$opts -XX:G1HeapRegionSize=4m"
-                opts="$opts -XX:InitiatingHeapOccupancyPercent=45"
-                ;;
-            "CMS")
-                opts="$opts -XX:+UseConcMarkSweepGC"
-                opts="$opts -XX:CMSInitiatingOccupancyFraction=70"
-                opts="$opts -XX:+UseCMSInitiatingOccupancyOnly"
-                ;;
-            "Parallel")
-                opts="$opts -XX:+UseParallelGC"
-                ;;
-        esac
-    fi
-
-    if [ "$jdk_ver" -ge 9 ]; then
-        opts="$opts -Xlog:gc*:file=${GC_LOG_FILE}:time,level,tags:filecount=5,filesize=10m"
-    else
-        opts="$opts -Xloggc:${GC_LOG_FILE}"
-        opts="$opts -XX:+PrintGCDetails"
-        opts="$opts -XX:+PrintGCDateStamps"
-        opts="$opts -XX:+PrintGCTimeStamps"
-        opts="$opts -XX:+PrintGCApplicationStoppedTime"
-    fi
-
-    opts="$opts -XX:+HeapDumpOnOutOfMemoryError"
-    opts="$opts -XX:HeapDumpPath=${LOG_DIR}/heap_dump.hprof"
-    opts="$opts -XX:ErrorFile=${LOG_DIR}/hs_err_pid%p.log"
-    opts="$opts -Djava.security.egd=file:/dev/./urandom"
-    opts="$opts -Dfile.encoding=UTF-8"
-    opts="$opts -Dsun.jnu.encoding=UTF-8"
-
-    echo "$opts"
-}
-
-# 确保目录存在
-ensure_dirs() {
-    mkdir -p "$LOG_DIR"
-    mkdir -p "$CONF_DIR"
-}
-
-# ==================== 主要功能 ====================
-
-# 启动服务
-start() {
-    print_info "正在启动 ${APP_NAME}..."
-    
-    if is_running; then
-        print_warning "${APP_NAME} 已经在运行中，PID: $(get_pid)"
+    if [ -n "$JAVA_CMD" ] && [ ! -x "$JAVA_CMD" ]; then
+        print_error "指定的 JDK 不可用: ${JAVA_CMD}"
         return 1
     fi
-    
-    ensure_dirs
-    
-    # 查找 jar 文件
-    local jar_file=$(find_jar)
-    if [ -z "$jar_file" ]; then
-        print_error "未找到 jar 文件"
-        return 1
-    fi
-    print_info "JAR 文件: $jar_file"
-    
-    # 查找配置文件（使用 additional-location 追加，不覆盖 jar 内默认配置和 profile 激活）
-    local config_file=$(find_config)
-    local config_param=""
-    if [ -n "$config_file" ]; then
-        config_param="--spring.config.additional-location=file:${config_file}"
-        print_info "配置文件: $config_file (追加模式)"
-    else
-        print_warning "未找到配置文件，使用默认配置"
-    fi
-    
-    # 查找 Java（在主 shell 中设置，避免子 shell 丢失）
-    JAVA_CMD=$(find_java)
+    [ -n "$JAVA_CMD" ] || JAVA_CMD=$(find_java)
     if [ -z "$JAVA_CMD" ]; then
-        print_error "未找到 Java 命令，请安装 JDK 或设置 JAVA_HOME/JDK8_HOME/JDK17_HOME 环境变量"
+        print_error "未找到 Java 命令，请安装 JDK 或设置 JAVA_HOME / JDK8_HOME / JDK17_HOME"
         return 1
     fi
 
-    # 构建 JVM 参数
-    local jvm_opts=$(build_jvm_opts)
+    JDK_VER=$(java_major_version "$JAVA_CMD")
+    case "$JDK_VER" in
+        ''|*[!0-9]*) print_error "无法识别 Java 版本: ${JAVA_CMD}"; return 1 ;;
+    esac
 
-    # 启动命令
-    local detected_jdk=$(detect_jdk_version)
-    print_info "JDK 版本: ${detected_jdk}"
-    print_info "启动命令: ${JAVA_CMD} ${jvm_opts} -jar ${jar_file} ${config_param}"
+    if [ "$JDK_VERSION" != "auto" ] && [ "$JDK_VER" != "$JDK_VERSION" ]; then
+        print_warning "JDK_VERSION=${JDK_VERSION}，但实际使用的 Java 版本为 ${JDK_VER} (${JAVA_CMD})"
+    fi
+    return 0
+}
 
-    # 后台启动（-- 分隔 nohup 自身选项和要执行的命令）
-    nohup -- "$JAVA_CMD" $jvm_opts -jar "$jar_file" $config_param > "${LOG_DIR}/console.log" 2>&1 < /dev/null &
-    local pid=$!
-    echo $pid > "$PID_FILE"
-    
-    # 等待启动
-    sleep 3
-    
-    if is_running; then
-        print_success "${APP_NAME} 启动成功，PID: $pid"
-        print_info "日志目录: $LOG_DIR"
-        print_info "控制台日志: ${LOG_DIR}/console.log"
-        print_info "GC 日志: ${GC_LOG_FILE}"
-        return 0
+# 构建 JVM 参数数组 JVM_OPTS（依赖 resolve_java 设置的 JDK_VER）
+build_jvm_opts() {
+    JVM_OPTS=("-Xms${JVM_XMS}" "-Xmx${JVM_XMX}")
+
+    local gc="$GC_TYPE"
+    if [ "$gc" = "CMS" ] && [ "$JDK_VER" -ge 14 ]; then
+        print_warning "JDK ${JDK_VER} 已移除 CMS，改用 G1" >&2
+        gc="G1"
+    fi
+    case "$gc" in
+        G1)
+            JVM_OPTS+=(-XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:InitiatingHeapOccupancyPercent=45 -XX:+UseStringDeduplication)
+            ;;
+        Parallel)
+            JVM_OPTS+=(-XX:+UseParallelGC)
+            ;;
+        CMS)
+            JVM_OPTS+=(-XX:+UseConcMarkSweepGC -XX:CMSInitiatingOccupancyFraction=70 -XX:+UseCMSInitiatingOccupancyOnly)
+            ;;
+        *)
+            print_warning "未知 GC_TYPE=${gc}，使用 JVM 默认 GC" >&2
+            ;;
+    esac
+
+    if [ "$JDK_VER" -ge 17 ]; then
+        JVM_OPTS+=(-XX:+DisableExplicitGC)
     else
-        print_error "${APP_NAME} 启动失败，请检查日志"
-        cat "${LOG_DIR}/console.log" | tail -50
-        return 1
+        JVM_OPTS+=(-XX:MetaspaceSize=128m -XX:MaxMetaspaceSize=256m)
+    fi
+
+    # GC 日志：都由 JVM 自行滚动，脚本不再截断正在写入的 gc.log
+    if [ "$JDK_VER" -ge 9 ]; then
+        JVM_OPTS+=("-Xlog:gc*:file=${GC_LOG_FILE}:time,level,tags:filecount=5,filesize=10m")
+    else
+        JVM_OPTS+=("-Xloggc:${GC_LOG_FILE}" -XX:+PrintGCDetails -XX:+PrintGCDateStamps
+                   -XX:+PrintGCApplicationStoppedTime
+                   -XX:+UseGCLogFileRotation -XX:NumberOfGCLogFiles=5 -XX:GCLogFileSize=10M)
+    fi
+
+    # HeapDumpPath 指向目录，JVM 自动生成 java_pid<pid>.hprof（固定文件名存在时 JVM 会放弃 dump）
+    JVM_OPTS+=(-XX:+HeapDumpOnOutOfMemoryError
+               "-XX:HeapDumpPath=${LOG_DIR}/"
+               "-XX:ErrorFile=${LOG_DIR}/hs_err_pid%p.log"
+               -Djava.security.egd=file:/dev/./urandom
+               -Dfile.encoding=UTF-8
+               -Dsun.jnu.encoding=UTF-8)
+
+    if [ -n "$EXTRA_JAVA_OPTS" ]; then
+        local extra=()
+        read -r -a extra <<< "$EXTRA_JAVA_OPTS"
+        JVM_OPTS+=("${extra[@]}")
     fi
 }
 
-# 停止服务
-stop() {
-    print_info "正在停止 ${APP_NAME}..."
-    
-    if ! is_running; then
-        print_warning "${APP_NAME} 未运行"
+# 准备启动所需的 JAR_FILE / JAVA_CMD / JVM_OPTS / APP_ARGS
+prepare_launch() {
+    mkdir -p "$LOG_DIR" "$CONF_DIR" || return 1
+
+    if ! JAR_FILE=$(find_jar); then
+        print_error "未找到 jar 文件（已查找 ${APP_HOME}/target 与 ${APP_HOME}）"
+        return 1
+    fi
+    resolve_java || return 1
+    build_jvm_opts
+
+    APP_ARGS=()
+    local cfg
+    if cfg=$(find_config); then
+        # additional-location：在 jar 内默认配置基础上追加覆盖，不会丢失 jar 内配置
+        APP_ARGS+=("--spring.config.additional-location=file:${cfg}")
+        print_info "配置文件: ${cfg} (追加模式)"
+    else
+        print_warning "未找到 ${CONF_DIR} 下的配置文件，使用 jar 内默认配置"
+    fi
+
+    print_info "JAR 文件: ${JAR_FILE}"
+    print_info "Java: ${JAVA_CMD} (JDK ${JDK_VER})"
+    return 0
+}
+
+# 等待启动完成：0=成功，1=进程退出/启动失败，2=超时但进程仍存活
+wait_for_started() {
+    local pid=$1 app_log_from=$2 i=0
+    while [ "$i" -lt "$START_TIMEOUT" ]; do
+        pid_alive "$pid" || return 1
+        if grep -q 'APPLICATION FAILED TO START' "$CONSOLE_LOG" 2>/dev/null; then
+            kill "$pid" 2>/dev/null
+            return 1
+        fi
+        if grep -qE 'Started [^ ]+ in [0-9.]+ seconds' "$CONSOLE_LOG" 2>/dev/null; then
+            return 0
+        fi
+        # 生产 profile 可能关闭了控制台输出，再检查本次启动后新增的应用日志
+        if [ -f "$APP_LOG" ] && tail -n +"$app_log_from" "$APP_LOG" 2>/dev/null | grep -qE 'Started [^ ]+ in [0-9.]+ seconds'; then
+            return 0
+        fi
+        sleep 1
+        i=$((i + 1))
+        if [ $((i % 10)) -eq 0 ]; then
+            print_info "启动中... (${i}/${START_TIMEOUT}s)"
+        fi
+    done
+    pid_alive "$pid" && return 2
+    return 1
+}
+
+# ==================== 命令实现 ====================
+
+# 后台启动
+start() {
+    local pids
+    pids=$(current_pids)
+    if [ -n "$pids" ]; then
+        print_warning "${APP_NAME} 已经在运行中，PID: ${pids}"
         return 0
     fi
-    
-    local pid=$(get_pid)
-    
-    # 尝试优雅关闭
-    print_info "发送 SIGTERM 信号到进程 $pid"
-    kill $pid
-    
-    # 等待进程结束
-    local count=0
-    local max_wait=30
-    while is_running && [ $count -lt $max_wait ]; do
-        sleep 1
-        count=$((count + 1))
-        print_info "等待进程结束... ($count/$max_wait)"
-    done
-    
-    if is_running; then
-        print_warning "进程未响应 SIGTERM，强制终止..."
-        kill -9 $pid
-        sleep 2
+
+    print_info "正在启动 ${APP_NAME}..."
+    prepare_launch || return 1
+
+    # logback 的 LOG_PATH 为相对路径 logs/，必须在应用目录下启动
+    cd "$APP_HOME" || return 1
+
+    local app_log_from=1
+    if [ -f "$APP_LOG" ]; then
+        app_log_from=$(( $(wc -l < "$APP_LOG") + 1 ))
     fi
-    
-    if is_running; then
-        print_error "无法停止进程 $pid"
+
+    # 先清空再以追加方式写入：日志清理时可原地截断而不产生空洞/丢日志
+    : > "$CONSOLE_LOG"
+    nohup "$JAVA_CMD" "${JVM_OPTS[@]}" -jar "$JAR_FILE" "${APP_ARGS[@]}" >> "$CONSOLE_LOG" 2>&1 < /dev/null &
+    local pid=$!
+    echo "$pid" > "$PID_FILE"
+    print_info "进程已拉起 (PID: ${pid})，等待启动完成（最长 ${START_TIMEOUT}s）..."
+
+    wait_for_started "$pid" "$app_log_from"
+    case $? in
+        0)
+            print_success "${APP_NAME} 启动成功，PID: ${pid}"
+            ;;
+        2)
+            print_warning "${START_TIMEOUT}s 内未检测到启动完成日志，但进程仍在运行 (PID: ${pid})，请检查日志"
+            ;;
+        *)
+            rm -f "$PID_FILE"
+            print_error "${APP_NAME} 启动失败，最近日志如下："
+            tail -n 50 "$CONSOLE_LOG"
+            return 1
+            ;;
+    esac
+    print_info "控制台日志: ${CONSOLE_LOG}"
+    print_info "应用日志:   ${APP_LOG}"
+    print_info "GC 日志:    ${GC_LOG_FILE}"
+    return 0
+}
+
+# 前台启动（供 start-backend.sh 等开发场景使用，Ctrl+C 退出）
+run() {
+    local pids
+    pids=$(current_pids)
+    if [ -n "$pids" ]; then
+        print_error "${APP_NAME} 已在运行 (PID: ${pids})，请先执行: $0 stop"
         return 1
-    else
+    fi
+
+    prepare_launch || return 1
+    cd "$APP_HOME" || return 1
+
+    # exec 后当前进程即为 java 进程，PID 不变，stop/status 依然可用
+    echo "$$" > "$PID_FILE"
+    print_info "前台启动 ${APP_NAME}（Ctrl+C 退出）..."
+    echo ""
+    exec "$JAVA_CMD" "${JVM_OPTS[@]}" -jar "$JAR_FILE" "${APP_ARGS[@]}"
+}
+
+stop() {
+    local pids pid rc=0
+    pids=$(current_pids)
+    if [ -z "$pids" ]; then
+        print_warning "${APP_NAME} 未运行"
+        rm -f "$PID_FILE"
+        return 0
+    fi
+
+    print_info "正在停止 ${APP_NAME} (PID: ${pids})..."
+    for pid in $pids; do
+        stop_pid "$pid" || rc=1
+    done
+
+    if [ "$rc" -eq 0 ]; then
         rm -f "$PID_FILE"
         print_success "${APP_NAME} 已停止"
-        return 0
     fi
+    return "$rc"
 }
 
-# 重启服务
 restart() {
     print_info "正在重启 ${APP_NAME}..."
-    
-    stop
-    sleep 2
+    stop || return 1
     start
 }
 
-# 查看状态
 status() {
     print_info "${APP_NAME} 服务状态:"
     echo ""
-    
-    if is_running; then
-        local pid=$(get_pid)
-        print_success "运行中 - PID: $pid"
-        
-        # 显示进程信息
-        echo ""
-        echo "进程信息:"
-        ps -p $pid -o pid,ppid,user,%cpu,%mem,vsz,rss,etime,cmd | head -2
-        
-        # 显示端口监听
-        echo ""
-        echo "端口监听:"
-        lsof -i -P -n 2>/dev/null | grep $pid || netstat -an 2>/dev/null | grep LISTEN | head -5 || print_warning "无法获取端口信息"
-        
-        # 显示 JVM 内存使用（如果 jstat 可用）
-        if command -v jstat &> /dev/null; then
+
+    local pids pid
+    pids=$(current_pids)
+    if [ -n "$pids" ]; then
+        print_success "运行中 - PID: ${pids}"
+        for pid in $pids; do
             echo ""
-            echo "JVM 内存使用:"
-            jstat -gc $pid 2>/dev/null || print_warning "无法获取 JVM 统计信息"
-        fi
-        
+            echo "进程信息 (${pid}):"
+            ps -p "$pid" -o pid,ppid,user,%cpu,%mem,rss,etime 2>/dev/null || ps -p "$pid"
+
+            echo ""
+            echo "端口监听:"
+            if command -v lsof >/dev/null 2>&1; then
+                lsof -nP -a -p "$pid" -iTCP -sTCP:LISTEN 2>/dev/null
+            elif command -v ss >/dev/null 2>&1; then
+                ss -ltnp 2>/dev/null | grep "pid=${pid},"
+            else
+                netstat -ltnp 2>/dev/null | grep "${pid}/"
+            fi || print_warning "无法获取端口信息"
+
+            if command -v jstat >/dev/null 2>&1; then
+                echo ""
+                echo "JVM 内存使用:"
+                jstat -gc "$pid" 2>/dev/null || print_warning "无法获取 JVM 统计信息"
+            fi
+        done
     else
         print_warning "未运行"
     fi
-    
-    # 显示日志目录状态
+
     echo ""
-    echo "日志目录: $LOG_DIR"
+    echo "日志目录: ${LOG_DIR}"
     if [ -d "$LOG_DIR" ]; then
-        local log_count=$(find "$LOG_DIR" -type f -name "*.log" | wc -l)
-        local log_size=$(du -sh "$LOG_DIR" 2>/dev/null | cut -f1)
-        echo "日志文件数: $log_count"
-        echo "日志总大小: $log_size"
+        echo "日志文件数: $(find "$LOG_DIR" -type f -name '*.log' | wc -l | tr -d ' ')"
+        echo "日志总大小: $(du -sh "$LOG_DIR" 2>/dev/null | awk '{print $1}')"
     fi
-    
-    # 显示配置文件状态
+
     echo ""
-    echo "配置目录: $CONF_DIR"
-    if [ -d "$CONF_DIR" ] && [ "$(ls -A $CONF_DIR 2>/dev/null)" ]; then
+    echo "配置目录: ${CONF_DIR}"
+    if [ -d "$CONF_DIR" ] && [ -n "$(ls -A "$CONF_DIR" 2>/dev/null)" ]; then
         ls -la "$CONF_DIR"
     else
         print_warning "配置目录为空或不存在"
     fi
 }
 
-# 清理日志
+# ---------- 日志清理 ----------
+
+# 正在被写入的日志，只允许原地截断，不允许删除
+is_active_log() {
+    case "$(basename "$1")" in
+        console.log|gc.log|clean.log|"${APP_NAME}.log"|"${APP_NAME}-error.log"|*.current) return 0 ;;
+    esac
+    return 1
+}
+
+# 原地截断（保持 inode），只保留末尾 keep_bytes 字节
+truncate_keep_tail() {
+    local f=$1 keep=$2 tmp="${1}.truncating.$$"
+    tail -c "$keep" "$f" > "$tmp" && cat "$tmp" > "$f"
+    rm -f "$tmp"
+}
+
+# 只保留最新的 N 个匹配文件
+keep_latest() {
+    local pattern=$1 keep=$2 f files=()
+    while IFS= read -r -d '' f; do
+        files+=("$f")
+    done < <(find "$LOG_DIR" -maxdepth 1 -type f -name "$pattern" -print0)
+    [ "${#files[@]}" -gt "$keep" ] || return 0
+    ls -1t "${files[@]}" | tail -n +"$((keep + 1))" | while IFS= read -r f; do
+        rm -f "$f"
+        print_info "删除历史文件: $f"
+    done
+}
+
 clean_logs() {
+    # 存在独立清理脚本时直接复用，保证与 crontab 任务逻辑一致
+    local script="${APP_HOME}/scripts/clean_logs.sh"
+    if [ -f "$script" ]; then
+        CLEAN_LOG_DIR="$LOG_DIR" LOG_RETENTION_DAYS="$LOG_RETENTION_DAYS" MAX_LOG_SIZE_MB="$LOG_MAX_SIZE_MB" \
+            bash "$script"
+        return $?
+    fi
+
+    # 部署目录中没有 scripts/ 时的内置精简版
     print_info "正在清理日志文件..."
-    ensure_dirs
-    
-    local cleaned_count=0
-    local cleaned_size=0
-    
-    # 清理过期日志（按天数）
-    if [ "$LOG_RETENTION_DAYS" -gt 0 ]; then
-        print_info "清理超过 ${LOG_RETENTION_DAYS} 天的日志..."
-        local old_logs=$(find "$LOG_DIR" -type f -name "*.log" -mtime +$LOG_RETENTION_DAYS)
-        if [ -n "$old_logs" ]; then
-            for log in $old_logs; do
-                local size=$(stat -f%z "$log" 2>/dev/null || stat --printf="%s" "$log" 2>/dev/null)
-                rm -f "$log"
-                cleaned_count=$((cleaned_count + 1))
-                cleaned_size=$((cleaned_size + size))
-                print_info "删除: $log"
-            done
-        fi
-    fi
-    
-    # 清理超大日志文件
-    if [ "$LOG_MAX_SIZE_MB" -gt 0 ]; then
-        print_info "检查超过 ${LOG_MAX_SIZE_MB}MB 的日志..."
-        local large_logs=$(find "$LOG_DIR" -type f -name "*.log" -size +${LOG_MAX_SIZE_MB}M)
-        if [ -n "$large_logs" ]; then
-            for log in $large_logs; do
-                # 截断日志而不是删除
-                local size=$(stat -f%z "$log" 2>/dev/null || stat --printf="%s" "$log" 2>/dev/null)
-                tail -c ${LOG_MAX_SIZE_MB}000000 "$log" > "${log}.tmp"
-                mv "${log}.tmp" "$log"
-                print_info "截断: $log (原大小: $size bytes)"
-            done
-        fi
-    fi
-    
-    # 清理 GC 日志历史文件
-    local gc_logs=$(find "$LOG_DIR" -type f -name "gc.log.*" | sort -r | tail -n +10)
-    if [ -n "$gc_logs" ]; then
-        for log in $gc_logs; do
-            rm -f "$log"
-            print_info "删除历史 GC 日志: $log"
-        done
-    fi
-    
-    # 清理 heap dump 文件（保留最新的）
-    local heap_dumps=$(find "$LOG_DIR" -type f -name "heap_dump*.hprof" | sort -r | tail -n +3)
-    if [ -n "$heap_dumps" ]; then
-        for dump in $heap_dumps; do
-            rm -f "$dump"
-            print_info "删除历史 heap dump: $dump"
-        done
-    fi
-    
-    # 清理错误日志（保留最新的）
-    local err_logs=$(find "$LOG_DIR" -type f -name "hs_err_pid*.log" | sort -r | tail -n +5)
-    if [ -n "$err_logs" ]; then
-        for log in $err_logs; do
-            rm -f "$log"
-            print_info "删除历史错误日志: $log"
-        done
-    fi
-    
-    if [ $cleaned_count -gt 0 ]; then
-        local cleaned_size_mb=$((cleaned_size / 1024 / 1024))
-        print_success "清理完成，删除 $cleaned_count 个文件，释放 ${cleaned_size_mb}MB"
-    else
-        print_info "无需清理"
-    fi
-    
-    # 显示当前日志目录大小
-    local current_size=$(du -sh "$LOG_DIR" 2>/dev/null | cut -f1)
-    print_info "当前日志目录大小: $current_size"
+    mkdir -p "$LOG_DIR"
+    local f count=0 max_bytes=$((LOG_MAX_SIZE_MB * 1024 * 1024))
+
+    print_info "删除超过 ${LOG_RETENTION_DAYS} 天的历史日志..."
+    while IFS= read -r -d '' f; do
+        is_active_log "$f" && continue
+        rm -f "$f"
+        count=$((count + 1))
+        print_info "删除: $f"
+    done < <(find "$LOG_DIR" -type f \( -name '*.log' -o -name '*.log.*' -o -name '*.gz' \) -mtime +"$LOG_RETENTION_DAYS" -print0)
+
+    print_info "截断超过 ${LOG_MAX_SIZE_MB}MB 的日志（保留末尾一半）..."
+    while IFS= read -r -d '' f; do
+        truncate_keep_tail "$f" $((max_bytes / 2))
+        print_info "截断: $f"
+    done < <(find "$LOG_DIR" -type f -name '*.log' -size +"${LOG_MAX_SIZE_MB}"M -print0)
+
+    keep_latest '*.hprof' 2
+    keep_latest 'hs_err_pid*.log' 5
+
+    print_success "清理完成，删除过期文件 ${count} 个"
+    print_info "当前日志目录大小: $(du -sh "$LOG_DIR" 2>/dev/null | awk '{print $1}')"
 }
 
-# 查看日志
+# ---------- 日志查看 ----------
+
+log_file_for() {
+    case "${1:-console}" in
+        console) echo "$CONSOLE_LOG" ;;
+        gc)      echo "$GC_LOG_FILE" ;;
+        app)     echo "$APP_LOG" ;;
+        error)   echo "${LOG_DIR}/${APP_NAME}-error.log" ;;
+        *)       echo "${LOG_DIR}/${1}.log" ;;
+    esac
+}
+
 view_logs() {
-    local log_type=${1:-"console"}
-    
-    case "$log_type" in
-        "console")
-            local log_file="${LOG_DIR}/console.log"
-            ;;
-        "gc")
-            local log_file="${GC_LOG_FILE}"
-            ;;
-        *)
-            local log_file="${LOG_DIR}/${log_type}.log"
-            ;;
-    esac
-    
-    if [ -f "$log_file" ]; then
-        print_info "查看日志: $log_file"
-        tail -100 "$log_file"
+    local f
+    f=$(log_file_for "$1")
+    if [ -f "$f" ]; then
+        print_info "查看日志: $f"
+        tail -n 100 "$f"
     else
-        print_error "日志文件不存在: $log_file"
+        print_error "日志文件不存在: $f"
+        return 1
     fi
 }
 
-# 实时查看日志
 tail_logs() {
-    local log_type=${1:-"console"}
-    
-    case "$log_type" in
-        "console")
-            local log_file="${LOG_DIR}/console.log"
-            ;;
-        "gc")
-            local log_file="${GC_LOG_FILE}"
-            ;;
-        *)
-            local log_file="${LOG_DIR}/${log_type}.log"
-            ;;
-    esac
-    
-    if [ -f "$log_file" ]; then
-        print_info "实时查看日志: $log_file (Ctrl+C 退出)"
-        tail -f "$log_file"
+    local f
+    f=$(log_file_for "$1")
+    if [ -f "$f" ]; then
+        print_info "实时查看日志: $f (Ctrl+C 退出)"
+        tail -f "$f"
     else
-        print_error "日志文件不存在: $log_file"
+        print_error "日志文件不存在: $f"
+        return 1
     fi
 }
 
-# 设置 JVM 参数
-set_jvm() {
-    local detected_jdk=$(detect_jdk_version)
+show_jvm() {
     print_info "当前 JVM 配置:"
-    echo "  JDK 版本: ${detected_jdk} (自动检测)"
+    echo "  JDK_VERSION: ${JDK_VERSION}"
     echo "  XMS: ${JVM_XMS}"
     echo "  XMX: ${JVM_XMX}"
     echo "  GC Type: ${GC_TYPE}"
-    echo ""
-    print_info "可通过环境变量修改配置:"
-    echo "  export JDK_VERSION=17        # 指定 JDK 版本 (8 或 17)"
-    echo "  export JDK8_HOME=/path/jdk8  # JDK8 安装路径"
-    echo "  export JDK17_HOME=/path/jdk17 # JDK17 安装路径"
-    echo "  export JVM_XMS=512m"
-    echo "  export JVM_XMX=1024m"
-    echo "  export GC_TYPE=G1"
+    echo "  JAVA_OPTS: ${EXTRA_JAVA_OPTS:-(无)}"
+    if resolve_java; then
+        build_jvm_opts
+        echo "  Java: ${JAVA_CMD} (JDK ${JDK_VER})"
+        echo "  最终参数: ${JVM_OPTS[*]}"
+    fi
 }
 
-# 帮助信息
-help() {
-    echo "用法: $0 <命令> [参数]"
-    echo ""
-    echo "命令:"
-    echo "  start       启动服务"
-    echo "  stop        停止服务"
-    echo "  restart     重启服务"
-    echo "  status      查看服务状态"
-    echo "  clean       清理过期和超大日志文件"
-    echo "  logs [type] 查看最近日志 (console/gc/自定义)"
-    echo "  tail [type] 实时查看日志 (console/gc/自定义)"
-    echo "  jvm         显示 JVM 配置信息"
-    echo "  help        显示帮助信息"
-    echo ""
-    echo "JDK 版本支持:"
-    echo "  支持 JDK 8 和 JDK 17，以 JDK 17 为主"
-    echo "  自动检测系统 Java 版本，也可通过环境变量指定"
-    echo ""
-    echo "环境变量配置:"
-    echo "  JDK_VERSION       JDK 版本 (8 或 17, 默认: auto 自动检测)"
-    echo "  JDK8_HOME         JDK 8 安装路径 (可选)"
-    echo "  JDK17_HOME        JDK 17 安装路径 (可选)"
-    echo "  JVM_XMS           初始堆内存大小 (默认: 256m)"
-    echo "  JVM_XMX           最大堆内存大小 (默认: 512m)"
-    echo "  GC_TYPE           GC类型 (G1/CMS/Parallel, 默认: G1)"
-    echo "  LOG_RETENTION_DAYS 日志保留天数 (默认: 7)"
-    echo "  LOG_MAX_SIZE_MB   单个日志最大大小MB (默认: 100)"
-    echo ""
-    echo "示例:"
-    echo "  JDK_VERSION=17 ./card-learn.sh start   # 使用 JDK17 启动"
-    echo "  JDK8_HOME=/opt/jdk8 ./card-learn.sh start  # 指定 JDK8 路径"
-    echo ""
-    echo "目录结构:"
-    echo "  ${APP_HOME}/"
-    echo "    ${APP_NAME}.jar      # jar 文件"
-    echo "    conf/               # 配置文件目录"
-    echo "      application.yml   # Spring 配置文件"
-    echo "    logs/               # 日志目录"
-    echo "      console.log       # 控制台日志"
-    echo "      gc.log            # GC 日志"
-    echo "    ${APP_NAME}.pid     # PID 文件"
+usage() {
+    cat <<EOF
+用法: $0 <命令> [参数]
+
+命令:
+  start       后台启动服务（等待启动完成日志）
+  run         前台启动服务（Ctrl+C 退出）
+  stop        停止服务（SIGTERM，超时后 SIGKILL）
+  restart     重启服务
+  status      查看服务状态
+  clean       清理过期和超大日志文件
+  logs [type] 查看最近日志 (console/app/error/gc/自定义名称)
+  tail [type] 实时查看日志 (console/app/error/gc/自定义名称)
+  jvm         显示 JVM 配置信息
+  help        显示帮助信息
+
+环境变量:
+  JDK_VERSION         JDK 版本 (auto/8/17，默认 auto)
+  JDK8_HOME           JDK 8 安装路径（JDK_VERSION=8 时使用）
+  JDK17_HOME          JDK 17 安装路径（JDK_VERSION=17 时使用）
+  JVM_XMS / JVM_XMX   堆内存 (默认 256m / 512m)
+  GC_TYPE             G1/Parallel/CMS (默认 G1)
+  JAVA_OPTS           追加的 JVM 参数
+  START_TIMEOUT       启动等待秒数 (默认 90)
+  STOP_TIMEOUT        优雅停机等待秒数 (默认 30)
+  LOG_RETENTION_DAYS  日志保留天数 (默认 7)
+  LOG_MAX_SIZE_MB     单个日志最大 MB (默认 100)
+
+示例:
+  JDK_VERSION=17 $0 start
+  JVM_XMX=1024m JAVA_OPTS="-Dserver.port=9090" $0 restart
+
+目录结构:
+  ${APP_HOME}/
+    ${APP_NAME}.jar     # jar 文件（或 target/ 下的构建产物）
+    conf/application.yml # 外部配置（追加覆盖 jar 内配置）
+    logs/                # 日志目录 (console.log / ${APP_NAME}.log / gc.log)
+    ${APP_NAME}.pid      # PID 文件
+EOF
 }
 
 # ==================== 主入口 ====================
 
-# 读取环境变量覆盖默认配置
-if [ -n "$JVM_XMS" ]; then JVM_XMS=$JVM_XMS; fi
-if [ -n "$JVM_XMX" ]; then JVM_XMX=$JVM_XMX; fi
-if [ -n "$GC_TYPE" ]; then GC_TYPE=$GC_TYPE; fi
-if [ -n "$LOG_RETENTION_DAYS" ]; then LOG_RETENTION_DAYS=$LOG_RETENTION_DAYS; fi
-if [ -n "$LOG_MAX_SIZE_MB" ]; then LOG_MAX_SIZE_MB=$LOG_MAX_SIZE_MB; fi
-if [ -n "$JDK_VERSION" ]; then JDK_VERSION=$JDK_VERSION; fi
-if [ -n "$JDK8_HOME" ]; then JDK8_HOME=$JDK8_HOME; fi
-if [ -n "$JDK17_HOME" ]; then JDK17_HOME=$JDK17_HOME; fi
-
-case "$1" in
-    "start")
-        start
-        ;;
-    "stop")
-        stop
-        ;;
-    "restart")
-        restart
-        ;;
-    "status")
-        status
-        ;;
-    "clean")
-        clean_logs
-        ;;
-    "logs")
-        view_logs "$2"
-        ;;
-    "tail")
-        tail_logs "$2"
-        ;;
-    "jvm")
-        set_jvm
-        ;;
-    "help"|"-h"|"--help")
-        help
-        ;;
+case "${1:-}" in
+    start)   start ;;
+    run)     run ;;
+    stop)    stop ;;
+    restart) restart ;;
+    status)  status ;;
+    clean)   clean_logs ;;
+    logs)    view_logs "$2" ;;
+    tail)    tail_logs "$2" ;;
+    jvm)     show_jvm ;;
+    help|-h|--help) usage ;;
     *)
-        print_error "未知命令: $1"
-        help
+        print_error "未知命令: ${1:-(空)}"
+        usage
         exit 1
         ;;
 esac
+exit $?
