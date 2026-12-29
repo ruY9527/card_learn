@@ -1,13 +1,16 @@
 <template>
   <div class="card-page">
-    <el-card>
+    <el-card shadow="never" class="card-panel">
       <template #header>
         <div class="card-header">
-          <span>知识点卡片管理</span>
-          <div style="display: flex; gap: 8px">
+          <div class="header-title-group">
+            <span class="header-title">知识点卡片管理</span>
+            <el-tag size="small" type="info" effect="plain" round>共 {{ total }} 张</el-tag>
+          </div>
+          <div class="header-actions">
             <el-button type="info" plain @click="stageGuideVisible = true">示范卡包引导</el-button>
-            <el-button type="warning" @click="ocrDialogVisible = true">快速拍题 / 文本制卡</el-button>
-            <el-button type="primary" @click="handleAdd">新增</el-button>
+            <el-button type="warning" plain @click="ocrDialogVisible = true">快速拍题 / 文本制卡</el-button>
+            <el-button type="primary" :icon="Plus" @click="handleAdd">新增卡片</el-button>
           </div>
         </div>
       </template>
@@ -18,48 +21,109 @@
         :subject-list="subjectList"
         :chapter-options="chapterCascaderOptions"
         @search="handleSearch"
+        @reset="handleReset"
       />
 
-      <el-table :data="tableData" border stripe>
-        <el-table-column prop="cardId" label="ID" width="80" />
-        <el-table-column prop="subjectName" label="科目名称" width="120" />
-        <el-table-column prop="frontContent" label="正面内容" show-overflow-tooltip />
-        <el-table-column label="标签" width="150">
+      <el-table :data="tableData" border stripe class="card-table">
+        <el-table-column prop="cardId" label="ID" width="76" align="center" />
+        <el-table-column prop="subjectName" label="科目名称" width="136" align="center" show-overflow-tooltip>
+          <template #default="{ row }">
+            <el-tag size="small" effect="light" round class="subject-tag">
+              {{ row.subjectName || '未分类' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="frontContent" label="正面内容 / 答案摘要" min-width="340">
+          <template #default="{ row }">
+            <el-popover
+              placement="top-start"
+              :width="440"
+              trigger="hover"
+              :show-after="300"
+              :hide-after="120"
+              popper-class="card-preview-popover"
+              :disabled="!row.frontContent && !row.backContent"
+            >
+              <template #reference>
+                <div class="content-cell">
+                  <div class="front-text">{{ stripPreviewText(row.frontContent, 90) || '—' }}</div>
+                  <div v-if="row.backContent" class="back-snippet">
+                    {{ stripPreviewText(row.backContent, 110) }}
+                  </div>
+                </div>
+              </template>
+              <div class="card-popover-body">
+                <div class="popover-section">
+                  <span class="popover-label q">问</span>
+                  <div class="popover-md" v-html="renderSafeMarkdown(row.frontContent)"></div>
+                </div>
+                <div v-if="row.backContent" class="popover-section answer">
+                  <span class="popover-label a">答</span>
+                  <div class="popover-md" v-html="renderSafeMarkdown(row.backContent)"></div>
+                </div>
+              </div>
+            </el-popover>
+          </template>
+        </el-table-column>
+        <el-table-column label="标签" width="240">
           <template #default="{ row }">
             <div class="tag-cell">
-              <el-tag
-                v-for="tag in row.tags"
-                :key="tag.tagId"
+              <template v-if="row.tags && row.tags.length > 0">
+                <el-tag
+                  v-for="(tag, idx) in row.tags.slice(0, 3)"
+                  :key="tag.tagId"
+                  :type="getTagColor(idx)"
+                  size="small"
+                  effect="light"
+                  round
+                  class="tag-item"
+                >
+                  {{ tag.tagName }}
+                </el-tag>
+                <el-tooltip
+                  v-if="row.tags.length > 3"
+                  :content="row.tags.slice(3).map((t: Tag) => t.tagName).join('、')"
+                  placement="top"
+                >
+                  <el-tag size="small" type="info" effect="plain" round class="tag-item">
+                    +{{ row.tags.length - 3 }}
+                  </el-tag>
+                </el-tooltip>
+              </template>
+              <span v-else class="tag-empty">未打标签</span>
+              <el-button
+                type="primary"
                 size="small"
-                class="tag-item"
+                plain
+                class="tag-config-btn"
+                @click="handleEditTags(row)"
               >
-                {{ tag.tagName }}
-              </el-tag>
-              <el-button type="primary" size="small" link @click="handleEditTags(row)">
                 配置
               </el-button>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="题型" width="90">
+        <el-table-column label="题型" width="88" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.cardType === 'CLOZE' ? 'warning' : 'info'" size="small">
+            <el-tag :type="row.cardType === 'CLOZE' ? 'warning' : 'info'" size="small" effect="plain" round>
               {{ row.cardType === 'CLOZE' ? '挖空卡' : '问答卡' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="difficultyLevel" label="难度" width="80">
+        <el-table-column prop="difficultyLevel" label="难度" width="76" align="center">
           <template #default="{ row }">
-            <el-tag :type="getDifficultyType(row.difficultyLevel)">
+            <el-tag :type="getDifficultyType(row.difficultyLevel)" size="small" round>
               {{ row.difficultyLevel }}级
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="150">
+        <el-table-column prop="createTime" label="创建时间" width="168" align="center" />
+        <el-table-column label="操作" width="150" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-            <el-button type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <div class="action-btns">
+              <el-button type="primary" size="small" plain @click="handleEdit(row)">编辑</el-button>
+              <el-button type="danger" size="small" plain @click="handleDelete(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -109,6 +173,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
 import {
   getCardPage,
   getCardById,
@@ -124,6 +189,7 @@ import type { Card, Subject, Tag } from '@/api/types'
 import { getChapterTree } from '@/api/deepStudy'
 import type { ChapterTreeVO } from '@/api/deepStudy'
 import { flattenTree, getDifficultyTagType } from '@/utils/commonHelpers'
+import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 import OcrQuickDraftDialog from '@/components/OcrQuickDraftDialog.vue'
 import CardFilterToolbar from './components/CardFilterToolbar.vue'
 import type { CardQueryParams } from './components/CardFilterToolbar.vue'
@@ -192,6 +258,71 @@ const loadChapters = async (subjectId?: number) => {
 const handleSearch = () => {
   queryParams.pageNum = 1
   fetchData()
+}
+
+const handleReset = () => {
+  queryParams.subjectId = undefined
+  queryParams.chapterId = undefined
+  queryParams.frontContent = undefined
+  queryChapterPath.value = []
+  queryParams.pageNum = 1
+  fetchData()
+}
+
+const formatInlineLatex = (expr: string): string => {
+  return expr
+    .replace(/\\(?:l|c|v|d)?dots/g, '…')
+    .replace(/\\times/g, '×')
+    .replace(/\\div/g, '÷')
+    .replace(/\\cdot/g, '·')
+    .replace(/\\(?:leq|le)\b/g, '≤')
+    .replace(/\\(?:geq|ge)\b/g, '≥')
+    .replace(/\\(?:neq|ne)\b/g, '≠')
+    .replace(/\\approx/g, '≈')
+    .replace(/\\infty/g, '∞')
+    .replace(/\\to\b|\\rightarrow/g, '→')
+    .replace(/\\leftarrow/g, '←')
+    .replace(/\\leftrightarrow/g, '↔')
+    .replace(/\\in\b/g, '∈')
+    .replace(/\\notin\b/g, '∉')
+    .replace(/\\subseteq/g, '⊆')
+    .replace(/\\subset/g, '⊂')
+    .replace(/\\cup/g, '∪')
+    .replace(/\\cap/g, '∩')
+    .replace(/\\emptyset/g, '∅')
+    .replace(/\\alpha/g, 'α')
+    .replace(/\\beta/g, 'β')
+    .replace(/\\gamma/g, 'γ')
+    .replace(/\\delta/g, 'δ')
+    .replace(/\\theta/g, 'θ')
+    .replace(/\\lambda/g, 'λ')
+    .replace(/\\pi/g, 'π')
+    .replace(/\\sigma/g, 'σ')
+    .replace(/\\omega/g, 'ω')
+    .replace(/\\text\{([^{}]*)\}/g, '$1')
+    .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2')
+    .replace(/\\[a-zA-Z]+/g, '')
+    .replace(/[{}]/g, '')
+    .replace(/_([a-zA-Z0-9])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const stripPreviewText = (raw?: string, maxLen = 100): string => {
+  if (!raw) return ''
+  const cleaned = raw
+    .replace(/```[\s\S]*?```/g, ' [代码] ')
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_m, expr: string) => ` ${formatInlineLatex(expr)} `)
+    .replace(/\$([^$\n]+?)\$/g, (_m, expr: string) => formatInlineLatex(expr))
+    .replace(/[#>*_`~]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return cleaned.length > maxLen ? `${cleaned.slice(0, maxLen)}…` : cleaned
+}
+
+const getTagColor = (idx: number): '' | 'success' | 'warning' | 'info' => {
+  const palette: Array<'' | 'success' | 'warning' | 'info'> = ['', 'success', 'warning']
+  return palette[idx % palette.length]
 }
 
 const fetchData = async () => {
@@ -359,26 +490,205 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .card-page {
+  .card-panel {
+    border-radius: 12px;
+    border: 1px solid var(--el-border-color-lighter);
+  }
+
   .card-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
+
+    .header-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
   }
 
-  .el-pagination {
-    margin-top: 16px;
-    justify-content: flex-end;
+  .card-table {
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+
+    :deep(.el-table__cell) {
+      padding: 12px 0;
+    }
+  }
+
+  .subject-tag {
+    max-width: 100%;
+    white-space: nowrap;
+  }
+
+  .content-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.45;
+    padding: 0 4px;
+
+    .front-text {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--el-text-color-primary);
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .back-snippet {
+      font-size: 12px;
+      color: var(--el-text-color-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 
   .tag-cell {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 6px;
     align-items: center;
+    padding: 0 4px;
 
     .tag-item {
-      margin: 2px;
+      margin: 0;
     }
+
+    .tag-empty {
+      font-size: 12px;
+      color: var(--el-text-color-placeholder);
+      background: var(--el-fill-color-lighter);
+      border: 1px dashed var(--el-border-color);
+      border-radius: 10px;
+      padding: 1px 8px;
+    }
+
+    .tag-config-btn {
+      margin-left: auto;
+      padding: 3px 10px;
+      height: 24px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+  }
+
+  .action-btns {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .el-pagination {
+    margin-top: 18px;
+    justify-content: flex-end;
+  }
+}
+
+.card-popover-body {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 2px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.popover-section {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  &.answer {
+    padding-top: 10px;
+    border-top: 1px solid var(--el-border-color-lighter);
+  }
+}
+
+.popover-label {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+
+  &.q {
+    background: rgba(64, 158, 255, 0.14);
+    color: var(--el-color-primary);
+  }
+
+  &.a {
+    background: rgba(103, 194, 58, 0.14);
+    color: var(--el-color-success);
+  }
+}
+
+.popover-md {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--el-text-color-primary);
+  word-break: break-word;
+
+  :deep(p) {
+    margin: 0 0 6px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  :deep(.katex-display) {
+    margin: 6px 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--el-fill-color-lighter);
+    overflow-x: auto;
+  }
+
+  :deep(ul),
+  :deep(ol) {
+    margin: 4px 0;
+    padding-left: 18px;
+  }
+
+  :deep(pre) {
+    margin: 6px 0;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: var(--el-fill-color-light);
+    overflow-x: auto;
+    font-size: 12px;
+  }
+
+  :deep(code) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
   }
 }
 </style>

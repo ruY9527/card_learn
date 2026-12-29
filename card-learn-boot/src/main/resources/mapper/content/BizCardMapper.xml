@@ -2,6 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.card.learn.module.content.mapper.BizCardMapper">
 
+    <sql id="Base_Column_List">
+        card_id, subject_id, chapter_id, card_type, front_content, back_content, difficulty_level,
+        audit_status, audit_user_id, audit_time, audit_remark, del_flag, create_time, update_time,
+        create_by, update_by
+    </sql>
+
+
     <resultMap id="CardVOResultMap" type="com.card.learn.module.content.model.vo.CardVO">
         <id property="cardId" column="card_id"/>
         <result property="subjectId" column="subject_id"/>

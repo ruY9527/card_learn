@@ -2,6 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.card.learn.module.content.mapper.BizTagMapper">
 
+    <sql id="Base_Column_List">
+        tag_id, tag_name, subject_id, create_by, update_by
+    </sql>
+
+
     <select id="selectPageByCondition" resultType="com.card.learn.module.content.model.entity.BizTag">
         SELECT <include refid="Base_Column_List"/> FROM biz_tag
         <where>

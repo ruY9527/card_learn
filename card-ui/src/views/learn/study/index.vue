@@ -35,70 +35,88 @@
       </div>
     </header>
 
-    <StudySmartReviewBanner
-      v-show="!zenMode"
-      :queue="smartQueue"
-      :high-risk-count="highRiskCount"
-      :rebalancing="rebalancing"
-      @rebalance="handleRebalance"
-    />
+    <div class="study-workspace" :class="{ 'zen-workspace': zenMode }" v-if="cards.length > 0">
+      <div class="study-main-col">
+        <StudySmartReviewBanner
+          v-show="!zenMode"
+          :queue="smartQueue"
+          :high-risk-count="highRiskCount"
+          :rebalancing="rebalancing"
+          @rebalance="handleRebalance"
+        />
 
-    <el-alert
-      v-if="currentWeakTag"
-      type="warning"
-      show-icon
-      :closable="false"
-      style="max-width: 820px; margin: 12px auto 0;"
-    >
-      <template #title>
-        <span>正在进行薄弱标签特训：「{{ currentWeakTag }}」</span>
-      </template>
-      <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px;">
-        <el-button size="small" type="warning" @click="aiDrawerVisible = true">打开 AI 伴学追问</el-button>
-        <el-button size="small" plain @click="currentWeakTag = undefined">退出特训</el-button>
+        <el-alert
+          v-if="currentWeakTag"
+          type="warning"
+          show-icon
+          :closable="false"
+          style="margin-top: 12px;"
+        >
+          <template #title>
+            <span>正在进行薄弱标签特训：「{{ currentWeakTag }}」</span>
+          </template>
+          <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px;">
+            <el-button size="small" type="warning" @click="aiDrawerVisible = true">打开 AI 伴学追问</el-button>
+            <el-button size="small" plain @click="currentWeakTag = undefined">退出特训</el-button>
+          </div>
+        </el-alert>
+
+        <div v-if="zenMode" class="zen-exit-bar">
+          <el-button size="small" round @click="zenMode = false">退出专注模式 (Esc)</el-button>
+        </div>
+
+        <StudyProgressHeader :current-index="currentIndex" :total="cards.length" />
+
+        <FlashcardStage
+          ref="stageRef"
+          :card="currentCard"
+          :flipped="flipped"
+          :risk="currentRisk"
+          :fsrs-preview="fsrsPreview"
+          :fsrs-enabled="fsrsEnabled"
+          :favorited="!!favoritedIds[currentCard.cardId]"
+          :ai-enabled="aiEnabled"
+          @toggle-flip="flipped = !flipped"
+          @favorite="handleFavorite"
+          @deck="openDeckPicker"
+          @open-ai="openAi('explain')"
+        />
+
+        <RatingActionBar :submitting="submitting" :fsrs-preview="fsrsPreview" @rate="markStatus" />
+
+        <AiCompanionDrawer
+          v-model="aiDrawerVisible"
+          :card-id="currentCard.cardId || null"
+          :action="aiAction"
+          :show-toolbar="flipped && aiEnabled"
+          :ai-quota="aiQuota"
+          @open-action="openAi"
+          @adopt-status="handleAdoptStatus"
+          @jump-card="handleJumpCard"
+        />
+
+        <div class="bottom-nav">
+          <el-button :disabled="currentIndex <= 0" @click="goPrev">
+            <el-icon><ArrowLeft /></el-icon> 上一张
+          </el-button>
+          <el-button :disabled="currentIndex >= cards.length - 1" @click="goNext">
+            下一张 <el-icon><ArrowRight /></el-icon>
+          </el-button>
+        </div>
       </div>
-    </el-alert>
 
-    <div class="study-body" v-if="cards.length > 0">
-      <div v-if="zenMode" class="zen-exit-bar">
-        <el-button size="small" round @click="zenMode = false">退出专注模式 (Esc)</el-button>
-      </div>
-      <StudyProgressHeader :current-index="currentIndex" :total="cards.length" />
-
-      <FlashcardStage
-        ref="stageRef"
-        :card="currentCard"
-        :flipped="flipped"
-        :risk="currentRisk"
-        :fsrs-preview="fsrsPreview"
-        :fsrs-enabled="fsrsEnabled"
-        :favorited="!!favoritedIds[currentCard.cardId]"
-        @toggle-flip="flipped = !flipped"
-        @favorite="handleFavorite"
-        @deck="openDeckPicker"
+      <StudySidePanel
+        v-if="!zenMode"
+        :cards="cards"
+        :current-index="currentIndex"
+        :elapsed-seconds="elapsedSeconds"
+        :session-counts="sessionCounts"
+        :can-undo="ratingHistory.length > 0"
+        @jump="jumpToIndex"
+        @shuffle="handleShuffleCards"
+        @undo="handleUndoRating"
+        @help="shortcutHelpVisible = true"
       />
-
-      <RatingActionBar :submitting="submitting" :fsrs-preview="fsrsPreview" @rate="markStatus" />
-
-      <AiCompanionDrawer
-        v-model="aiDrawerVisible"
-        :card-id="currentCard.cardId || null"
-        :action="aiAction"
-        :show-toolbar="flipped && aiEnabled"
-        :ai-quota="aiQuota"
-        @open-action="openAi"
-        @adopt-status="handleAdoptStatus"
-        @jump-card="handleJumpCard"
-      />
-
-      <div class="bottom-nav">
-        <el-button :disabled="currentIndex <= 0" @click="goPrev">
-          <el-icon><ArrowLeft /></el-icon> 上一张
-        </el-button>
-        <el-button :disabled="currentIndex >= cards.length - 1" @click="goNext">
-          下一张 <el-icon><ArrowRight /></el-icon>
-        </el-button>
-      </div>
     </div>
 
     <div class="empty-state" v-else-if="!loading">
@@ -154,6 +172,7 @@ import StudyProgressHeader from './components/StudyProgressHeader.vue'
 import StudyProfileDialog from './components/StudyProfileDialog.vue'
 import StudyShortcutHelpDialog from './components/StudyShortcutHelpDialog.vue'
 import StudySmartFilterDrawer from './components/StudySmartFilterDrawer.vue'
+import StudySidePanel from './components/StudySidePanel.vue'
 import { useUserStore } from '@/store/user'
 import { useStudyShortcuts } from '@/composables/useStudyShortcuts'
 import { previewFsrsCard, getFsrsSettings } from '@/api/fsrsRoadmap'
@@ -174,6 +193,10 @@ const subjects = ref<any[]>([])
 const cards = ref<any[]>([])
 const currentIndex = ref(0)
 const flipped = ref(false)
+const elapsedSeconds = ref(0)
+let sessionTimer: ReturnType<typeof setInterval> | null = null
+const sessionCounts = reactive({ mastered: 0, fuzzy: 0, again: 0 })
+const ratingHistory = ref<Array<{ index: number; prevStatus: number | undefined; newStatus: number }>>([])
 const currentSubjectId = ref<number | undefined>(route.params.subjectId ? Number(route.params.subjectId) : undefined)
 const currentStatus = ref<string | undefined>(route.query.status as string | undefined)
 const currentWeakTag = ref<string | undefined>(
@@ -355,14 +378,54 @@ const goPrev = () => {
     stageRef.value?.resetClozeState()
   }
 }
+const jumpToIndex = (index: number) => {
+  if (index < 0 || index >= cards.value.length) return
+  currentIndex.value = index
+  flipped.value = false
+  stageRef.value?.resetClozeState()
+}
+
+const handleShuffleCards = () => {
+  if (cards.value.length <= 1) return
+  const arr = [...cards.value]
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+  }
+  cards.value = arr
+  currentIndex.value = 0
+  flipped.value = false
+  stageRef.value?.resetClozeState()
+  ElMessage.success('已随机打乱当前卡片顺序')
+}
+
+const handleUndoRating = () => {
+  const last = ratingHistory.value.pop()
+  if (!last) return
+  if (last.newStatus === 2 && sessionCounts.mastered > 0) sessionCounts.mastered--
+  else if (last.newStatus === 1 && sessionCounts.fuzzy > 0) sessionCounts.fuzzy--
+  else if (last.newStatus === 0 && sessionCounts.again > 0) sessionCounts.again--
+  if (cards.value[last.index]) {
+    cards.value[last.index].status = last.prevStatus
+  }
+  jumpToIndex(last.index)
+  ElMessage.info('已撤回上一张的评分状态，请重新评分')
+}
+
 const markStatus = async (status: number) => {
   if (submitting.value) return
   submitting.value = true
+  const prevStatus = cards.value[currentIndex.value]?.status
+  const ratedIndex = currentIndex.value
   try {
     await submitSimpleReview({
       cardId: currentCard.value.cardId, userId: userStore.userInfo?.userId, status, source: 'web'
     })
-    cards.value[currentIndex.value].status = status
+    cards.value[ratedIndex].status = status
+    ratingHistory.value.push({ index: ratedIndex, prevStatus, newStatus: status })
+    if (status === 2) sessionCounts.mastered++
+    else if (status === 1) sessionCounts.fuzzy++
+    else sessionCounts.again++
     fetchSmartQueue()
     if (currentIndex.value < cards.value.length - 1) goNext()
   } catch { /* 拦截器已处理 */ } finally { submitting.value = false }
@@ -398,6 +461,8 @@ const handleZenKeydown = (e: KeyboardEvent) => {
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
   if (e.key === 'f' || e.key === 'F') {
     zenMode.value = !zenMode.value
+  } else if ((e.key === 'z' || e.key === 'Z') && !e.ctrlKey && !e.metaKey) {
+    handleUndoRating()
   } else if (e.key === 'Escape' && zenMode.value) {
     zenMode.value = false
   }
@@ -405,6 +470,7 @@ const handleZenKeydown = (e: KeyboardEvent) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', handleZenKeydown)
+  sessionTimer = setInterval(() => { elapsedSeconds.value++ }, 1000)
   await loadFsrsSettings()
   await Promise.all([
     loadSubjects(), loadCards(), fetchAiQuota(), fetchSmartQueue(), loadChapters(), loadDeckList()
@@ -420,6 +486,10 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleZenKeydown)
+  if (sessionTimer) {
+    clearInterval(sessionTimer)
+    sessionTimer = null
+  }
 })
 </script>
 
@@ -436,7 +506,32 @@ onBeforeUnmount(() => {
 .subject-filter { width: 200px; }
 .chapter-filter { width: 160px; }
 
-.bottom-nav { max-width: 600px; margin: 0 auto; padding: 0 32px 40px; display: flex; justify-content: space-between; .el-button { border-radius: 12px; font-weight: 500; } }
+.study-workspace {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 32px 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 24px;
+  align-items: start;
+
+  &.zen-workspace {
+    max-width: 720px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.study-main-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.bottom-nav { width: 100%; margin: 8px auto 0; display: flex; justify-content: space-between; .el-button { border-radius: 12px; font-weight: 500; } }
+@media (max-width: 980px) {
+  .study-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 16px 32px;
+  }
+}
 .empty-state, .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 120px 32px; text-align: center;
   .empty-icon { font-size: 64px; margin-bottom: 20px; }
   h3 { font-size: 20px; font-weight: 600; color: var(--el-text-color-primary, #1a1a2e); margin: 0 0 8px; }

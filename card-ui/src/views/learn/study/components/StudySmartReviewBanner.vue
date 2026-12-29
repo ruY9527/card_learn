@@ -32,15 +32,15 @@ const emit = defineEmits<{ (e: 'rebalance'): void }>()
 </script>
 
 <style scoped lang="scss">
-.smart-review-wrap { max-width: 600px; margin: 16px auto 0; padding: 0 32px; }
+.smart-review-wrap { width: 100%; margin: 16px auto 0; box-sizing: border-box; }
 .smart-review-banner {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 12px 16px; border-radius: 14px; background: #fff; border: 1px solid #e8ebf5;
+  padding: 12px 18px; border-radius: 14px; background: var(--el-bg-color, #fff); border: 1px solid var(--el-border-color-lighter, #e8ebf5);
   box-shadow: 0 4px 16px rgba(26, 29, 38, 0.04);
   &.overload { border-color: #f3d19e; background: #fdf6ec; }
   .smart-review-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .smart-review-title { font-size: 13px; font-weight: 600; color: #1a1d26; }
-  .smart-review-desc { font-size: 12px; color: #606266; }
+  .smart-review-title { font-size: 13px; font-weight: 600; color: var(--el-text-color-primary, #1a1d26); }
+  .smart-review-desc { font-size: 12px; color: var(--el-text-color-secondary, #606266); }
   .smart-review-overload { font-size: 12px; color: #b8741a; }
   .smart-review-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
   .risk-legend { font-size: 12px; font-weight: 600; color: #f56c6c; }

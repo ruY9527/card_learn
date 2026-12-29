@@ -1,13 +1,16 @@
 <template>
   <div class="major-page">
-    <el-card>
+    <el-card shadow="never" class="major-card">
       <template #header>
         <div class="card-header">
-          <span>专业管理</span>
-          <el-button type="primary" @click="handleAdd">新增</el-button>
+          <div class="header-title-group">
+            <span class="header-title">专业管理</span>
+            <el-tag size="small" type="info" effect="plain" round>共 {{ total }} 个</el-tag>
+          </div>
+          <el-button type="primary" :icon="Plus" @click="handleAdd">新增专业</el-button>
         </div>
       </template>
-      
+
       <!-- 搜索表单 -->
       <el-form :inline="true" class="search-form">
         <el-form-item label="专业名称">
@@ -30,28 +33,46 @@
             <el-option label="停用" value="1" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSearch">查询</el-button>
-          <el-button @click="handleReset">重置</el-button>
+        <el-form-item class="search-actions">
+          <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
+          <el-button :icon="Refresh" @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
 
-      <el-table :data="tableData" border stripe v-loading="loading">
-        <el-table-column prop="majorId" label="ID" width="80" />
-        <el-table-column prop="majorName" label="专业名称" />
-        <el-table-column prop="description" label="描述" show-overflow-tooltip />
-        <el-table-column prop="status" label="状态" width="80">
+      <el-table :data="tableData" border stripe v-loading="loading" class="major-table">
+        <el-table-column prop="majorId" label="ID" width="76" align="center" />
+        <el-table-column prop="majorName" label="专业名称" width="200" show-overflow-tooltip>
           <template #default="{ row }">
-            <el-tag :type="row.status === '0' ? 'success' : 'danger'">
+            <span class="major-name-text">{{ row.majorName }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="description" label="描述" min-width="380">
+          <template #default="{ row }">
+            <el-tooltip
+              v-if="row.description"
+              :content="row.description"
+              placement="top-start"
+              :show-after="350"
+            >
+              <div class="desc-text">{{ row.description }}</div>
+            </el-tooltip>
+            <span v-else class="desc-empty">暂无描述</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="88" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.status === '0' ? 'success' : 'danger'" size="small" effect="light" round>
               {{ row.status === '0' ? '正常' : '停用' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column prop="createTime" label="创建时间" width="168" align="center" />
+        <el-table-column label="操作" width="156" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="handleEdit(row)">编辑</el-button>
-            <el-button type="danger" size="small" @click="handleDelete(row)">删除</el-button>
+            <div class="action-btns">
+              <el-button type="primary" size="small" plain @click="handleEdit(row)">编辑</el-button>
+              <el-button type="danger" size="small" plain @click="handleDelete(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -75,7 +96,14 @@
           <el-input v-model="formData.majorName" placeholder="请输入专业名称" />
         </el-form-item>
         <el-form-item label="描述" prop="description">
-          <el-input v-model="formData.description" type="textarea" :rows="3" placeholder="请输入描述" />
+          <el-input
+            v-model="formData.description"
+            type="textarea"
+            :rows="4"
+            maxlength="300"
+            show-word-limit
+            placeholder="请输入专业描述（建议说明覆盖科目、适用人群与学习目标）"
+          />
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="formData.status">
@@ -95,6 +123,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import type { FormInstance, FormRules } from 'element-plus'
 import { getMajorPage, createMajor, updateMajor, deleteMajor } from '@/api/content'
 import type { Major } from '@/api/types'
@@ -215,26 +244,92 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .major-page {
+  .major-card {
+    border-radius: 12px;
+    border: 1px solid var(--el-border-color-lighter);
+  }
+
   .card-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+
+    .header-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+    }
   }
 
   .search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 0;
+    padding: 16px 16px 0;
     margin-bottom: 16px;
+    background: var(--el-fill-color-lighter);
+    border-radius: 10px;
 
     .search-input {
-      width: 200px;
+      width: 220px;
     }
 
     .status-select {
-      width: 120px;
+      width: 140px;
+    }
+
+    .search-actions {
+      margin-left: auto;
     }
   }
 
+  .major-table {
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+
+    :deep(.el-table__cell) {
+      padding: 12px 0;
+    }
+  }
+
+  .major-name-text {
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
+
+  .desc-text {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--el-text-color-regular);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    padding: 0 6px;
+  }
+
+  .desc-empty {
+    font-size: 12px;
+    color: var(--el-text-color-placeholder);
+  }
+
+  .action-btns {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
   .el-pagination {
-    margin-top: 16px;
+    margin-top: 18px;
     justify-content: flex-end;
   }
 }

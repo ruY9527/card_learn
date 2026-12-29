@@ -36,13 +36,15 @@
         style="width: 200px"
       />
     </el-form-item>
-    <el-form-item>
-      <el-button type="primary" @click="emit('search')">查询</el-button>
+    <el-form-item class="search-actions">
+      <el-button type="primary" :icon="Search" @click="emit('search')">查询</el-button>
+      <el-button :icon="Refresh" @click="emit('reset')">重置</el-button>
     </el-form-item>
   </el-form>
 </template>
 
 <script setup lang="ts">
+import { Search, Refresh } from '@element-plus/icons-vue'
 import type { Subject } from '@/api/types'
 import type { ChapterTreeVO } from '@/api/deepStudy'
 
@@ -64,11 +66,23 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'update:queryChapterPath', value: number[]): void
   (e: 'search'): void
+  (e: 'reset'): void
 }>()
 </script>
 
 <style scoped lang="scss">
 .search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 0;
+  padding: 16px 16px 0;
   margin-bottom: 16px;
+  background: var(--el-fill-color-lighter);
+  border-radius: 10px;
+
+  .search-actions {
+    margin-left: auto;
+  }
 }
 </style>

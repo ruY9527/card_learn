@@ -2,6 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.card.learn.module.learning.mapper.BizStudyHistoryMapper">
 
+    <sql id="Base_Column_List">
+        id, user_id, card_id, status, source, create_time, create_by, update_by
+    </sql>
+
+
     <!-- 每日学习趋势（基于学习历史事件表，每次学习都会记录，数据最准确） -->
     <select id="selectDailyTrend" resultType="com.card.learn.module.learning.model.vo.DailyLearnTrendVO">
         SELECT

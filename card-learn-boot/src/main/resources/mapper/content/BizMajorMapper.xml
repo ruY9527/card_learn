@@ -2,6 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.card.learn.module.content.mapper.BizMajorMapper">
 
+    <sql id="Base_Column_List">
+        major_id, major_name, stage_code, stage_name, sort_order, description, status, create_time,
+        update_time, create_by, update_by
+    </sql>
+
+
     <select id="selectPageByCondition" resultType="com.card.learn.module.content.model.entity.BizMajor">
         SELECT <include refid="Base_Column_List"/> FROM biz_major
         <where>

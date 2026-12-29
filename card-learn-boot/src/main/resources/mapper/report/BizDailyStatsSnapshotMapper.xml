@@ -2,6 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.card.learn.module.report.mapper.BizDailyStatsSnapshotMapper">
 
+    <sql id="Base_Column_List">
+        id, user_id, stats_date, total_cards, new_mastered, forgotten, study_duration,
+        mastery_rate, created_at
+    </sql>
+
+
     <!-- 查询用户日期范围内的统计快照 -->
     <select id="selectByUserAndDateRange" resultType="com.card.learn.module.report.model.entity.BizDailyStatsSnapshot">
         SELECT <include refid="Base_Column_List"/> FROM biz_daily_stats_snapshot

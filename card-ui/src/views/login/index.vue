@@ -271,6 +271,12 @@ onMounted(() => {
 .form-body {
   .input-group {
     margin-bottom: 20px;
+
+    :deep(.el-form-item__content) {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
   }
 
   .input-label {
@@ -303,6 +309,7 @@ onMounted(() => {
 
 .captcha-row {
   display: flex;
+  width: 100%;
   gap: 12px;
 
   .el-input {

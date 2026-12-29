@@ -2,6 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.card.learn.module.incentive.mapper.BizLearningStreakMapper">
 
+    <sql id="Base_Column_List">
+        id, user_id, current_streak, longest_streak, last_study_date, total_days, update_time,
+        create_by, update_by
+    </sql>
+
+
     <select id="selectByUserId" resultType="com.card.learn.module.incentive.model.entity.BizLearningStreak">
         SELECT <include refid="Base_Column_List"/> FROM biz_learning_streak WHERE user_id = #{userId}
     </select>

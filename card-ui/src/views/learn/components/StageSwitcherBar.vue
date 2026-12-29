@@ -21,15 +21,29 @@
       </button>
     </div>
 
+    <div class="stage-divider" />
+
     <div class="stage-meta">
-      <span class="stage-tip">
-        建议每日：<strong>{{ goalTemplate.dailyNewCards }}</strong> 张新卡 ·
-        <strong>{{ goalTemplate.dailyReviewLimit }}</strong> 次复习 ·
-        <strong>{{ goalTemplate.focusMinutes }}</strong> 分钟专注（{{ goalTemplate.tip }}）
-      </span>
-      <span v-if="majors.length > 0" class="stage-majors">
-        包含方向：{{ majors.map((m) => m.majorName).join(' / ') }}
-      </span>
+      <div class="stage-goal-row">
+        <span class="meta-label">建议每日</span>
+        <span class="goal-chip"><strong>{{ goalTemplate.dailyNewCards }}</strong> 张新卡</span>
+        <span class="goal-chip"><strong>{{ goalTemplate.dailyReviewLimit }}</strong> 次复习</span>
+        <span class="goal-chip"><strong>{{ goalTemplate.focusMinutes }}</strong> 分钟专注</span>
+        <span class="stage-tip-text">{{ goalTemplate.tip }}</span>
+      </div>
+
+      <div v-if="majors.length > 0" class="stage-majors-row">
+        <span class="meta-label">包含方向</span>
+        <div class="major-chips">
+          <span
+            v-for="major in majors"
+            :key="major.majorId"
+            class="major-chip"
+          >
+            {{ major.majorName }}
+          </span>
+        </div>
+      </div>
     </div>
   </section>
 </template>
@@ -54,12 +68,13 @@ const goalTemplate = computed(() => getStageGoalTemplate(props.modelValue || 'PO
 
 <style scoped lang="scss">
 .stage-bar {
-  max-width: 1200px;
-  margin: 16px auto 0;
-  padding: 14px 18px;
-  border-radius: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 16px 22px;
+  border-radius: 16px;
   background: var(--el-bg-color);
   border: 1px solid var(--el-border-color-lighter);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 }
 
 .stage-tabs {
@@ -69,7 +84,7 @@ const goalTemplate = computed(() => getStageGoalTemplate(props.modelValue || 'PO
 }
 
 .stage-tab {
-  padding: 6px 14px;
+  padding: 7px 16px;
   border-radius: 999px;
   border: 1px solid var(--el-border-color);
   background: var(--el-fill-color-blank);
@@ -77,31 +92,78 @@ const goalTemplate = computed(() => getStageGoalTemplate(props.modelValue || 'PO
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
 
   &:hover {
     color: var(--el-color-primary);
     border-color: var(--el-color-primary-light-5);
+    background: var(--el-color-primary-light-9);
   }
 
   &.active {
-    background: var(--el-color-primary);
-    border-color: var(--el-color-primary);
+    background: linear-gradient(135deg, #4f6ef7 0%, #667eea 100%);
+    border-color: transparent;
     color: #fff;
+    box-shadow: 0 3px 10px rgba(79, 110, 247, 0.28);
   }
+}
+
+.stage-divider {
+  height: 1px;
+  margin: 14px 0 12px;
+  background: var(--el-border-color-extra-light);
 }
 
 .stage-meta {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: 12.5px;
-  color: var(--el-text-color-secondary);
+  flex-direction: column;
+  gap: 10px;
 }
 
-.stage-tip strong {
+.stage-goal-row,
+.stage-majors-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.meta-label {
+  color: var(--el-text-color-secondary);
+  font-weight: 500;
+  min-width: 52px;
+}
+
+.goal-chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--el-color-primary-light-9);
   color: var(--el-color-primary);
+  font-weight: 500;
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+.stage-tip-text {
+  color: var(--el-text-color-secondary);
+  margin-left: 2px;
+}
+
+.major-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.major-chip {
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: var(--el-fill-color-lighter);
+  border: 1px solid var(--el-border-color-lighter);
+  color: var(--el-text-color-regular);
+  font-size: 12px;
 }
 </style>

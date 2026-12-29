@@ -56,19 +56,26 @@
           </div>
           <div class="sprint-date">倒计时</div>
         </div>
+        <div v-else class="welcome-actions">
+          <button type="button" class="hero-cta-btn" @click="router.push('/learn/study')">
+            开始今日复习 →
+          </button>
+        </div>
       </div>
     </section>
 
-    <StageSwitcherBar
-      :model-value="activeStage"
-      :majors="stageMajors"
-      @update:model-value="handleStageChange"
-    />
-    <StudySessionResumeBar
-      :session="lastSession"
-      @resume="handleResumeStudy"
-      @dismiss="handleDismissResume"
-    />
+    <div class="stage-bar-wrap">
+      <StageSwitcherBar
+        :model-value="activeStage"
+        :majors="stageMajors"
+        @update:model-value="handleStageChange"
+      />
+      <StudySessionResumeBar
+        :session="lastSession"
+        @resume="handleResumeStudy"
+        @dismiss="handleDismissResume"
+      />
+    </div>
     <DailyBriefingCard :briefing="briefing" />
     <TodayGoalProgressCard :briefing="briefing" :today-focus-minutes="todayFocusMinutes" />
     <HomeDeckProgressStrip :decks="myDecks" />
@@ -248,17 +255,60 @@ onMounted(async () => {
   .user-avatar { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; font-weight: 600; }
 }
 
-.welcome-section { max-width: 1200px; margin: 0 auto; padding: 32px 32px 0; }
+.welcome-section { max-width: 1200px; margin: 0 auto; padding: 28px 32px 0; box-sizing: border-box; }
+.stage-bar-wrap { max-width: 1200px; margin: 16px auto 0; padding: 0 32px; box-sizing: border-box; }
 .welcome-inner {
+  position: relative;
+  overflow: hidden;
   display: flex; align-items: center; justify-content: space-between;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  border-radius: 20px; padding: 36px 40px; color: #fff;
+  gap: 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 20px; padding: 34px 40px; color: #fff;
+  box-shadow: 0 10px 28px rgba(102, 126, 234, 0.24);
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -60px;
+    top: -60px;
+    width: 240px;
+    height: 240px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    pointer-events: none;
+  }
 }
 .welcome-text {
-  h1 { font-size: 28px; font-weight: 700; margin: 0 0 8px; }
-  p { font-size: 15px; opacity: 0.85; margin: 0; }
+  position: relative;
+  z-index: 1;
+  h1 { font-size: 28px; font-weight: 700; margin: 0 0 8px; letter-spacing: 0.3px; }
+  p { font-size: 15px; opacity: 0.88; margin: 0; }
+}
+.welcome-actions {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+.hero-cta-btn {
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.28);
+    transform: translateY(-1px);
+  }
 }
 .sprint-card {
+  position: relative;
+  z-index: 1;
   background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(10px);
   border-radius: 16px; padding: 20px 32px; text-align: center;
   border: 1px solid rgba(255, 255, 255, 0.2);

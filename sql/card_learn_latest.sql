@@ -1760,15 +1760,15 @@ CREATE TABLE IF NOT EXISTS biz_quiz_item (
 -- ============================================================================
 
 -- 1. sys_config 幂等写入默认配置
-INSERT IGNORE INTO sys_config (config_key, config_value, config_desc)
+INSERT IGNORE INTO sys_config (config_key, config_value, config_name, description)
 VALUES
-  ('pipeline.enabled', 'false', '后台教材异步抽卡总开关(true/false)'),
-  ('pipeline.python_bin', 'python', 'Python可执行文件路径(python/python3或虚拟环境路径)'),
-  ('pipeline.script_dir', 'scripts', 'pipeline_cli.py所在目录路径'),
-  ('pipeline.work_dir', 'scripts/work_dir', '教材抽卡流水线工作目录'),
-  ('pipeline.upload_dir', 'uploads/books', '上传原始教材存储目录'),
-  ('pipeline.max_file_size_mb', '50', '单文件上传大小上限(MB)'),
-  ('pipeline.max_concurrent_jobs', '2', '单机最大并发抽卡任务数');
+  ('pipeline.enabled', 'false', '教材抽卡总开关', '后台教材异步抽卡总开关(true/false)'),
+  ('pipeline.python_bin', 'python', 'Python路径', 'Python可执行文件路径(python/python3或虚拟环境路径)'),
+  ('pipeline.script_dir', 'scripts', '脚本目录', 'pipeline_cli.py所在目录路径'),
+  ('pipeline.work_dir', 'scripts/work_dir', '工作目录', '教材抽卡流水线工作目录'),
+  ('pipeline.upload_dir', 'uploads/books', '上传目录', '上传原始教材存储目录'),
+  ('pipeline.max_file_size_mb', '50', '单文件大小上限', '单文件上传大小上限(MB)'),
+  ('pipeline.max_concurrent_jobs', '2', '最大并发任务数', '单机最大并发抽卡任务数');
 
 -- 2. 教材抽卡异步任务表
 CREATE TABLE IF NOT EXISTS biz_pipeline_job (
@@ -1975,12 +1975,12 @@ CALL sp_v20_add_column_if_missing('biz_user_learning_profile', 'fsrs_calibrated_
 DROP PROCEDURE IF EXISTS sp_v20_add_column_if_missing;
 
 -- 2. sys_config 幂等新增 RAG 与 Embedding 默认配置
-INSERT IGNORE INTO sys_config (config_key, config_value, config_name, config_group, remark)
+INSERT IGNORE INTO sys_config (config_key, config_value, config_name, config_type, description)
 VALUES
-  ('ai.embedding.enabled', 'false', '是否启用外部向量模型', 'ai', '默认false，自动降级为纯Java词法TF-IDF检索'),
-  ('ai.embedding.model', 'text-embedding-3-small', 'Embedding模型名称', 'ai', '启用外部向量模型时使用的模型名'),
-  ('ai.rag.enabled', 'true', '是否启用AI伴学RAG增强', 'ai', '自动召回图谱邻接点、相似卡片与个人笔记'),
-  ('ai.rag.top_k', '5', 'RAG上下文最大召回条数', 'ai', '单次伴学请求召回的相关卡片上限');
+  ('ai.embedding.enabled', 'false', '是否启用外部向量模型', 'boolean', '默认false，自动降级为纯Java词法TF-IDF检索'),
+  ('ai.embedding.model', 'text-embedding-3-small', 'Embedding模型名称', 'string', '启用外部向量模型时使用的模型名'),
+  ('ai.rag.enabled', 'true', '是否启用AI伴学RAG增强', 'boolean', '自动召回图谱邻接点、相似卡片与个人笔记'),
+  ('ai.rag.top_k', '5', 'RAG上下文最大召回条数', 'number', '单次伴学请求召回的相关卡片上限');
 
 -- 3. 真题与模拟试卷主表
 CREATE TABLE IF NOT EXISTS biz_exam_paper (
@@ -2127,12 +2127,12 @@ CALL sp_v21_add_column_if_missing('biz_user_deck', 'content_version', 'content_v
 DROP PROCEDURE IF EXISTS sp_v21_add_column_if_missing;
 
 -- 2. sys_config 幂等新增推送与激励配置
-INSERT IGNORE INTO sys_config (config_key, config_value, config_name, config_group, remark)
+INSERT IGNORE INTO sys_config (config_key, config_value, config_name, config_type, description)
 VALUES
-  ('push.provider', 'NONE', '推送通道适配器类型', 'push', '可选: NONE/WECHAT_MINI/WEBHOOK'),
-  ('push.wechat.template_id', '', '微信订阅消息模板ID', 'push', '微信小程序复习提醒订阅模板'),
-  ('push.webhook.url', '', '通用推送Webhook地址', 'push', '启用WEBHOOK通道时POST JSON的目标URL'),
-  ('incentive.exp.contribution_approved', '30', '共创审核采纳奖励经验值', 'incentive', '纠错反馈或图谱边通过审核奖励经验');
+  ('push.provider', 'NONE', '推送通道适配器类型', 'string', '可选: NONE/WECHAT_MINI/WEBHOOK'),
+  ('push.wechat.template_id', '', '微信订阅消息模板ID', 'string', '微信小程序复习提醒订阅模板'),
+  ('push.webhook.url', '', '通用推送Webhook地址', 'string', '启用WEBHOOK通道时POST JSON的目标URL'),
+  ('incentive.exp.contribution_approved', '30', '共创审核采纳奖励经验值', 'number', '纠错反馈或图谱边通过审核奖励经验');
 
 -- 3. 公开卡组订阅与增量同步表
 CREATE TABLE IF NOT EXISTS biz_deck_subscription (

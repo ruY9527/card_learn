@@ -2,6 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.card.learn.module.learning.mapper.BizUserProgressMapper">
 
+    <sql id="Base_Column_List">
+        id, user_id, card_id, status, ease_factor, repetitions, interval_days, next_review_time,
+        update_time, create_by, update_by, fail_streak, last_quality, predicted_forget_date,
+        last_review_interval, fsrs_stability, fsrs_difficulty, fsrs_state, last_review_time
+    </sql>
+
+
 
     <!--
     CASE WHEN 说明：本文件的 CASE WHEN 均为集合级条件计数（按 status 分桶统计卡片数），

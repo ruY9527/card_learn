@@ -10,7 +10,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * 考研知识点学习卡片系统启动类
  */
 @SpringBootApplication
-@MapperScan("com.card.learn.module.*.mapper")
+@MapperScan({"com.card.learn.module.*.mapper", "com.card.learn.module.*.*.mapper"})
 @EnableAsync
 @EnableScheduling
 public class CardLearnApplication {

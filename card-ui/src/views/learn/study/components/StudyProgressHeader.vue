@@ -15,7 +15,7 @@ defineProps<{ currentIndex: number; total: number }>()
 </script>
 
 <style scoped lang="scss">
-.progress-section { max-width: 600px; margin: 0 auto; padding: 24px 32px 0; }
+.progress-section { width: 100%; margin: 0 auto; padding: 16px 0 6px; box-sizing: border-box; }
 .progress-text { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #666; .progress-percent { color: #667eea; font-weight: 600; } }
 .progress-bar { height: 6px; background: #e8e8e8; border-radius: 3px; overflow: hidden; }
 .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 3px; transition: width 0.4s ease; }

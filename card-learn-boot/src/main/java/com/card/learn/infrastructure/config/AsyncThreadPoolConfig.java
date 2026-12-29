@@ -29,12 +29,12 @@ public class AsyncThreadPoolConfig implements AsyncConfigurer {
     public ThreadPoolTaskExecutor logAsyncExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
 
-        // 核心线程数：处理器核心数 * 1，但最小为2
-        int corePoolSize = Math.max(Runtime.getRuntime().availableProcessors(), 2);
+        // 核心线程数：处理器核心数，限制在 [2, 4] 之间，避免高核数机器超过 maxPoolSize
+        int corePoolSize = Math.max(Math.min(Runtime.getRuntime().availableProcessors(), 4), 2);
         executor.setCorePoolSize(corePoolSize);
 
-        // 最大线程数：核心线程数 * 2，但不超过10
-        int maxPoolSize = Math.min(corePoolSize * 2, 10);
+        // 最大线程数：核心线程数 * 2，限制在 [corePoolSize, 10] 之间
+        int maxPoolSize = Math.max(Math.min(corePoolSize * 2, 10), corePoolSize);
         executor.setMaxPoolSize(maxPoolSize);
 
         // 队列容量：500个待处理任务

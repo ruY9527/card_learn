@@ -286,6 +286,12 @@ const goLogin = () => {
 .input-group {
   margin-bottom: 20px;
 
+  :deep(.el-form-item__content) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .input-label {
     display: block;
     font-size: 13px;
@@ -316,6 +322,7 @@ const goLogin = () => {
 
 .captcha-row {
   display: flex;
+  width: 100%;
   gap: 12px;
 
   .el-input {
