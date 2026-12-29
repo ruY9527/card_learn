@@ -159,24 +159,24 @@ const retentionPercent = computed(() => {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 14px;
-  background: #eef1ff;
-  border: 1px solid #d9def0;
+  background: var(--el-color-primary-light-9, #eef1ff);
+  border: 1px solid var(--el-color-primary-light-7, #d9def0);
   border-radius: 12px;
   font-size: 12px;
-  color: #525866;
+  color: var(--el-text-color-regular, #525866);
 
   .fsrs-strip-label {
     font-weight: 600;
-    color: #4f63f0;
+    color: var(--el-color-primary, #4f63f0);
   }
 
   .fsrs-interval-item strong {
-    color: #1a1d26;
+    color: var(--el-text-color-primary, #1a1d26);
   }
 
   .fsrs-strip-meta {
     margin-left: auto;
-    color: #8c93a3;
+    color: var(--el-text-color-secondary, #8c93a3);
   }
 }
 

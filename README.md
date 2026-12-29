@@ -150,7 +150,7 @@ python scripts/quality_gate.py smoke --base-url http://127.0.0.1:8080
 mvn -f card-learn-boot/pom.xml -B test
 ```
 
-最新实测基线（v5.5）：`quality_gate.py --min-per-chapter 15 --strict-content` **9/9 全绿**（`web-all-api` 90/90 = 100.0% / 小程序及三原生端 89/90 = 98.9% / `ui-wiring` 24/24 = 100% / `module-boundary` 0 违规 / `jdk8` 0 违规 / `mini-ui` 5/5 通过 / `json-data` 31 文件 1022 条 0 问题 / `select-star` 0 / `mojibake` 0 / `ops-integrity` 0），Web 前端单测 `npm run test:run` **12/12 全绿**。
+最新实测基线（v6.6）：`quality_gate.py --min-per-chapter 15 --strict-content` **9/9 全绿**（`web-all-api` 90/90 = 100.0% / 小程序及三原生端 89/90 = 98.9% / `ui-wiring` 24/24 = 100% / `module-boundary` 0 违规 / `jdk8` 0 违规 / `mini-ui` 5/5 通过 / `json-data` 37 文件 1112 条 0 问题 / `select-star` 0 / `mojibake` 0 / `ops-integrity` 0），`scripts/tests/` **48 passed**，Web 前端单测 `npm run test:run` **28/28 全绿**，`vue-tsc --noEmit` **0 错误**，`vite build` **零 Sass / 零 Circular chunk 告警**。
 
 ---
 

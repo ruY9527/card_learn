@@ -296,17 +296,17 @@ onUnmounted(() => stopPresencePolling())
 
 <style scoped>
 .plaza-page { padding: 4px 0; }
-.subpage-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.toolbar { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
+.subpage-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
 .presence-card { margin-bottom: 14px; }
 .presence-list { display: flex; flex-direction: column; gap: 10px; }
 .presence-item { display: flex; align-items: center; gap: 12px; }
 .presence-avatar {
   width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
-  background: #eef1ff; color: #4f63f0; font-weight: 600;
+  background: var(--el-color-primary-light-9, #eef1ff); color: var(--el-color-primary, #4f63f0); font-weight: 600;
   display: flex; align-items: center; justify-content: center;
 }
 .presence-info { flex: 1; }
-.presence-name { font-size: 14px; color: #303133; font-weight: 500; }
-.presence-sub { font-size: 12px; color: #909399; }
+.presence-name { font-size: 14px; color: var(--el-text-color-primary, #303133); font-weight: 500; }
+.presence-sub { font-size: 12px; color: var(--el-text-color-secondary, #909399); }
 </style>

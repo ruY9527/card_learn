@@ -277,15 +277,23 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 16px;
 }
 .header-ops {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 .card-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 768px) {
+  .roadmap-page { padding: 12px; }
 }
 </style>

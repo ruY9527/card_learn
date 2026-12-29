@@ -139,15 +139,15 @@ const handleClozeClick = (event: MouseEvent) => {
 }
 
 .card-front {
-  background: #fff;
+  background: var(--el-bg-color, #fff);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.06);
-  border: 1px solid #f0f0f0;
+  border: 1px solid var(--el-border-color-lighter, #f0f0f0);
 
   .card-content {
     flex: 1;
     font-size: 20px;
     font-weight: 600;
-    color: #1a1a2e;
+    color: var(--el-text-color-primary, #1a1a2e);
     line-height: 1.7;
     display: flex;
     align-items: center;
@@ -216,9 +216,9 @@ const handleClozeClick = (event: MouseEvent) => {
 }
 
 .retention-badge {
-  color: #4f63f0;
-  background: #eef1ff;
-  border: 1px solid #d9def0;
+  color: var(--el-color-primary, #4f63f0);
+  background: var(--el-color-primary-light-9, #eef1ff);
+  border: 1px solid var(--el-color-primary-light-7, #d9def0);
 }
 
 .card-badges {

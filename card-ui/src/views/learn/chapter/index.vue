@@ -173,18 +173,21 @@ onMounted(async () => {
   .chapter-name {
     font-size: 16px;
     font-weight: 600;
-    color: #1a1a2e;
+    color: var(--el-text-color-primary, #1a1a2e);
   }
 
   .chapter-meta {
     margin-top: 8px;
     font-size: 12px;
-    color: #909399;
+    color: var(--el-text-color-secondary, #909399);
   }
 }
 
 .unclassified {
   margin-top: 8px;
   align-self: flex-start;
+}
+@media (max-width: 768px) {
+  .chapter-page { padding: 12px; }
 }
 </style>

@@ -209,8 +209,11 @@ onMounted(() => { loadQueue(); loadProfile(); loadFsrsSettings(); loadForecast()
 
 <style scoped>
 .learn-subpage { max-width: 1120px; margin: 0 auto; padding: 20px; }
-.subpage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.header-ops { display: flex; gap: 8px; }
+.subpage-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.header-ops { display: flex; gap: 8px; flex-wrap: wrap; }
 .overload-bar { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
-.card-head { display: flex; justify-content: space-between; align-items: center; }
+.card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 768px) {
+  .learn-subpage { padding: 12px; }
+}
 </style>

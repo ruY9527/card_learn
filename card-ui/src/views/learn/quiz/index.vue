@@ -365,32 +365,36 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
-.quiz-page { min-height: 100vh; background: #f5f7fb; }
+.quiz-page { min-height: 100vh; background: var(--el-bg-color-page, #f5f7fb); }
 .page-nav {
   max-width: 1000px; margin: 0 auto; padding: 20px 24px;
   display: flex; align-items: center; gap: 18px;
-  h1 { flex: 1; margin: 0; font-size: 20px; color: #1a1a2e; }
+  h1 { flex: 1; margin: 0; font-size: 20px; color: var(--el-text-color-primary, #1a1a2e); }
 }
 .page-body { max-width: 1000px; margin: 0 auto; padding: 0 24px 48px; }
 .start-form { max-width: 520px; }
-.exam-header { display: flex; align-items: center; margin-bottom: 16px; font-size: 14px; color: #606266; }
+.exam-header { display: flex; align-items: center; margin-bottom: 16px; font-size: 14px; color: var(--el-text-color-regular, #606266); flex-wrap: wrap; gap: 8px; }
 .question-card { min-height: 360px; }
-.question-subject { font-size: 12px; color: #909399; margin-bottom: 18px; display: flex; gap: 8px; align-items: center; }
-.question-content { font-size: 18px; line-height: 1.8; color: #1a1a2e; margin-bottom: 16px; }
-.answer-content { margin-top: 18px; padding: 16px; background: #f7f8fc; border-radius: 10px; font-size: 14px; }
-.self-assess { display: flex; gap: 12px; margin-top: 26px; justify-content: center; }
-.exam-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; }
-.score-row { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; }
-.score-value { font-size: 56px; font-weight: 700; color: #4f63f0; }
-.score-label { color: #606266; }
+.question-subject { font-size: 12px; color: var(--el-text-color-secondary, #909399); margin-bottom: 18px; display: flex; gap: 8px; align-items: center; }
+.question-content { font-size: 18px; line-height: 1.8; color: var(--el-text-color-primary, #1a1a2e); margin-bottom: 16px; }
+.answer-content { margin-top: 18px; padding: 16px; background: var(--el-fill-color-light, #f7f8fc); border-radius: 10px; font-size: 14px; color: var(--el-text-color-primary); }
+.self-assess { display: flex; gap: 12px; margin-top: 26px; justify-content: center; flex-wrap: wrap; }
+.exam-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+.score-row { display: flex; align-items: center; gap: 20px; margin-bottom: 24px; flex-wrap: wrap; }
+.score-value { font-size: 56px; font-weight: 700; color: var(--el-color-primary, #4f63f0); }
+.score-label { color: var(--el-text-color-regular, #606266); }
 .accuracy-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.accuracy-name { width: 120px; font-size: 13px; color: #606266; }
+.accuracy-name { width: 120px; font-size: 13px; color: var(--el-text-color-regular, #606266); }
 .slow-row { margin-top: 24px; }
 .slow-tag { margin-right: 8px; }
-.report-actions { margin-top: 28px; display: flex; gap: 12px; }
+.report-actions { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
 .history-card { margin-top: 20px; }
-.trend { display: flex; align-items: flex-end; gap: 10px; height: 90px; margin-bottom: 16px; }
+.trend { display: flex; align-items: flex-end; gap: 10px; height: 90px; margin-bottom: 16px; overflow-x: auto; }
 .trend-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .trend-bar { width: 18px; background: linear-gradient(180deg, #4f63f0, #8c9bff); border-radius: 4px 4px 0 0; }
-.trend-score { font-size: 10px; color: #909399; }
+.trend-score { font-size: 10px; color: var(--el-text-color-secondary, #909399); }
+@media (max-width: 768px) {
+  .page-nav, .page-body { padding-left: 12px; padding-right: 12px; }
+  .score-value { font-size: 40px; }
+}
 </style>

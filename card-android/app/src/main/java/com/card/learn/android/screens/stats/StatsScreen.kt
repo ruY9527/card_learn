@@ -39,6 +39,7 @@ fun StatsScreen(
     var stats by remember { mutableStateOf<LearningStatsResponse?>(null) }
     var subjectProgress by remember { mutableStateOf<List<SubjectProgressResponse>>(emptyList()) }
     var weakTags by remember { mutableStateOf<List<V3WeakTagVO>>(emptyList()) }
+    var stageNames by remember { mutableStateOf<List<String>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var selectedMajorId by remember { mutableStateOf<Int?>(null) }
 
@@ -51,6 +52,9 @@ fun StatsScreen(
             subjectProgress = api.getSubjectProgress(userId).data ?: emptyList()
             weakTags = try {
                 v2Api.weakTags(limit = 8, token = appViewModel.authToken).data ?: emptyList()
+            } catch (_: Exception) { emptyList() }
+            stageNames = try {
+                v2Api.learningStages().data.orEmpty().mapNotNull { it["stageName"] as? String }
             } catch (_: Exception) { emptyList() }
         } catch (_: Exception) {}
         isLoading = false
@@ -284,6 +288,16 @@ fun StatsScreen(
                                 }
                             }
                         }
+                    }
+                }
+
+                if (stageNames.isNotEmpty()) {
+                    item {
+                        Text(
+                            "支持学段：" + stageNames.joinToString(" · "),
+                            fontSize = 12.sp,
+                            color = AppColor.TextSecondary
+                        )
                     }
                 }
 

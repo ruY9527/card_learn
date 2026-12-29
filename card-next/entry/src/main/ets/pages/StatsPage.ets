@@ -11,6 +11,7 @@ struct StatsPage {
   @State todayLearned: number = 0
   @State masteryRate: number = 0
   @State weakTags: V3WeakTagVO[] = []
+  @State stageNames: string[] = []
 
   aboutToAppear(): void {
     this.loadStats()
@@ -29,6 +30,12 @@ struct StatsPage {
       this.weakTags = await V2ApiService.weakTags({ limit: 8 })
     } catch (_) {
       this.weakTags = []
+    }
+    try {
+      const stages = await V2ApiService.learningStages()
+      this.stageNames = stages.map((s) => String(s['stageName'] || '')).filter((n) => n.length > 0)
+    } catch (_) {
+      this.stageNames = []
     }
   }
 
@@ -69,6 +76,12 @@ struct StatsPage {
             Text(`${(this.masteryRate * 100).toFixed(1)}%`).fontSize(14).fontWeight(FontWeight.Medium).fontColor('#67C23A')
           }
           .width('100%').padding(16).backgroundColor(Color.White).borderRadius(12).margin({ left: 16, right: 16, top: 8 })
+
+          if (this.stageNames.length > 0) {
+            Text(`支持学段：${this.stageNames.join(' · ')}`)
+              .fontSize(12).fontColor('#909399')
+              .width('100%').padding({ left: 16, right: 16, top: 12 })
+          }
 
           if (this.weakTags.length > 0) {
             Column({ space: 8 }) {

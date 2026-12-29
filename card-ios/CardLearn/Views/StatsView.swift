@@ -6,6 +6,7 @@ struct StatsView: View {
     @State private var stats: LearningStatsResponse?
     @State private var subjectProgress: [SubjectProgressResponse] = []
     @State private var weakTags: [V3WeakTagVO] = []
+    @State private var stageNames: [String] = []
     @State private var selectedMajorId: Int? = nil
     @State private var isLoading = false
     @State private var navigateToTodayLearned = false
@@ -30,6 +31,14 @@ struct StatsView: View {
 
                         // 学习报告入口
                         reportEntry
+
+                        // 全学段支持徽章（v6.6）
+                        if !stageNames.isEmpty {
+                            Text("支持学段：" + stageNames.joined(separator: " · "))
+                                .font(.system(size: 12))
+                                .foregroundColor(AppColor.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
 
                         // 薄弱标签诊断（v5.4 接线）
                         if !weakTags.isEmpty {
@@ -315,6 +324,8 @@ struct StatsView: View {
             stats = try await statsResult
             subjectProgress = try await progressResult
             weakTags = (try? await V2ApiService.shared.weakTags(limit: 8, token: appState.token)) ?? []
+            let rawStages = (try? await V2ApiService.shared.learningStages()) ?? []
+            stageNames = rawStages.compactMap { $0["stageName"] as? String }
         } catch {
             print("[StatsView] 加载数据失败: \(error)")
         }
