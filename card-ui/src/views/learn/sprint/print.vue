@@ -22,15 +22,22 @@
           <el-button size="small" :type="onlyHigh ? 'default' : 'primary'" @click="onlyHigh = false">全部</el-button>
           <el-button size="small" :type="onlyHigh ? 'primary' : 'default'" @click="onlyHigh = true">仅 HIGH</el-button>
         </div>
+        <div class="control-group">
+          <span class="control-label">封面</span>
+          <el-input v-model="customTitle" size="small" placeholder="自定义讲义标题" style="width: 170px" clearable />
+          <el-input v-model="customSubtitle" size="small" placeholder="副标题（可选）" style="width: 150px" clearable />
+        </div>
         <el-button type="primary" size="small" @click="doPrint">打印 / 导出 PDF</el-button>
       </div>
     </div>
 
     <div class="print-sheet" :class="{ 'two-column': twoColumn }">
       <header class="sheet-header">
-        <h1>考前高危考点急救讲义</h1>
+        <h1>{{ displayTitle }}</h1>
+        <p v-if="customSubtitle.trim()" class="sheet-subtitle">{{ customSubtitle.trim() }}</p>
         <p class="sheet-meta">
           生成日期 {{ generatedDate }} · 共 {{ visibleItems.length }} 个考点
+          · 预计约 {{ estimatedPages }} 页 A4
           · {{ showAnswer ? '含参考答案' : '遮挡答案自测模式' }}
         </p>
       </header>
@@ -76,11 +83,18 @@ const items = ref<RiskItem[]>([])
 const showAnswer = ref(true)
 const twoColumn = ref(false)
 const onlyHigh = ref(false)
+const customTitle = ref('')
+const customSubtitle = ref('')
 
 const generatedDate = new Date().toLocaleDateString('zh-CN')
 const visibleItems = computed(() =>
   onlyHigh.value ? items.value.filter((item) => item.riskLevel === 'HIGH') : items.value
 )
+const displayTitle = computed(() => customTitle.value.trim() || '考前高危考点急救讲义')
+const estimatedPages = computed(() => {
+  const perPage = twoColumn.value ? (showAnswer.value ? 10 : 16) : (showAnswer.value ? 5 : 8)
+  return Math.max(1, Math.ceil(visibleItems.value.length / perPage))
+})
 
 const loadReport = async () => {
   loading.value = true

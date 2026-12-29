@@ -28,15 +28,22 @@
             {{ mode === 'wrong' ? '失败次数' : '个人备注' }}
           </el-button>
         </div>
+        <div class="control-group">
+          <span class="control-label">封面</span>
+          <el-input v-model="customTitle" size="small" placeholder="自定义讲义标题" style="width: 170px" clearable />
+          <el-input v-model="customSubtitle" size="small" placeholder="副标题（可选）" style="width: 150px" clearable />
+        </div>
         <el-button type="primary" size="small" @click="doPrint">打印 / 导出 PDF</el-button>
       </div>
     </div>
 
     <div class="print-sheet" :class="{ 'two-column': twoColumn }">
       <header class="sheet-header">
-        <h1>{{ pageTitle }}</h1>
+        <h1>{{ displayTitle }}</h1>
+        <p v-if="customSubtitle.trim()" class="sheet-subtitle">{{ customSubtitle.trim() }}</p>
         <p class="sheet-meta">
           生成日期 {{ generatedDate }} · 共 {{ items.length }} 张卡片
+          · 预计约 {{ estimatedPages }} 页 A4
           · {{ showAnswer ? '含参考答案' : '遮挡答案自测模式' }}
         </p>
       </header>
@@ -88,6 +95,13 @@ const resolveMode = (raw: unknown): PrintMode => {
 
 const mode = ref<PrintMode>(resolveMode(route.query.mode))
 const loading = ref(false)
+const customTitle = ref('')
+const customSubtitle = ref('')
+const displayTitle = computed(() => customTitle.value.trim() || pageTitle.value)
+const estimatedPages = computed(() => {
+  const perPage = twoColumn.value ? (showAnswer.value ? 10 : 16) : (showAnswer.value ? 5 : 8)
+  return Math.max(1, Math.ceil(items.value.length / perPage))
+})
 const items = ref<PrintCardItem[]>([])
 const showAnswer = ref(true)
 const twoColumn = ref(false)

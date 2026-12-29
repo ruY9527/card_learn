@@ -5,6 +5,7 @@
         <div class="card-header">
           <span>知识点卡片管理</span>
           <div style="display: flex; gap: 8px">
+            <el-button type="info" plain @click="stageGuideVisible = true">示范卡包引导</el-button>
             <el-button type="warning" @click="ocrDialogVisible = true">快速拍题 / 文本制卡</el-button>
             <el-button type="primary" @click="handleAdd">新增</el-button>
           </div>
@@ -95,6 +96,8 @@
       @save="handleSaveTags"
     />
 
+    <StagePackGuideDialog v-model="stageGuideVisible" />
+
     <OcrQuickDraftDialog
       v-model="ocrDialogVisible"
       :subject-id="queryParams.subjectId"
@@ -127,6 +130,9 @@ import type { CardQueryParams } from './components/CardFilterToolbar.vue'
 import CardEditDialog from './components/CardEditDialog.vue'
 import type { CardFormData } from './components/CardEditDialog.vue'
 import CardTagDialog from './components/CardTagDialog.vue'
+import StagePackGuideDialog from './components/StagePackGuideDialog.vue'
+
+const stageGuideVisible = ref(false)
 
 interface CardWithTags extends Card {
   tags: Tag[]

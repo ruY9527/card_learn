@@ -52,6 +52,26 @@
       <el-col :span="6"><el-card><el-statistic title="薄弱知识点" :value="weakPoints.length" suffix="个" /></el-card></el-col>
     </el-row>
 
+    <el-card style="margin-bottom: 16px">
+      <template #header>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <span>当前学段概览 · <el-tag size="small" :type="stageTagType">{{ stageMeta.stageName }}</el-tag></span>
+          <div style="display: flex; gap: 8px">
+            <el-button size="small" type="primary" plain @click="$router.push('/learn/focus?minutes=30&mode=sprint')">
+              30 分钟高危突击
+            </el-button>
+            <el-button size="small" @click="$router.push('/learn/sprint/print')">打印速查讲义</el-button>
+          </div>
+        </div>
+      </template>
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 13.5px; color: var(--el-text-color-regular)">
+        <span>{{ stageMeta.subtitle }}</span>
+        <span>推荐每日新卡：<strong>{{ stageGoal.dailyNewCards }}</strong> 张</span>
+        <span>推荐每日复习：<strong>{{ stageGoal.dailyReviewLimit }}</strong> 次</span>
+        <span>建议专注：<strong>{{ stageGoal.focusMinutes }}</strong> 分钟</span>
+      </div>
+    </el-card>
+
     <el-row :gutter="16">
       <el-col :span="14">
         <el-card>
@@ -181,6 +201,13 @@ import type { MemoryRestoreStatsVO } from '@/api/memoryBackup'
 import { getReadiness, getMilestoneCard } from '@/api/focus'
 import type { ReadinessResultVO, MilestoneCardVO } from '@/api/focus'
 import { downloadTextFile } from '@/utils/commonHelpers'
+import { getStageMeta, getStageTagType } from '@/utils/learningStage'
+import { getStageGoalTemplate, readStoredStageCode } from '@/utils/stageWorkspace'
+
+const activeStageCode = ref(readStoredStageCode() || 'POSTGRAD')
+const stageMeta = computed(() => getStageMeta(activeStageCode.value))
+const stageTagType = computed(() => getStageTagType(activeStageCode.value) || 'primary')
+const stageGoal = computed(() => getStageGoalTemplate(activeStageCode.value))
 
 const loading = ref(false)
 const levelInfo = ref<any>({})

@@ -54,9 +54,19 @@ import { ElMessage } from 'element-plus'
 import { toggleThemeMode } from '@/composables/useThemeMode'
 import { exportRoadmapIcs } from '@/api/fsrsRoadmap'
 import { downloadTextFile } from '@/utils/commonHelpers'
+import { saveStoredStageCode } from '@/utils/stageWorkspace'
 import request from '@/api/request'
 
-type CommandAction = 'toggle-theme' | 'export-ics' | 'go-weekly-digest'
+type CommandAction =
+  | 'toggle-theme'
+  | 'export-ics'
+  | 'go-weekly-digest'
+  | 'stage-middle'
+  | 'stage-high'
+  | 'stage-college'
+  | 'stage-postgrad'
+  | 'stage-cert'
+  | 'stage-general'
 
 interface CommandItem {
   key: string
@@ -112,7 +122,14 @@ const commands: CommandItem[] = [
   { key: 'cmd-focus', group: '页面跳转', path: '/learn/focus', title: '专注番茄钟', desc: '沉浸计时与阶段战报', keywords: 'focus pomodoro 番茄钟 专注 计时' },
   { key: 'act-theme', group: '页面跳转', title: '切换亮 / 暗色模式', desc: '桌面端主题切换并持久化', keywords: 'theme dark light 暗色 深色 亮色 主题 夜间', action: 'toggle-theme' },
   { key: 'act-ics', group: '页面跳转', title: '导出备考日历 (.ics)', desc: '下载周里程碑与考试日日程', keywords: 'ics calendar 日历 导出 备考 日程', action: 'export-ics' },
-  { key: 'act-digest', group: '页面跳转', title: '本周错题复盘周报', desc: '直达错题本查看近 7 天复盘摘要', keywords: 'digest weekly 错题 周报 复盘 摘要', action: 'go-weekly-digest' }
+  { key: 'act-digest', group: '页面跳转', title: '本周错题复盘周报', desc: '直达错题本查看近 7 天复盘摘要', keywords: 'digest weekly 错题 周报 复盘 摘要', action: 'go-weekly-digest' },
+  { key: 'act-pomodoro-25', group: '页面跳转', path: '/learn/focus?minutes=25', title: '开启 25 分钟专注番茄钟', desc: '立即开始标准 25 分钟沉浸学习', keywords: 'pomodoro 25 focus 番茄钟 专注', badge: '快捷' },
+  { key: 'act-stage-middle', group: '页面跳转', title: '切换学段：初中学习', desc: '切换工作台至初中中考模式', keywords: 'stage middle 初中 中考 学段', action: 'stage-middle', badge: '学段' },
+  { key: 'act-stage-high', group: '页面跳转', title: '切换学段：高中学习', desc: '切换工作台至高中高考模式', keywords: 'stage high 高中 高考 学段', action: 'stage-high', badge: '学段' },
+  { key: 'act-stage-college', group: '页面跳转', title: '切换学段：大学学习', desc: '切换工作台至大学期末/四六级/高数', keywords: 'stage college 大学 四六级 高数 学段', action: 'stage-college', badge: '学段' },
+  { key: 'act-stage-postgrad', group: '页面跳转', title: '切换学段：考研备考', desc: '切换工作台至 408 / 308 考研模式', keywords: 'stage postgrad 考研 408 308 学段', action: 'stage-postgrad', badge: '学段' },
+  { key: 'act-stage-cert', group: '页面跳转', title: '切换学段：职业考证', desc: '切换工作台至职业资格考证模式', keywords: 'stage cert 考证 职业资格 学段', action: 'stage-cert', badge: '学段' },
+  { key: 'act-stage-general', group: '页面跳转', title: '切换学段：通用学习', desc: '切换工作台至通用技能与长期记忆', keywords: 'stage general 通用 技能 学段', action: 'stage-general', badge: '学段' }
 ]
 
 const flatItems = computed<CommandItem[]>(() => {
@@ -241,6 +258,11 @@ const runAction = async (action: CommandAction) => {
       ElMessage.success(`已导出 ${res.data.eventCount} 个日程事件`)
     } else if (action === 'go-weekly-digest') {
       router.push('/learn/wrong-book')
+    } else if (action.startsWith('stage-')) {
+      const code = action.replace('stage-', '').toUpperCase()
+      saveStoredStageCode(code)
+      ElMessage.success(`已切换学段为 ${code}，返回学习首页生效`)
+      router.push('/learn/home')
     }
   } catch {
     ElMessage.error('快捷动作执行失败，请稍后重试')
