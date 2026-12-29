@@ -244,7 +244,7 @@ function getLocalRoles(): string[] {
 
 // 路由守卫
 router.beforeEach(async (to, _from, next) => {
-  document.title = `${to.meta.title || '首页'} - 考研知识点学习卡片系统`
+  document.title = `${to.meta.title || '首页'} - Card Learn 全学段智能闪卡平台`
   const token = localStorage.getItem('token')
 
   // 公开路由

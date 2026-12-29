@@ -48,6 +48,9 @@ Page({
       if (sessions.length > 0) {
         this.setData({ sessionId: sessions[0].sessionId })
         this.loadMessages()
+      } else if (this.data.weakTag) {
+        // v6.0 bugfix: 新用户从薄弱标签直达时自动创建会话，避免预填输入框被隐藏
+        this.onCreateSession()
       }
     }).catch(() => {
       this.setData({ sessions: [] })

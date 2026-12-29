@@ -539,7 +539,7 @@ def check_json_data(min_per_chapter: int = 0, strict_content: bool = False) -> C
         return CheckResult("json-data", False, f"json dir missing: {_rel(JSON_DATA_DIR)}")
     issues: List[str] = []
     targets: List[Path] = []
-    for sub in ("all", "cn", "co", "ds", "os"):
+    for sub in ("all", "cn", "co", "ds", "os", "stages"):
         d = JSON_DATA_DIR / sub
         if d.is_dir():
             targets.extend(sorted(d.glob("*.json")))

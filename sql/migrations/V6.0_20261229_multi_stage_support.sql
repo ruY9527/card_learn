@@ -34,3 +34,26 @@ WHERE NOT EXISTS (SELECT 1 FROM biz_major WHERE major_name = '大学英语四六
 INSERT INTO biz_major (major_name, stage_code, stage_name, sort_order, description, status)
 SELECT '高等数学基础', 'COLLEGE', '大学学习', 20, '覆盖极限、导数、微分、积分与级数核心定理及公式', '0'
 WHERE NOT EXISTS (SELECT 1 FROM biz_major WHERE major_name = '高等数学基础');
+
+-- 幂等初始化 v6.0 跨学段示范科目（与 sql/json/stages/*.json 的 subject_id 严格对齐）
+INSERT INTO biz_subject (subject_id, major_id, subject_name, order_num)
+SELECT 101, major_id, '初中数学', 1 FROM biz_major WHERE major_name = '初中数理化精要'
+  AND NOT EXISTS (SELECT 1 FROM biz_subject WHERE subject_id = 101);
+INSERT INTO biz_subject (subject_id, major_id, subject_name, order_num)
+SELECT 102, major_id, '初中物理', 2 FROM biz_major WHERE major_name = '初中数理化精要'
+  AND NOT EXISTS (SELECT 1 FROM biz_subject WHERE subject_id = 102);
+INSERT INTO biz_subject (subject_id, major_id, subject_name, order_num)
+SELECT 103, major_id, '初中化学', 3 FROM biz_major WHERE major_name = '初中数理化精要'
+  AND NOT EXISTS (SELECT 1 FROM biz_subject WHERE subject_id = 103);
+INSERT INTO biz_subject (subject_id, major_id, subject_name, order_num)
+SELECT 201, major_id, '高中物理', 1 FROM biz_major WHERE major_name = '高中物理化学核心'
+  AND NOT EXISTS (SELECT 1 FROM biz_subject WHERE subject_id = 201);
+INSERT INTO biz_subject (subject_id, major_id, subject_name, order_num)
+SELECT 202, major_id, '高中化学', 2 FROM biz_major WHERE major_name = '高中物理化学核心'
+  AND NOT EXISTS (SELECT 1 FROM biz_subject WHERE subject_id = 202);
+INSERT INTO biz_subject (subject_id, major_id, subject_name, order_num)
+SELECT 301, major_id, '大学英语四六级', 1 FROM biz_major WHERE major_name = '大学英语四六级高频'
+  AND NOT EXISTS (SELECT 1 FROM biz_subject WHERE subject_id = 301);
+INSERT INTO biz_subject (subject_id, major_id, subject_name, order_num)
+SELECT 302, major_id, '高等数学', 1 FROM biz_major WHERE major_name = '高等数学基础'
+  AND NOT EXISTS (SELECT 1 FROM biz_subject WHERE subject_id = 302);

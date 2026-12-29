@@ -78,7 +78,11 @@ public class MiniCatalogServiceImpl implements MiniCatalogService {
 
     @Override
     public List<MiniMajorDTO> listMajors(String stageCode) {
+        boolean hasFilter = stageCode != null && !stageCode.trim().isEmpty();
         LearningStage filter = LearningStage.fromCode(stageCode);
+        if (hasFilter && filter == null) {
+            return Collections.emptyList();
+        }
         List<BizMajor> majors;
         if (filter != null) {
             majors = majorService.lambdaQuery()

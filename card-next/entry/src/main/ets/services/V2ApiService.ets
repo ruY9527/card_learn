@@ -2,9 +2,13 @@
 import { HttpService } from './HttpService'
 import {
   V2MapResult, V2FsrsCardPreviewVO, V2FsrsForecastVO, V2FsrsProfileVO, V2FsrsRescheduleVO,
-  V2RoadmapSummaryVO, V2ExamPaperVO, V2ExamStartVO, V2ExamReportVO, V2ExamAttemptVO,
-  V2CardGraphVO, V2SubjectGraphVO, V2RagAskVO, V2PlazaDeckVO, V2PlazaImportVO,
-  V2ReferralVO, V2StudyGroupVO, V2EssayGradeVO, V2RelatedCardVO, V2AudioPlaylistVO,
+  V2FsrsCalibrateResultVO, V2FsrsMigrateResultVO, V2FsrsSettingsVO,
+  V2RoadmapSummaryVO, V2RoadmapDetailVO, V2RoadmapTodayVO,
+  V2ExamPaperVO, V2ExamStartVO, V2ExamReportVO, V2ExamAttemptVO, V2ExamAttemptSummaryVO,
+  V2CardGraphVO, V2SubjectGraphVO, V2GraphEdgeVO, V2KnowledgeGraphVO,
+  V2RagAskVO, V2PlazaDeckVO, V2PlazaImportVO,
+  V2ReferralVO, V2StudyGroupVO, V2GroupRankingVO, V2EssayGradeVO,
+  V2RelatedCardVO, V2SimilarCardVO, V2AudioPlaylistVO, V2AudioPlaylistItemVO,
   V2SprintRiskReportVO, V2SprintCheatSheetVO, V2FocusSessionVO, V2FocusGroupVO,
   V3TutorSessionVO, V3TutorMessageVO, V3TutorReplyVO, V3GroupPresenceVO, V3GroupCheerVO,
   V3RoadmapListItemVO, V3RoadmapDetailVO, V3IcsExportVO, V3WrongWeeklyDigestVO,

@@ -3,9 +3,19 @@ import { ref, computed } from 'vue'
 import request from '@/api/request'
 import type { SysMenu } from '@/api/types'
 
+function readLocalUserInfo(): any {
+  try {
+    const raw = localStorage.getItem('userInfo')
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    localStorage.removeItem('userInfo')
+    return null
+  }
+}
+
 export const useUserStore = defineStore('user', () => {
   const token = ref<string>(localStorage.getItem('token') || '')
-  const userInfo = ref<any>(JSON.parse(localStorage.getItem('userInfo') || 'null'))
+  const userInfo = ref<any>(readLocalUserInfo())
   const menus = ref<SysMenu[]>([])
   const dynamicRouteNames = ref<string[]>([])
 

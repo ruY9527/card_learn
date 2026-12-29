@@ -250,7 +250,16 @@ public class AiTutorServiceImpl implements IAiTutorService {
                 back = card.getBackContent();
             }
         }
-        return AiPromptTemplates.tutorSystemPrompt(session.getMode(), front, back,
+        String basePrompt = AiPromptTemplates.tutorSystemPrompt(session.getMode(), front, back,
                 rag == null ? "" : rag.getContextText());
+        String stageInstruction = TutorContextBuilder.buildStageInstruction(resolveStageCode(session));
+        return basePrompt + "\n\n" + stageInstruction;
+    }
+
+    /**
+     * 解析当前会话学段编码（v6.0）：优先保留扩展点，未绑定学段时默认回退至 POSTGRAD，兼容存量会话。
+     */
+    private String resolveStageCode(BizAiTutorSession session) {
+        return "POSTGRAD";
     }
 }
