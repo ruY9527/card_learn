@@ -139,7 +139,8 @@ public class AiTutorServiceImpl implements IAiTutorService {
             } else {
                 quotaConsumed = true;
                 RagContextRetriever.RagBundle rag = ragContextRetriever.retrieve(userId, session.getCardId());
-                LlmChatRequest request = contextBuilder.buildRequest(config, buildSystemPrompt(session, rag), history, content);
+                String requestedStage = dto == null ? null : dto.getStageCode();
+                LlmChatRequest request = contextBuilder.buildRequest(config, buildSystemPrompt(session, rag, requestedStage), history, content);
                 response = llmClient.chat(config, request);
                 replyContent = response.getContent() == null ? "" : response.getContent().trim();
                 if (replyContent.isEmpty()) {
@@ -240,7 +241,7 @@ public class AiTutorServiceImpl implements IAiTutorService {
         return message;
     }
 
-    private String buildSystemPrompt(BizAiTutorSession session, RagContextRetriever.RagBundle rag) {
+    private String buildSystemPrompt(BizAiTutorSession session, RagContextRetriever.RagBundle rag, String stageCode) {
         String front = null;
         String back = null;
         if (session.getCardId() != null) {
@@ -252,14 +253,17 @@ public class AiTutorServiceImpl implements IAiTutorService {
         }
         String basePrompt = AiPromptTemplates.tutorSystemPrompt(session.getMode(), front, back,
                 rag == null ? "" : rag.getContextText());
-        String stageInstruction = TutorContextBuilder.buildStageInstruction(resolveStageCode(session));
+        String stageInstruction = TutorContextBuilder.buildStageInstruction(resolveStageCode(session, stageCode));
         return basePrompt + "\n\n" + stageInstruction;
     }
 
     /**
-     * 解析当前会话学段编码（v6.0）：优先保留扩展点，未绑定学段时默认回退至 POSTGRAD，兼容存量会话。
+     * 解析当前会话学段编码（v6.4）：优先使用前端透传学段，未传入时安全回退 POSTGRAD。
      */
-    private String resolveStageCode(BizAiTutorSession session) {
+    private String resolveStageCode(BizAiTutorSession session, String stageCode) {
+        if (stageCode != null && !stageCode.trim().isEmpty()) {
+            return stageCode.trim().toUpperCase();
+        }
         return "POSTGRAD";
     }
 }

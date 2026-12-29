@@ -14,4 +14,7 @@ public class TutorMessageSendDTO implements Serializable {
 
     /** 用户追问内容（1-2000 字） */
     private String content;
+
+    /** 可选学段编码（v6.4：MIDDLE/HIGH/COLLEGE/POSTGRAD/CERT/GENERAL），为空时默认回退 POSTGRAD */
+    private String stageCode;
 }

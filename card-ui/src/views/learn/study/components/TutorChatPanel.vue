@@ -77,6 +77,7 @@ import {
   type TutorSessionVO
 } from '@/api/tutor'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
+import { readStoredStageCode } from '@/utils/stageWorkspace'
 
 const props = defineProps<{ cardId: number | null }>()
 const emit = defineEmits<{ (e: 'jump-card', cardId: number): void }>()
@@ -161,7 +162,7 @@ const handleSend = async () => {
   sending.value = true
   degradeTip.value = ''
   try {
-    const res = await sendTutorMessage(activeSessionId.value, content)
+    const res = await sendTutorMessage(activeSessionId.value, content, readStoredStageCode() || undefined)
     inputText.value = ''
     messages.value.push(res.data.userMessage, res.data.assistantMessage)
     if (res.data.degraded) {

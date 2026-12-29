@@ -19,6 +19,7 @@ Page({
     messages: [],
     inputText: '',
     weakTag: '',
+    stageCode: '',
     sending: false,
     degradeTip: '',
     scrollToId: ''
@@ -26,10 +27,14 @@ Page({
 
   onLoad(options) {
     const rawTag = options && options.weakTag ? decodeURIComponent(options.weakTag).trim() : ''
+    const rawStage = options && options.stageCode ? decodeURIComponent(options.stageCode).trim().toUpperCase() : ''
+    const patch = {}
+    if (rawStage) patch.stageCode = rawStage
     if (rawTag) {
-      const starter = `我正在进行薄弱标签「${rawTag}」的专项特训。请先用 1~2 个关键问题诊断我是否真正理解它的核心概念和易错点，再逐步引导我掌握。`
-      this.setData({ weakTag: rawTag, inputText: starter })
+      patch.weakTag = rawTag
+      patch.inputText = `我正在进行薄弱标签「${rawTag}」的专项特训。请先用 1~2 个关键问题诊断我是否真正理解它的核心概念和易错点，再逐步引导我掌握。`
     }
+    if (Object.keys(patch).length > 0) this.setData(patch)
     this.loadSessions()
   },
 
@@ -121,7 +126,7 @@ Page({
     const sessionId = this.data.sessionId
     if (!content || !sessionId || this.data.sending) return
     this.setData({ sending: true, degradeTip: '' })
-    sendTutorMessage(sessionId, content).then((res) => {
+    sendTutorMessage(sessionId, content, this.data.stageCode || undefined).then((res) => {
       const data = (res && res.data) || {}
       const messages = this.data.messages.concat([data.userMessage, data.assistantMessage]).filter(Boolean)
       const last = messages[messages.length - 1]

@@ -59,7 +59,12 @@ const createV2Apis = (request) => ({
   listTutorSessions: () => request({ url: '/ai/tutor/sessions', needAuth: true }),
   createTutorSession: (data = {}) => request({ url: '/ai/tutor/sessions', method: 'POST', data, needAuth: true }),
   listTutorMessages: (sessionId) => request({ url: `/ai/tutor/sessions/${sessionId}/messages`, needAuth: true }),
-  sendTutorMessage: (sessionId, content) => request({ url: `/ai/tutor/sessions/${sessionId}/messages`, method: 'POST', data: { content }, needAuth: true }),
+  sendTutorMessage: (sessionId, content, stageCode) => request({
+    url: `/ai/tutor/sessions/${sessionId}/messages`,
+    method: 'POST',
+    data: stageCode ? { content, stageCode } : { content },
+    needAuth: true
+  }),
   deleteTutorSession: (sessionId) => request({ url: `/ai/tutor/sessions/${sessionId}`, method: 'DELETE', needAuth: true }),
   getGroupPresence: (groupId) => request({ url: `/community/groups/${groupId}/presence`, needAuth: true }),
   cheerGroupMember: (groupId, targetUserId) => request({ url: `/community/groups/${groupId}/cheer`, method: 'POST', data: { targetUserId }, needAuth: true }),

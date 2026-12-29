@@ -177,7 +177,7 @@
         <el-radio-button value="year">年度复盘</el-radio-button>
       </el-radio-group>
       <div v-if="milestoneCard" class="milestone-card" v-loading="milestoneLoading">
-        <h3>考研备战战报 · {{ milestoneRangeLabel }}</h3>
+        <h3>{{ stageMeta.stageName }}战报 · {{ milestoneRangeLabel }}</h3>
         <el-descriptions :column="2" border>
           <el-descriptions-item label="学习天数">{{ milestoneCard.studyDays }} 天</el-descriptions-item>
           <el-descriptions-item label="最长连胜">{{ milestoneCard.maxStreak }} 天</el-descriptions-item>

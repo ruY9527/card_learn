@@ -50,10 +50,12 @@ export const listTutorMessages = (sessionId: number) => {
   return request.get<any, { data: TutorMessageVO[] }>(`/ai/tutor/sessions/${sessionId}/messages`)
 }
 
-export const sendTutorMessage = (sessionId: number, content: string) => {
-  return request.post<any, { data: TutorReplyVO }>(`/ai/tutor/sessions/${sessionId}/messages`, { content }, {
-    timeout: 120000
-  })
+export const sendTutorMessage = (sessionId: number, content: string, stageCode?: string) => {
+  return request.post<any, { data: TutorReplyVO }>(
+    `/ai/tutor/sessions/${sessionId}/messages`,
+    stageCode ? { content, stageCode } : { content },
+    { timeout: 120000 }
+  )
 }
 
 export const deleteTutorSession = (sessionId: number) => {

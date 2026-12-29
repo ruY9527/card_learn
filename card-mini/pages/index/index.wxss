@@ -1082,3 +1082,28 @@
   color: var(--color-text-muted);
   margin-top: 6rpx;
 }
+
+/* v6.4 全学段切换栏 */
+.stage-scroll {
+  display: flex;
+  flex-direction: row;
+  white-space: nowrap;
+  padding: 8rpx 24rpx 12rpx;
+}
+.stage-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 10rpx 24rpx;
+  margin-right: 12rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  color: #4b5563;
+  background: #f3f4f6;
+}
+.stage-chip.active {
+  color: #ffffff;
+  background: #4f63f0;
+  font-weight: 600;
+}
