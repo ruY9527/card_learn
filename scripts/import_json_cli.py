@@ -24,6 +24,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 JSON_ALL_DIR = REPO_ROOT / "sql" / "json" / "all"
+JSON_STAGES_DIR = REPO_ROOT / "sql" / "json" / "stages"
 SCHEMA_SQL_FILE = REPO_ROOT / "sql" / "card_learn_latest.sql"
 GENERATED_COLUMNS = ("subject_id", "front_content", "back_content", "difficulty_level", "audit_status", "del_flag")
 
@@ -33,6 +34,15 @@ SUBJECT_FILES: Dict[str, Tuple[str, int]] = {
     "ds": ("ds_all.json", 3),
     "os": ("os_all.json", 4),
     "308": ("nursing_all_clean.json", 5),
+}
+
+STAGE_PACK_FILES: Dict[str, str] = {
+    "middle": "middle_core.json",
+    "high": "high_stem.json",
+    "cet": "college_cet.json",
+    "math": "college_math.json",
+    "cert": "cert_general.json",
+    "general": "general_skills.json",
 }
 
 
@@ -49,14 +59,18 @@ def normalize_question(raw: str) -> str:
 
 
 def load_subject_cards(subject: str, subject_id_override: int | None = None) -> List[dict]:
-    if subject not in SUBJECT_FILES:
-        raise ValueError(f"Unsupported subject '{subject}'. Choose from: {', '.join(sorted(SUBJECT_FILES))}")
-    filename, default_sid = SUBJECT_FILES[subject]
-    path = JSON_ALL_DIR / filename
+    if subject in STAGE_PACK_FILES:
+        path = JSON_STAGES_DIR / STAGE_PACK_FILES[subject]
+        default_sid = None
+    elif subject in SUBJECT_FILES:
+        filename, default_sid = SUBJECT_FILES[subject]
+        path = JSON_ALL_DIR / filename
+    else:
+        valid = sorted(list(SUBJECT_FILES.keys()) + list(STAGE_PACK_FILES.keys()))
+        raise ValueError(f"Unsupported subject '{subject}'. Choose from: {', '.join(valid)}")
     if not path.exists():
         raise FileNotFoundError(f"Dataset missing: {path}")
     raw_items = json.loads(path.read_text(encoding="utf-8-sig"))
-    sid = subject_id_override if subject_id_override is not None else default_sid
     seen = set()
     cleaned: List[dict] = []
     for item in raw_items:
@@ -72,6 +86,8 @@ def load_subject_cards(subject: str, subject_id_override: int | None = None) -> 
             diff = max(1, min(5, int(item.get("difficulty_level") or 3)))
         except (TypeError, ValueError):
             diff = 3
+        item_sid = int(item["subject_id"]) if (subject in STAGE_PACK_FILES and item.get("subject_id") is not None) else default_sid
+        sid = subject_id_override if subject_id_override is not None else item_sid
         cleaned.append({
             "subject": subject,
             "subject_id": sid,
@@ -160,7 +176,8 @@ def verify_schema_columns(schema_path: Path = SCHEMA_SQL_FILE) -> List[str]:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Card Learn JSON dataset dry-run & idempotent SQL generator")
-    p.add_argument("--subject", default="all", choices=sorted(list(SUBJECT_FILES.keys()) + ["all"]))
+    all_keys = sorted(list(SUBJECT_FILES.keys()) + list(STAGE_PACK_FILES.keys()))
+    p.add_argument("--subject", default="all", choices=sorted(all_keys + ["all", "stages"]))
     p.add_argument("--subject-id", type=int, default=None, help="Override subject_id when importing a single subject")
     p.add_argument("--target", default="dry-run", choices=["dry-run", "sql"])
     p.add_argument("--out", default=None, help="Output SQL path when --target sql")
@@ -180,8 +197,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         print(f"Schema check OK: biz_card covers {', '.join(GENERATED_COLUMNS)}")
 
-    subjects = sorted(SUBJECT_FILES.keys()) if args.subject == "all" else [args.subject]
-    if args.subject == "all" and args.subject_id is not None:
+    if args.subject == "all":
+        subjects = sorted(SUBJECT_FILES.keys())
+    elif args.subject == "stages":
+        subjects = sorted(STAGE_PACK_FILES.keys())
+    else:
+        subjects = [args.subject]
+    if args.subject in ("all", "stages") and args.subject_id is not None:
         print("ERROR: --subject-id can only be used with a single --subject", file=sys.stderr)
         return 2
 

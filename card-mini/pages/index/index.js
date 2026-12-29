@@ -1,5 +1,6 @@
 // pages/index/index.js
 const {
+  getLearningStages,
   getMajorList,
   getSubjectList,
   getSprintConfig,
@@ -16,6 +17,8 @@ const {
 
 Page({
   data: {
+    stages: [],
+    activeStageCode: '',
     majorList: [],
     filteredMajorList: [], // 搜索过滤后的专业列表
     currentMajor: null,
@@ -245,9 +248,29 @@ Page({
     })
   },
 
+  // 切换学段筛选学习方向（v6.1）
+  onSelectStage(e) {
+    const stageCode = (e && e.currentTarget && e.currentTarget.dataset.code) || ''
+    this.setData({ activeStageCode: stageCode })
+    getMajorList(stageCode).then(res => {
+      const majorList = (res && res.data) || []
+      this.setData({ majorList, filteredMajorList: majorList })
+    }).catch(() => {
+      this.setData({ majorList: [], filteredMajorList: [] })
+    })
+  },
+
   // 初始化页面（只在onLoad时调用一次）
   initializePage() {
     this.setData({ loading: true })
+
+    // 加载全学段列表（v6.1）
+    getLearningStages().then(stageRes => {
+      const stages = (stageRes && stageRes.data) || []
+      this.setData({ stages })
+    }).catch(() => {
+      this.setData({ stages: [] })
+    })
 
     // 获取专业列表
     getMajorList().then(majorRes => {

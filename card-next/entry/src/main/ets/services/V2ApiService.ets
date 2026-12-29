@@ -457,6 +457,18 @@ export class V2ApiService {
     const res = await HttpService.get<V3UnifiedSearchVO>('/learning/search', params)
     return res.data
   }
+
+  // v6.1 全学段目录接口（公开、向后兼容）
+  static async learningStages(): Promise<Record<string, Object>[]> {
+    const res = await HttpService.get<Record<string, Object>[]>('/miniprogram/stages')
+    return res.data || []
+  }
+
+  static async majorsByStage(stageCode?: string): Promise<Record<string, Object>[]> {
+    const params: Record<string, string> = stageCode ? { stageCode } : {}
+    const res = await HttpService.get<Record<string, Object>[]>('/miniprogram/majors', params)
+    return res.data || []
+  }
 }
 
 // ---------- v2.9 专注番茄钟 / 就绪度 / 战报 VO ----------

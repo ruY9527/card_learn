@@ -682,6 +682,26 @@ final class V2ApiService: BaseApiService {
         let request = try buildRequest(path: "/learning/search", queryItems: items, method: "GET", body: nil, token: token)
         return try await sendData(request, error: "全局搜索失败")
     }
+
+    // MARK: - v6.1 全学段目录接口（向后兼容）
+
+    /// GET /miniprogram/stages
+    func learningStages() async throws -> [[String: Any]] {
+        let request = try buildRequest(path: "/miniprogram/stages", method: "GET", body: nil, token: "")
+        let obj = try await sendJSON(request, error: "获取学段列表失败")
+        return (obj["data"] as? [[String: Any]]) ?? []
+    }
+
+    /// GET /miniprogram/majors?stageCode=...
+    func majorsByStage(stageCode: String? = nil) async throws -> [[String: Any]] {
+        var items: [URLQueryItem]? = nil
+        if let code = stageCode, !code.isEmpty {
+            items = [URLQueryItem(name: "stageCode", value: code)]
+        }
+        let request = try buildRequest(path: "/miniprogram/majors", queryItems: items, method: "GET", body: nil, token: "")
+        let obj = try await sendJSON(request, error: "获取学习方向失败")
+        return (obj["data"] as? [[String: Any]]) ?? []
+    }
 }
 
 // MARK: - v1.9 - v2.3 VO 契约（字段名逐字对齐后端）

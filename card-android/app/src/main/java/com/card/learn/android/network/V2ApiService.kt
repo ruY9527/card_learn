@@ -523,5 +523,14 @@ interface V2ApiService {
         @Query("limit") limit: Int? = null,
         @Header("Authorization") token: String
     ): APIResponse<V3UnifiedSearchVO>
+
+    // ---------- v6.1 全学段目录接口（公开、向后兼容） ----------
+    @GET("miniprogram/stages")
+    suspend fun learningStages(): APIResponse<List<Map<String, Any>>>
+
+    @GET("miniprogram/majors")
+    suspend fun majorsByStage(
+        @Query("stageCode") stageCode: String? = null
+    ): APIResponse<List<Map<String, Any>>>
 }
 
