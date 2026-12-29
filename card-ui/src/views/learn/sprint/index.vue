@@ -7,8 +7,8 @@
         <el-button type="warning" plain @click="$router.push({ path: '/learn/focus', query: { minutes: 30, mode: 'sprint' } })">
           一键 30 分钟高危突击
         </el-button>
-        <el-button @click="$router.push('/learn/sprint/print')">A4 打印排版</el-button>
-        <el-button type="primary" @click="downloadCheatSheet">导出 Markdown 速查表</el-button>
+        <el-button :disabled="items.length === 0" @click="$router.push('/learn/sprint/print')">A4 打印排版</el-button>
+        <el-button type="primary" :disabled="items.length === 0" @click="downloadCheatSheet">导出 Markdown 速查表</el-button>
       </div>
     </div>
 
@@ -77,8 +77,17 @@ const loadReport = async () => {
 }
 
 const downloadCheatSheet = async () => {
+  if (items.value.length === 0) {
+    ElMessage.warning('当前暂无可导出的高危考点')
+    return
+  }
   const res = await getSprintCheatSheet({ topK: 30 })
-  downloadTextFile(res.data || '', 'sprint-cheat-sheet.md')
+  const content = (res.data || '').trim()
+  if (!content) {
+    ElMessage.warning('当前暂无可导出的高危考点')
+    return
+  }
+  downloadTextFile(content, 'sprint-cheat-sheet.md')
   ElMessage.success('已导出考前速查讲义 sprint-cheat-sheet.md')
 }
 

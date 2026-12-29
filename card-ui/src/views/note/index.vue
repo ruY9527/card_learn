@@ -7,7 +7,7 @@
             <span class="header-title">笔记管理</span>
             <el-tag size="small" type="info" effect="plain" round>共 {{ total }} 篇</el-tag>
           </div>
-          <el-button type="primary" plain :icon="Download" @click="handleExport">导出笔记</el-button>
+          <el-button type="primary" plain :icon="Download" :disabled="total === 0" @click="handleExport">导出笔记</el-button>
         </div>
       </template>
 

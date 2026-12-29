@@ -42,7 +42,7 @@ const calcPercent = (deck: UserDeckVO) => {
 </script>
 
 <style scoped lang="scss">
-.deck-strip-section { max-width: 1200px; margin: 0 auto; padding: 24px 32px 0; }
+.deck-strip-section { max-width: min(1680px, 94vw); margin: 0 auto; padding: 24px 32px 0; }
 .strip-head {
   display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
   h3 { margin: 0; font-size: 16px; font-weight: 600; color: #1a1a2e; }

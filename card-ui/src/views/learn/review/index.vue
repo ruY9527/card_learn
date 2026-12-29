@@ -208,7 +208,7 @@ onMounted(() => { loadQueue(); loadProfile(); loadFsrsSettings(); loadForecast()
 </script>
 
 <style scoped>
-.learn-subpage { max-width: 1120px; margin: 0 auto; padding: 20px; }
+.learn-subpage { max-width: min(1680px, 94vw); margin: 0 auto; padding: 20px; }
 .subpage-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .header-ops { display: flex; gap: 8px; flex-wrap: wrap; }
 .overload-bar { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }

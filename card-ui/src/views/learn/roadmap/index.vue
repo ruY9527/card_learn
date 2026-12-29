@@ -222,6 +222,10 @@ const handleExportIcs = async () => {
   try {
     const res = await exportRoadmapIcs()
     const data = res.data
+    if (!data?.eventCount || !data?.content) {
+      ElMessage.warning('当前路线图暂无可导出的日程事件')
+      return
+    }
     downloadTextFile(data.content, data.fileName, data.mimeType || 'text/calendar;charset=utf-8')
     ElMessage.success(`已导出 ${data.eventCount} 个日程事件，可导入手机日历`)
   } catch {
@@ -269,7 +273,7 @@ onMounted(async () => {
 
 <style scoped>
 .roadmap-page {
-  max-width: 1120px;
+  max-width: min(1680px, 94vw);
   margin: 0 auto;
   padding: 20px;
 }

@@ -40,7 +40,7 @@ defineProps<{
 </script>
 
 <style scoped lang="scss">
-.stats-section { max-width: 1200px; margin: 0 auto; padding: 24px 32px; }
+.stats-section { max-width: min(1680px, 94vw); margin: 0 auto; padding: 24px 32px; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 
 .stat-card {

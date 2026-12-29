@@ -55,7 +55,7 @@ const focusPercent = computed(() => Math.max(0, Math.min(100, Math.round((todayF
 </script>
 
 <style scoped lang="scss">
-.goal-section { max-width: 1200px; margin: 0 auto; padding: 16px 32px 0; }
+.goal-section { max-width: min(1680px, 94vw); margin: 0 auto; padding: 16px 32px 0; }
 .goal-card { border-radius: 16px; border: 1px solid #f0f0f0; }
 .goal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .goal-title { font-size: 15px; font-weight: 600; color: #1a1a2e; }

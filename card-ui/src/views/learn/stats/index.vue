@@ -319,7 +319,7 @@ onMounted(loadAll)
 
 <style scoped>
 .learn-subpage {
-  max-width: 1120px;
+  max-width: min(1680px, 94vw);
   margin: 0 auto;
   padding: 20px;
 }

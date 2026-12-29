@@ -59,7 +59,7 @@ const router = useRouter()
 
 <style scoped lang="scss">
 .briefing-section {
-  max-width: 1200px;
+  max-width: min(1680px, 94vw);
   margin: 0 auto;
   padding: 24px 32px 0;
 }

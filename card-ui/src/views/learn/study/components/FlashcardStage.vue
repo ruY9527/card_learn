@@ -350,7 +350,7 @@ const handleClozeClick = (event: MouseEvent) => {
 
 .study-card {
   width: 100%;
-  min-height: 390px;
+  min-height: clamp(390px, 50vh, 560px);
   position: relative;
   cursor: pointer;
   transform-style: preserve-3d;

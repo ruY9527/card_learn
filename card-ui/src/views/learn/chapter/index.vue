@@ -117,7 +117,7 @@ onMounted(async () => {
 }
 
 .page-nav {
-  max-width: 1000px;
+  max-width: min(1680px, 94vw);
   margin: 0 auto;
   padding: 20px 24px;
   display: flex;
@@ -133,7 +133,7 @@ onMounted(async () => {
 }
 
 .chapter-body {
-  max-width: 1000px;
+  max-width: min(1680px, 94vw);
   margin: 0 auto;
   padding: 0 24px 48px;
 }

@@ -37,7 +37,7 @@ defineProps<{
 
 <style scoped lang="scss">
 .recommend-section {
-  max-width: 1200px;
+  max-width: min(1680px, 94vw);
   margin: 0 auto;
   padding: 40px 32px 0;
 }

@@ -498,7 +498,7 @@ onBeforeUnmount(() => {
 .study-page.zen-mode { background: #0f172a; padding-top: 24px; }
 .zen-exit-bar { display: flex; justify-content: center; margin-bottom: 12px; }
 .study-nav { background: var(--el-bg-color, #fff); border-bottom: 1px solid var(--el-border-color-lighter, #f0f0f0); position: sticky; top: 0; z-index: 50; }
-.nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.nav-inner { width: 100%; max-width: min(1680px, 94vw); box-sizing: border-box; margin: 0 auto; padding: 0 24px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
 .nav-left, .nav-right { display: flex; align-items: center; gap: 12px; }
 .nav-left { gap: 16px; }
 .back-btn { color: var(--el-text-color-regular, #666); font-size: 14px; display: flex; align-items: center; gap: 4px; &:hover { color: var(--el-color-primary, #667eea); } }
@@ -507,16 +507,18 @@ onBeforeUnmount(() => {
 .chapter-filter { width: 160px; }
 
 .study-workspace {
-  max-width: 1180px;
+  width: 100%;
+  max-width: min(1680px, 94vw);
+  box-sizing: border-box;
   margin: 0 auto;
-  padding: 8px 32px 40px;
+  padding: 12px 24px 48px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 310px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 23vw, 380px);
+  gap: 28px;
   align-items: start;
 
   &.zen-workspace {
-    max-width: 720px;
+    max-width: min(980px, 92vw);
     grid-template-columns: minmax(0, 1fr);
   }
 }

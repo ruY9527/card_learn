@@ -238,7 +238,7 @@ onMounted(async () => {
 <style scoped lang="scss">
 .learn-home { min-height: 100vh; background: #f5f7fb; padding-bottom: 80px; }
 .learn-nav { background: #fff; border-bottom: 1px solid #f0f0f0; position: sticky; top: 0; z-index: 50; }
-.nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.nav-inner { max-width: min(1680px, 94vw); margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
 
 .nav-brand {
   display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: #1a1a2e;
@@ -255,8 +255,8 @@ onMounted(async () => {
   .user-avatar { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; font-weight: 600; }
 }
 
-.welcome-section { max-width: 1200px; margin: 0 auto; padding: 28px 32px 0; box-sizing: border-box; }
-.stage-bar-wrap { max-width: 1200px; margin: 16px auto 0; padding: 0 32px; box-sizing: border-box; }
+.welcome-section { max-width: min(1680px, 94vw); margin: 0 auto; padding: 28px 32px 0; box-sizing: border-box; }
+.stage-bar-wrap { max-width: min(1680px, 94vw); margin: 16px auto 0; padding: 0 32px; box-sizing: border-box; }
 .welcome-inner {
   position: relative;
   overflow: hidden;

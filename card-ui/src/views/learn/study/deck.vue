@@ -14,11 +14,11 @@
         <el-button :type="shuffled ? 'primary' : 'default'" plain size="small" @click="toggleShuffle">
           {{ shuffled ? '已乱序' : '乱序' }}
         </el-button>
-        <el-button plain size="small" @click="goQuiz">快测</el-button>
+        <el-button plain size="small" :disabled="cards.length === 0" @click="goQuiz">快测</el-button>
         <el-button plain size="small" @click="zenMode = !zenMode">
           {{ zenMode ? '退出专注' : '专注模式 (F)' }}
         </el-button>
-        <el-button plain size="small" @click="goPrint">A4 打印</el-button>
+        <el-button plain size="small" :disabled="cards.length === 0" @click="goPrint">A4 打印</el-button>
       </div>
     </header>
 

@@ -175,7 +175,7 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .heatmap-page { min-height: 100vh; background: #f5f7fb; }
 .heatmap-nav { background: #fff; border-bottom: 1px solid #f0f0f0; position: sticky; top: 0; z-index: 50; }
-.nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+.nav-inner { max-width: min(1680px, 94vw); margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
 .nav-left { display: flex; align-items: center; gap: 16px; }
 .back-btn { color: #666; font-size: 14px; display: flex; align-items: center; gap: 4px; &:hover { color: #667eea; } }
 .page-title { font-size: 18px; font-weight: 600; color: #1a1a2e; margin: 0; }
