@@ -561,14 +561,18 @@ DROP TABLE IF EXISTS `biz_major`;
 CREATE TABLE `biz_major` (
   `major_id` bigint NOT NULL AUTO_INCREMENT COMMENT '专业ID',
   `major_name` varchar(50) NOT NULL COMMENT '专业名称(如: 408计算机)',
+  `stage_code` varchar(32) NOT NULL DEFAULT 'POSTGRAD' COMMENT '学段编码(MIDDLE/HIGH/COLLEGE/POSTGRAD/CERT/GENERAL)',
+  `stage_name` varchar(32) NOT NULL DEFAULT '考研备考' COMMENT '学段名称',
+  `sort_order` int NOT NULL DEFAULT '100' COMMENT '排序号(越小越靠前)',
   `description` text COMMENT '专业描述',
   `status` char(1) DEFAULT '0' COMMENT '状态',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `create_by` bigint DEFAULT NULL COMMENT '创建人',
   `update_by` bigint DEFAULT NULL COMMENT '修改人',
-  PRIMARY KEY (`major_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='专业信息表';
+  PRIMARY KEY (`major_id`),
+  KEY `idx_stage_code` (`stage_code`)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='专业与学习方向信息表';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -577,7 +581,13 @@ CREATE TABLE `biz_major` (
 
 LOCK TABLES `biz_major` WRITE;
 /*!40000 ALTER TABLE `biz_major` DISABLE KEYS */;
-INSERT INTO `biz_major` VALUES (1,'408计算机考研','计算机学科专业基础综合考试','0','2026-04-30 17:31:38',NULL,NULL,NULL),(2,'308护理综合考研','护理学专业综合考试，包含护理学基础、内科护理学、外科护理学三大科目','0','2026-04-30 17:32:38',NULL,NULL,NULL);
+INSERT INTO `biz_major` (`major_id`, `major_name`, `stage_code`, `stage_name`, `sort_order`, `description`, `status`, `create_time`, `update_time`, `create_by`, `update_by`) VALUES
+(1,'408计算机考研','POSTGRAD','考研备考',10,'计算机学科专业基础综合考试','0','2026-04-30 17:31:38',NULL,NULL,NULL),
+(2,'308护理综合考研','POSTGRAD','考研备考',20,'护理学专业综合考试，包含护理学基础、内科护理学、外科护理学三大科目','0','2026-04-30 17:32:38',NULL,NULL,NULL),
+(3,'初中数理化精要','MIDDLE','初中学习',10,'覆盖中考数学、物理、化学核心公式与高频易错概念','0','2026-12-29 10:56:00',NULL,NULL,NULL),
+(4,'高中物理化学核心','HIGH','高中学习',10,'覆盖高考物理与化学核心定律、公式及解题要点','0','2026-12-29 10:56:00',NULL,NULL,NULL),
+(5,'大学英语四六级高频','COLLEGE','大学学习',10,'覆盖 CET-4/6 核心语法、高频词汇辨析与写作句型','0','2026-12-29 10:56:00',NULL,NULL,NULL),
+(6,'高等数学基础','COLLEGE','大学学习',20,'覆盖极限、导数、微分、积分与级数核心定理及公式','0','2026-12-29 10:56:00',NULL,NULL,NULL);
 /*!40000 ALTER TABLE `biz_major` ENABLE KEYS */;
 UNLOCK TABLES;
 

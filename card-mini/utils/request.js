@@ -211,9 +211,16 @@ const login = (data) => {
 // ==================== 小程序专用API ====================
 
 /**
- * 获取专业列表
+ * 获取全学段列表（v6.0）
  */
-const getMajorList = () => request({ url: '/miniprogram/majors' })
+const getLearningStages = () => request({ url: '/miniprogram/stages' })
+
+/**
+ * 获取专业/学习方向列表（支持可选 stageCode 筛选）
+ * @param {string} stageCode - 学段编码（可选）
+ */
+const getMajorList = (stageCode) =>
+  request({ url: '/miniprogram/majors', data: stageCode ? { stageCode } : {} })
 
 /**
  * 获取科目列表
@@ -631,6 +638,7 @@ module.exports = {
   request,
   getCaptcha,
   login,
+  getLearningStages,
   getMajorList,
   getSubjectList,
   getCardPage,

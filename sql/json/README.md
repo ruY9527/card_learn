@@ -11,6 +11,10 @@
 | `all/ds_all.json` | 408 数据结构合集（8 章，每章 ≥ 15 张，含 `id`） | 120 |
 | `all/os_all.json` | 408 操作系统合集（5 章，每章 ≥ 15 张） | 86 |
 | `all/nursing_all_clean.json` | 308 护理综合六科权威版（v5.5 重构，零错配、零 OCR 乱码） | 220 |
+| `stages/middle_core.json` | v6.0 初中数理化精要示范卡包（`MIDDLE`） | 15 |
+| `stages/high_stem.json` | v6.0 高中物理化学核心示范卡包（`HIGH`） | 15 |
+| `stages/college_cet.json` | v6.0 大学英语四六级高频示范卡包（`COLLEGE`） | 15 |
+| `stages/college_math.json` | v6.0 高等数学微积分核心示范卡包（`COLLEGE`） | 15 |
 | `cn/`、`co/`、`ds/`、`os/` | 408 分章节 JSON（与 `all/` 100% 一致） | 合计 401 |
 | `archive/duplicate_merged/` | 早期与 `all/*_all.json` 重复的合并副本 | 4 份 |
 | `archive/308_raw_drafts/` | 308 原始/重复/未清洗草稿（含 `nursing_all.json`） | 5 份 |

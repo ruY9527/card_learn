@@ -4,6 +4,7 @@ import com.card.learn.module.content.model.dto.MiniCardDTO;
 import com.card.learn.module.content.model.dto.MiniCardQueryDTO;
 import com.card.learn.module.content.model.dto.MiniMajorDTO;
 import com.card.learn.module.content.model.dto.MiniSubjectDTO;
+import com.card.learn.module.content.model.vo.LearningStageVO;
 import com.card.learn.module.system.model.dto.SprintConfigDTO;
 import com.card.learn.common.model.PageResultVO;
 
@@ -15,9 +16,19 @@ import java.util.List;
 public interface MiniCatalogService {
 
     /**
-     * 获取专业列表
+     * 获取全学段列表（v6.0）
+     */
+    List<LearningStageVO> listStages();
+
+    /**
+     * 获取专业/学习方向列表（不传 stageCode 时返回全部，兼容旧端）
      */
     List<MiniMajorDTO> listMajors();
+
+    /**
+     * 按学段筛选专业/学习方向列表（v6.0）
+     */
+    List<MiniMajorDTO> listMajors(String stageCode);
 
     /**
      * 获取科目列表

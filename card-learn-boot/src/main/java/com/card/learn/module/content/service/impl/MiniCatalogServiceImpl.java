@@ -7,6 +7,8 @@ import com.card.learn.module.content.model.dto.MiniCardDTO;
 import com.card.learn.module.content.model.dto.MiniCardQueryDTO;
 import com.card.learn.module.content.model.dto.MiniMajorDTO;
 import com.card.learn.module.content.model.dto.MiniSubjectDTO;
+import com.card.learn.module.content.model.enums.LearningStage;
+import com.card.learn.module.content.model.vo.LearningStageVO;
 import com.card.learn.module.system.model.dto.SprintConfigDTO;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.model.entity.BizCardTag;
@@ -61,12 +63,43 @@ public class MiniCatalogServiceImpl implements MiniCatalogService {
     private final ISysConfigService configService;
 
     @Override
+    public List<LearningStageVO> listStages() {
+        List<LearningStageVO> result = new ArrayList<LearningStageVO>();
+        for (LearningStage stage : LearningStage.orderedList()) {
+            result.add(new LearningStageVO(stage.getCode(), stage.getLabel(), stage.getSubtitle(), stage.getSortOrder()));
+        }
+        return result;
+    }
+
+    @Override
     public List<MiniMajorDTO> listMajors() {
-        List<BizMajor> majors = majorService.list();
+        return listMajors(null);
+    }
+
+    @Override
+    public List<MiniMajorDTO> listMajors(String stageCode) {
+        LearningStage filter = LearningStage.fromCode(stageCode);
+        List<BizMajor> majors;
+        if (filter != null) {
+            majors = majorService.lambdaQuery()
+                    .eq(BizMajor::getStageCode, filter.getCode())
+                    .orderByAsc(BizMajor::getSortOrder)
+                    .orderByAsc(BizMajor::getMajorId)
+                    .list();
+        } else {
+            majors = majorService.lambdaQuery()
+                    .orderByAsc(BizMajor::getSortOrder)
+                    .orderByAsc(BizMajor::getMajorId)
+                    .list();
+        }
         return majors.stream().map(m -> {
             MiniMajorDTO dto = new MiniMajorDTO();
             dto.setMajorId(m.getMajorId());
             dto.setMajorName(m.getMajorName());
+            LearningStage stage = LearningStage.fromCodeOrDefault(m.getStageCode());
+            dto.setStageCode(stage.getCode());
+            dto.setStageName(m.getStageName() != null && !m.getStageName().trim().isEmpty() ? m.getStageName() : stage.getLabel());
+            dto.setSortOrder(m.getSortOrder() != null ? m.getSortOrder() : stage.getSortOrder());
             dto.setDescription(m.getDescription());
             return dto;
         }).collect(Collectors.toList());

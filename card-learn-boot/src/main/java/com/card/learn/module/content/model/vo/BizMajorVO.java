@@ -18,6 +18,12 @@ public class BizMajorVO implements Serializable {
 
     private String majorName;
 
+    private String stageCode;
+
+    private String stageName;
+
+    private Integer sortOrder;
+
     private String description;
 
     private String status;

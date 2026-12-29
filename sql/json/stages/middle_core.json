@@ -1,0 +1,122 @@
+[
+  {
+    "subject_id": 101,
+    "chapter": "初中数学核心定理",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "数学"],
+    "front_content": "勾股定理的内容及适用条件是什么？",
+    "back_content": "在直角三角形中，两条直角边的平方和等于斜边的平方，即 $a^2 + b^2 = c^2$（其中 $c$ 为斜边）。仅适用于直角三角形；其逆定理可用于判断一个三角形是否为直角三角形。"
+  },
+  {
+    "subject_id": 101,
+    "chapter": "初中数学核心定理",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "数学"],
+    "front_content": "一元二次方程的求根公式与根的判别式是什么？",
+    "back_content": "对于 $ax^2 + bx + c = 0$（$a \\neq 0$），判别式 $\\Delta = b^2 - 4ac$。\n1. 当 $\\Delta > 0$ 时，有两个不相等的实数根。\n2. 当 $\\Delta = 0$ 时，有两个相等的实数根。\n3. 当 $\\Delta < 0$ 时，无实数根。\n求根公式：$x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$。"
+  },
+  {
+    "subject_id": 101,
+    "chapter": "初中数学核心定理",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "数学"],
+    "front_content": "韦达定理（根与系数的关系）怎么表达？",
+    "back_content": "若一元二次方程 $ax^2 + bx + c = 0$（$a \\neq 0$）有实数根 $x_1, x_2$，则：\n$x_1 + x_2 = -\\frac{b}{a}$，$x_1 x_2 = \\frac{c}{a}$。"
+  },
+  {
+    "subject_id": 101,
+    "chapter": "初中数学核心定理",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "数学"],
+    "front_content": "完全平方公式和平方差公式分别是什么？",
+    "back_content": "平方差公式：$(a + b)(a - b) = a^2 - b^2$。\n完全平方公式：$(a \\pm b)^2 = a^2 \\pm 2ab + b^2$。"
+  },
+  {
+    "subject_id": 101,
+    "chapter": "初中数学核心定理",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "数学"],
+    "front_content": "相似三角形的三种常见判定方法是什么？",
+    "back_content": "1. 两角分别相等（AA）。\n2. 两边成比例且夹角相等（SAS）。\n3. 三边成比例（SSS）。\n性质：对应高、中线、角平分线及周长比等于相似比 $k$，面积比等于 $k^2$。"
+  },
+  {
+    "subject_id": 102,
+    "chapter": "初中物理基础规律",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "物理"],
+    "front_content": "欧姆定律的公式及物理意义是什么？",
+    "back_content": "公式：$I = \\frac{U}{R}$。含义：导体中的电流与导体两端的电压成正比，与导体的电阻成反比。变形公式：$U = IR$、$R = \\frac{U}{I}$（电阻是导体本身属性，不随电压电流改变）。"
+  },
+  {
+    "subject_id": 102,
+    "chapter": "初中物理基础规律",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "物理"],
+    "front_content": "串并联电路中电流、电压、电阻的基本特点对比？",
+    "back_content": "串联电路：电流处处相等；总电压等于各部分电压之和；总电阻 $R = R_1 + R_2$。\n并联电路：干路电流等于各支路电流之和；各支路电压相等；总电阻满足 $\\frac{1}{R} = \\frac{1}{R_1} + \\frac{1}{R_2}$。"
+  },
+  {
+    "subject_id": 102,
+    "chapter": "初中物理基础规律",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "物理"],
+    "front_content": "浮力计算的阿基米德原理公式是什么？",
+    "back_content": "浸在液体（或气体）中的物体受到向上的浮力，大小等于它排开液体的重力：$F_{\\text{浮}} = G_{\\text{排}} = \\rho_{\\text{液}} g V_{\\text{排}}$。"
+  },
+  {
+    "subject_id": 102,
+    "chapter": "初中物理基础规律",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "物理"],
+    "front_content": "压强定义式和液体压强公式分别是什么？",
+    "back_content": "固体/通用压强：$p = \\frac{F}{S}$（单位：Pa）。\n液体内部压强：$p = \\rho_{\\text{液}} g h$（只与液体密度和深度 $h$ 有关，与液体总重和容器形状无关）。"
+  },
+  {
+    "subject_id": 102,
+    "chapter": "初中物理基础规律",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "物理"],
+    "front_content": "凸透镜成像规律（物距 u 与焦距 f 的关系）核心口诀？",
+    "back_content": "1. $u > 2f$：倒立缩小实像（照相机）。\n2. $u = 2f$：倒立等大实像。\n3. $f < u < 2f$：倒立放大实像（投影仪）。\n4. $u = f$：不成像。\n5. $u < f$：正立放大虚像（放大镜）。"
+  },
+  {
+    "subject_id": 103,
+    "chapter": "初中化学核心概念",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "化学"],
+    "front_content": "质量守恒定律的微观本质是什么？",
+    "back_content": "化学反应前后“六个一定不变”：原子种类、原子数目、原子质量不变（微观）；元素种类、元素质量、物质总质量不变（宏观）。分子种类一定改变。"
+  },
+  {
+    "subject_id": 103,
+    "chapter": "初中化学核心概念",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "化学"],
+    "front_content": "常见酸碱指示剂（石蕊、酚酞）在酸中、碱中的变色情况？",
+    "back_content": "紫色石蕊溶液：遇酸变红，遇碱变蓝，中性保持紫色。\n无色酚酞溶液：遇酸和中性不变色，遇碱变红。"
+  },
+  {
+    "subject_id": 103,
+    "chapter": "初中化学核心概念",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "化学"],
+    "front_content": "常见金属活动性顺序表是什么？",
+    "back_content": "K Ca Na Mg Al Zn Fe Sn Pb (H) Cu Hg Ag Pt Au。\n排在氢前面的金属能置换出稀酸中的氢；排在前面的金属能将后面的金属从其盐溶液中置换出来（K/Ca/Na 除外）。"
+  },
+  {
+    "subject_id": 103,
+    "chapter": "初中化学核心概念",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "化学"],
+    "front_content": "实验室制取氧气、二氧化碳、氢气常用药品分别是什么？",
+    "back_content": "氧气：过氧化氢溶液与二氧化锰（或高锰酸钾加热 / 氯酸钾与二氧化锰）。\n二氧化碳：大理石（或石灰石）与稀盐酸。\n氢气：锌粒与稀硫酸。"
+  },
+  {
+    "subject_id": 103,
+    "chapter": "初中化学核心概念",
+    "difficulty_level": 2,
+    "tags": ["初中学习", "MIDDLE", "化学"],
+    "front_content": "复分解反应发生的三个必备条件是什么？",
+    "back_content": "生成物中至少满足以下之一：\n1. 有沉淀生成。\n2. 有气体放出。\n3. 有水（或弱电解质）生成。"
+  }
+]

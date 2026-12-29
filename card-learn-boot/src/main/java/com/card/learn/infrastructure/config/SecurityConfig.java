@@ -105,6 +105,7 @@ public class SecurityConfig {
             //       已移出白名单，统一走 anyRequest().authenticated()
             .antMatchers(
                 "/miniprogram/login",
+                "/miniprogram/stages",
                 "/miniprogram/majors",
                 "/miniprogram/subjects",
                 "/miniprogram/cards",

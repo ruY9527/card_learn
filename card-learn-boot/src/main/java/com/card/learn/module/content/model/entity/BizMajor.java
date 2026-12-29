@@ -21,6 +21,15 @@ public class BizMajor implements Serializable {
 
     private String majorName;
 
+    /** 学段编码（v6.0：MIDDLE/HIGH/COLLEGE/POSTGRAD/CERT/GENERAL） */
+    private String stageCode;
+
+    /** 学段名称（v6.0） */
+    private String stageName;
+
+    /** 排序号（v6.0，越小越靠前） */
+    private Integer sortOrder;
+
     private String description;
 
     /** 状态 */

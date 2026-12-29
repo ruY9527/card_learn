@@ -1,0 +1,122 @@
+[
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "两个重要极限的表达式分别是什么？",
+    "back_content": "第一重要极限：$\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$。\n第二重要极限：$\\lim_{x \\to \\infty} \\left(1 + \\frac{1}{x}\\right)^x = e$（等价形式 $\\lim_{t \\to 0} (1 + t)^{1/t} = e$）。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "当 $x \\to 0$ 时常用的 6 组等价无穷小？",
+    "back_content": "$\\sin x \\sim x$，$\\tan x \\sim x$，$\\arcsin x \\sim x$，$e^x - 1 \\sim x$，$\\ln(1 + x) \\sim x$，$1 - \\cos x \\sim \\frac{1}{2}x^2$。注意：等价无穷小替换一般只用于乘除因子，加减法中需警惕抵消误差。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "洛必达法则的适用条件及常见误用警示？",
+    "back_content": "仅适用于 $\\frac{0}{0}$ 或 $\\frac{\\infty}{\\infty}$ 型未定式，且要求去心邻域内分子分母可导、分母导数不为零、求导后极限存在（或为无穷）。其他型（如 $0\\cdot\\infty$、$1^\\infty$）需先变形转化。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "罗尔中值定理与拉格朗日中值定理的三个前提条件对比？",
+    "back_content": "共同前提：闭区间 $[a,b]$ 上连续、开区间 $(a,b)$ 内可导。\n罗尔定理额外要求端点值相等 $f(a)=f(b)$，结论存在 $\\xi$ 使 $f'(\\xi)=0$。\n拉格朗日结论：$f(b)-f(a) = f'(\\xi)(b-a)$。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "复合函数求导的链式法则公式？",
+    "back_content": "若 $y = f(u)$ 且 $u = g(x)$ 均可导，则 $\\frac{dy}{dx} = f'(u) \\cdot g'(x)$。多层复合时从外到内逐层求导再相乘。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "分部积分法公式及“反对幂指三”u 的选取口诀？",
+    "back_content": "公式：$\\int u\\,dv = uv - \\int v\\,du$。\n选取 $u$ 的优先级口诀：“反对幂指三”（反三角函数 > 对数函数 > 幂函数 > 指数函数 > 三角函数），越靠前越适合设为 $u$。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "牛顿-莱布尼茨公式（微积分基本定理）的内容？",
+    "back_content": "若 $F(x)$ 是连续函数 $f(x)$ 在 $[a,b]$ 上的一个原函数，则 $\\int_a^b f(x)\\,dx = F(b) - F(a)$。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "定积分在对称区间 $[-a, a]$ 上奇偶函数的性质？",
+    "back_content": "若 $f(x)$ 为奇函数，则 $\\int_{-a}^{a} f(x)\\,dx = 0$。\n若 $f(x)$ 为偶函数，则 $\\int_{-a}^{a} f(x)\\,dx = 2\\int_{0}^{a} f(x)\\,dx$。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "闭区间上连续函数的四大基本性质是什么？",
+    "back_content": "1. 有界性定理。\n2. 最值定理（必取最大值与最小值）。\n3. 零点定理（$f(a)f(b)<0$ 则存在零点）。\n4. 介值定理。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "函数极值的一阶导数与二阶导数充分条件？",
+    "back_content": "设 $f'(x_0) = 0$：若 $f''(x_0) < 0$，则 $x_0$ 为极大值点；若 $f''(x_0) > 0$，则 $x_0$ 为极小值点；若 $f''(x_0) = 0$，需改用一阶导数左右变号判断。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "函数在某点连续、可导、可微三者之间的逻辑关系（一元函数）？",
+    "back_content": "一元函数中：可导 $\\iff$ 可微 $\\implies$ 连续 $\\implies$ 极限存在。注意：连续不一定可导（如 $y = |x|$ 在 $x = 0$ 处连续但不可导）。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "常见幂级数 $e^x$ 与 $\\sin x$ 的麦克劳林展开式？",
+    "back_content": "$e^x = \\sum_{n=0}^{\\infty} \\frac{x^n}{n!}$，$x \\in (-\\infty, +\\infty)$。\n$\\sin x = \\sum_{n=0}^{\\infty} (-1)^n \\frac{x^{2n+1}}{(2n+1)!}$，$x \\in (-\\infty, +\\infty)$。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "正项级数敛散性判断中常用的 p-级数结论？",
+    "back_content": "对于 $\\sum_{n=1}^{\\infty} \\frac{1}{n^p}$：当 $p > 1$ 时收敛；当 $p \\le 1$ 时发散（特别地，$p = 1$ 为发散的调和级数）。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "一阶线性非齐次微分方程 $y' + P(x)y = Q(x)$ 的通解公式？",
+    "back_content": "通解为：$y = e^{-\\int P(x)\\,dx}\\left[\\int Q(x)e^{\\int P(x)\\,dx}\\,dx + C\\right]$。"
+  },
+  {
+    "subject_id": 302,
+    "chapter": "高等数学微积分核心",
+    "difficulty_level": 3,
+    "tags": ["大学学习", "COLLEGE", "高数"],
+    "front_content": "二重积分直角坐标与极坐标变换的核心公式？",
+    "back_content": "令 $x = r\\cos\\theta$，$y = r\\sin\\theta$，面积微元变为 $dx\\,dy = r\\,dr\\,d\\theta$（切勿漏掉雅可比因子 $r$）。"
+  }
+]

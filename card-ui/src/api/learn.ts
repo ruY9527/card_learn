@@ -20,9 +20,15 @@ export const getRecommendCards = () => {
   return request.get<any, { data: any[] }>('/miniprogram/recommend')
 }
 
-// 专业列表
-export const getMajorList = () => {
-  return request.get<any, { data: any[] }>('/miniprogram/majors')
+// 学段列表（v6.0）
+export const getLearningStages = () => {
+  return request.get<any, { data: any[] }>('/miniprogram/stages')
+}
+
+// 专业/学习方向列表（支持可选 stageCode 筛选）
+export const getMajorList = (stageCode?: string) => {
+  const params = stageCode ? { stageCode } : {}
+  return request.get<any, { data: any[] }>('/miniprogram/majors', { params })
 }
 
 // 科目列表

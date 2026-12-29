@@ -1,4 +1,4 @@
-# 数据库最新基线与升级说明（v3.0，截至 v5.4 无新增迁移）
+# 数据库最新基线与升级说明（v6.0 全学段底座）
 
 ## 1. 全新部署 / Docker 初始化
 `sql/` 根目录现仅保留一份最新合并版全量脚本：
@@ -22,7 +22,8 @@ mysql -uroot -p card_learn < sql/card_learn_latest.sql
 9. `sql/archive/v1.5_to_v3.0_migrations/V2.9_20261223_focus_session.sql`
 10. `sql/archive/v1.5_to_v3.0_migrations/V3.0_20261223_ai_tutor_and_ops.sql`
 
-> **v2.2 ~ v2.8、v3.1 ~ v5.4**：无新增数据库表或字段迁移。
+> **v2.2 ~ v2.8、v3.1 ~ v5.5**：无新增数据库表或字段迁移。
+> **v6.0 存量库增量迁移**：执行 `sql/migrations/V6.0_20261229_multi_stage_support.sql`（幂等，自动为 `biz_major` 新增 `stage_code` / `stage_name` / `sort_order` 并初始化示范学段方向）。
 
 ## 3. 上线后验证
 ```bash

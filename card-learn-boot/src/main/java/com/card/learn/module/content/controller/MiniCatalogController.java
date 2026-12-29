@@ -5,6 +5,7 @@ import com.card.learn.module.content.model.dto.MiniCardDTO;
 import com.card.learn.module.content.model.dto.MiniCardQueryDTO;
 import com.card.learn.module.content.model.dto.MiniMajorDTO;
 import com.card.learn.module.content.model.dto.MiniSubjectDTO;
+import com.card.learn.module.content.model.vo.LearningStageVO;
 import com.card.learn.module.system.model.dto.SprintConfigDTO;
 import com.card.learn.module.content.service.MiniCatalogService;
 import com.card.learn.common.model.PageResultVO;
@@ -31,12 +32,21 @@ public class MiniCatalogController {
     private final MiniCatalogService miniCatalogService;
 
     /**
-     * 获取专业列表
+     * 获取全学段列表（v6.0）
+     */
+    @GetMapping("/stages")
+    @ApiOperation("获取全学段列表")
+    public Result<List<LearningStageVO>> getStages() {
+        return Result.success(miniCatalogService.listStages());
+    }
+
+    /**
+     * 获取专业/学习方向列表（支持可选 stageCode 筛选）
      */
     @GetMapping("/majors")
     @ApiOperation("获取专业列表")
-    public Result<List<MiniMajorDTO>> getMajors() {
-        return Result.success(miniCatalogService.listMajors());
+    public Result<List<MiniMajorDTO>> getMajors(@RequestParam(required = false) String stageCode) {
+        return Result.success(miniCatalogService.listMajors(stageCode));
     }
 
     /**

@@ -6,6 +6,7 @@
 
 | 版本阶段 | 日期 | 核心主题 |
 | :--- | :--- | :--- |
+| **v6.0** | 2026-12-29 | 全学段学习平台底座（初中/高中/大学/考研/考证/通用）：`biz_major` 学段字段与增量迁移、`/miniprogram/stages`、AI 分学段 Prompt、Web/小程序筛选与 4 份示范卡包（60 张） |
 | **v5.5** | 2026-12-29 | 308 存量 124 条错配归档清零并重建六科权威版（220 张）、Web Sass 降噪与单测扩至 12 项、原生 TODO 收口与 `V2Models` 拆分 |
 | **v5.4** | 2026-12-29 | 全端 UI 接线清零（`ui-wiring` 24/24）、小程序 AI 特训闭环、308 数据重建（124→264）、Web 零依赖单测与 CI 集成 |
 | **v5.3** | 2026-12-28 | 308 护理数据集 OCR/错配清洗（390→124）、`json-data --strict-content` 门禁、移动端与小程序 API 契约冲刺 89/90（98.9%） |
@@ -57,6 +58,12 @@
 ---
 
 ## 详细版本记录
+
+### v6.0 (2026-12-29)
+- **全学段数据库底座与后端 API**：新增幂等迁移 `sql/migrations/V6.0_20261229_multi_stage_support.sql` 并同步 `sql/card_learn_latest.sql`，为 `biz_major` 增加 `stage_code`/`stage_name`/`sort_order`；新增 `LearningStage` 枚举（`MIDDLE`/`HIGH`/`COLLEGE`/`POSTGRAD`/`CERT`/`GENERAL`）、`LearningStageVO`、`GET /miniprogram/stages` 及 `GET /miniprogram/majors?stageCode=...`（100% 向后兼容）。
+- **AI 私教分学段自适应 Prompt**：`TutorContextBuilder` 新增 `buildStageInstruction(String stageCode)`，并附 `LearningStageTest` 与 `StageTutorPromptTest` 单元测试。
+- **Web & 小程序多学段能力**：Web 新增 `card-ui/src/utils/learningStage.ts`、`card-ui/tests/learningStage.test.mjs`、`getLearningStages` / `getMajorList(stageCode?)` 并刷新 `index.html` 全学段标题；小程序 `utils/request.js` 同步新增 `getLearningStages` 与 `getMajorList(stageCode)`。
+- **首批跨学段示范数据集**：在 `sql/json/stages/` 下新增 `middle_core.json`、`high_stem.json`、`college_cet.json`、`college_math.json`（各 15 张，共 60 张唯一高质量卡片）。
 
 ### v5.5 (2026-12-29)
 - **308 护理数据集存量错配清零与六科重构**：将存量 124 条存在题干/答案张冠李戴隐患的 `护理综合核心考点` 归档至 `sql/json/archive/308_raw_drafts/nursing_legacy_124_pre_v55.json`；新增妇产科（25）、儿科（25）、内科（+10）、外科（+10）、护理学导论（+5）、基础护理学（+5）共 80 张权威卡片，建成 **220 张**六科全覆盖、零错配权威版 `nursing_all_clean.json`（全库 31 文件共 **1022 条**通过 `--strict-content`）。

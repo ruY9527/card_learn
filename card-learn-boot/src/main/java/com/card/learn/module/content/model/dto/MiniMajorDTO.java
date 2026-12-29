@@ -15,6 +15,9 @@ public class MiniMajorDTO implements Serializable {
 
     private Long majorId;
     private String majorName;
+    private String stageCode;
+    private String stageName;
+    private Integer sortOrder;
     private String description;
 
 }

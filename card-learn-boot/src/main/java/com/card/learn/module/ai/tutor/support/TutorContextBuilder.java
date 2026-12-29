@@ -25,6 +25,29 @@ public class TutorContextBuilder {
     public static final int MAX_TAG_NAME_LENGTH = 40;
 
     /**
+     * 按学段生成自适应 AI 私教讲解指令（v6.0，纯函数零外部依赖，JDK 8 兼容）。
+     */
+    public static String buildStageInstruction(String stageCode) {
+        String code = stageCode == null ? "" : stageCode.trim().toUpperCase();
+        if ("MIDDLE".equals(code)) {
+            return "当前学习者处于初中阶段（中考备考）。请使用通俗生动、鼓励式的语言，多结合生活类比，把概念拆解成基础易懂的小步骤。";
+        }
+        if ("HIGH".equals(code)) {
+            return "当前学习者处于高中阶段（高考备考）。请聚焦核心考点、公式适用条件与典型解题套路，主动提示高频易错陷阱。";
+        }
+        if ("COLLEGE".equals(code)) {
+            return "当前学习者处于大学阶段（期末/四六级/高数等）。请保持概念严谨性，重视逻辑推导、典型例题与知识迁移。";
+        }
+        if ("CERT".equals(code)) {
+            return "当前学习者处于职业资格考证阶段。请紧扣考纲标准、法规条文与实务判断要点，帮助快速抓住得分关键词。";
+        }
+        if ("GENERAL".equals(code)) {
+            return "当前学习者正在进行通用知识与技能学习。请保持结构清晰、循序渐进，多结合实用场景举例说明。";
+        }
+        return "当前学习者处于考研冲刺阶段。请深入底层原理、易混概念对比与真题命题视角，帮助建立完整知识体系。";
+    }
+
+    /**
      * 构造 AI 薄弱标签特训的开场引导消息（v4.8，纯函数零外部依赖）。
      */
     public static String buildWeakTagStarterMessage(String tagName, Integer weakCount, Double masteryRatePercent) {
