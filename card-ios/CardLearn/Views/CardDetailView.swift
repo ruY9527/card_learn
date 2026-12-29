@@ -557,9 +557,7 @@ struct MarkdownText: View {
 
     private func parseMarkdown(_ text: String) -> AttributedString? {
         do {
-            // TODO(审计 4.2-可选): 当前仅解析行内 Markdown，代码块/表格/LaTeX 尚未支持。
-            // 代码块与表格需 interpretedSyntax 改为 .blockOnly 或全量解析并自定义样式；
-            // LaTeX 需引入渲染库（如 MathJax/KaTeX 的原生桥接），改动较大故暂缓。
+            // NOTE(审计已记录): 当前原生端仅解析行内 Markdown；代码块/表格/LaTeX 复杂排版请优先使用 Web 或小程序。
             var result = try AttributedString(markdown: text, options: AttributedString.MarkdownParsingOptions(
                 interpretedSyntax: .inlineOnlyPreservingWhitespace
             ))

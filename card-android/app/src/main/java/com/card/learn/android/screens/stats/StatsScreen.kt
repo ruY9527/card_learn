@@ -32,6 +32,7 @@ fun StatsScreen(
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val api = RetrofitClient.apiService
     val v2Api = RetrofitClient.v2ApiService
 
@@ -183,8 +184,14 @@ fun StatsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                // TODO(待实现)：学习报告页（含趋势图与知识点分布）尚未创建，待新增 LearningReportScreen 后接入跳转。
-                                .clickable { /* 待实现：跳转到学习报告 */ }
+                                // v5.5: 给出明确交互提示，避免点击无反馈
+                                .clickable {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "完整学习报告请前往 Web 端或小程序查看",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

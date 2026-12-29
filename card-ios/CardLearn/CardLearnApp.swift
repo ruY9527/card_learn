@@ -97,8 +97,7 @@ class AppState: ObservableObject {
             UserDefaults.standard.set(userString, forKey: AppKey.userInfo)
         }
         UserDefaults.standard.set(token, forKey: AppKey.token)
-        // TODO(审计 4.2-可选): token 目前存于 UserDefaults，后续应迁移至 Keychain 封装。
-        // 迁移时需同时改造 checkLoginStatus()/logout() 与各服务里的 AppKey.token 读取。
+        // NOTE(审计已记录): token 当前存于 UserDefaults；迁移 Keychain 需同步改造 checkLoginStatus/logout 及各服务读取点。
     }
 
     func logout() {

@@ -43,6 +43,7 @@ fun CardDetailScreenWrapper(
     appViewModel: AppViewModel,
     onBack: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val api = RetrofitClient.apiService
 
@@ -207,10 +208,21 @@ fun CardDetailScreenWrapper(
                     isFlipped = isFlipped,
                     commentCount = commentCount,
                     onTap = { isFlipped = !isFlipped },
-                    // TODO(待实现)：评论面板（CommentsSheet）尚未创建，待实现后展示该卡片的评论列表。
-                    onCommentTap = { /* 待实现：展示评论面板 */ },
-                    // TODO(待实现)：卡片反馈页尚未创建，MainScreen 也无导航路由，待接入跳转。
-                    onFeedbackTap = { /* 待实现：跳转到反馈页 */ }
+                    // v5.5: 给出明确交互提示，避免点击无反馈
+                    onCommentTap = {
+                        android.widget.Toast.makeText(
+                            context,
+                            "卡片评论面板请前往 Web 端或小程序查看",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    onFeedbackTap = {
+                        android.widget.Toast.makeText(
+                            context,
+                            "问题反馈请前往 Web 端或小程序提交",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 )
             }
 

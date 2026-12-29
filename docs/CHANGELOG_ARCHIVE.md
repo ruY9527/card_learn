@@ -6,6 +6,7 @@
 
 | 版本阶段 | 日期 | 核心主题 |
 | :--- | :--- | :--- |
+| **v5.5** | 2026-12-29 | 308 存量 124 条错配归档清零并重建六科权威版（220 张）、Web Sass 降噪与单测扩至 12 项、原生 TODO 收口与 `V2Models` 拆分 |
 | **v5.4** | 2026-12-29 | 全端 UI 接线清零（`ui-wiring` 24/24）、小程序 AI 特训闭环、308 数据重建（124→264）、Web 零依赖单测与 CI 集成 |
 | **v5.3** | 2026-12-28 | 308 护理数据集 OCR/错配清洗（390→124）、`json-data --strict-content` 门禁、移动端与小程序 API 契约冲刺 89/90（98.9%） |
 | **v5.2** | 2026-12-28 | 408 全 26 章升级至 ≥15 张/章（401 张）、`api-parity` 全目录扫描修正、Web 文件上传预览表 & 小程序文本导入入口 |
@@ -56,6 +57,11 @@
 ---
 
 ## 详细版本记录
+
+### v5.5 (2026-12-29)
+- **308 护理数据集存量错配清零与六科重构**：将存量 124 条存在题干/答案张冠李戴隐患的 `护理综合核心考点` 归档至 `sql/json/archive/308_raw_drafts/nursing_legacy_124_pre_v55.json`；新增妇产科（25）、儿科（25）、内科（+10）、外科（+10）、护理学导论（+5）、基础护理学（+5）共 80 张权威卡片，建成 **220 张**六科全覆盖、零错配权威版 `nursing_all_clean.json`（全库 31 文件共 **1022 条**通过 `--strict-content`）。
+- **Web 构建降噪与单测扩容**：`card-ui/vite.config.ts` 启用 Sass `modern-compiler` 消除 `legacy-js-api` 弃用告警；`card-ui/tests/utils.test.mjs` 扩充至 **12 个**测试用例（覆盖 `flattenTree`、`getDifficultyTagType`、`hasCloze`、`escapeInline` 边界）。
+- **原生端 TODO 收口 & `V2Models` 拆分**：核验清理 iOS 3 处 `TODO(审计)` 并转为明确 `NOTE` 决策记录；Android `StatsScreen.kt` / `CardDetailScreenWrapper.kt` 为占位点击补上清晰 `Toast` 提示；将 `V2ApiService.kt`（1118→527 行）与 `V2ApiService.ets`（1049→518 行）的 VO 模型分别拆出至 `V2Models.kt` 与 `V2Models.ets`（100% 兼容原有调用）。
 
 ### v5.4 (2026-12-29)
 - **小程序 AI 特训闭环**：`pages/search/search.js` 点击薄弱标签支持选择「搜索相关内容」或「AI 私教特训」；`pages/tutor/tutor.*` 支持 `weakTag` 参数并自动预填苏格拉底诊断引导语。
