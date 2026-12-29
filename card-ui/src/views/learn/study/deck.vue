@@ -199,8 +199,20 @@ const retryWeakOnly = () => {
 }
 
 const restartAll = () => resetSession(allCards.value)
-const goQuiz = () => router.push({ path: '/learn/quiz', query: { mode: 'DECK', deckId: String(deckId.value) } })
-const goPrint = () => router.push({ path: '/learn/wrong-book/print', query: { mode: 'deck', deckId: String(deckId.value), deckName: deckName.value } })
+const goQuiz = () => {
+  if (cards.value.length === 0) {
+    ElMessage.warning('当前卡组暂无可测卡片')
+    return
+  }
+  router.push({ path: '/learn/quiz', query: { mode: 'DECK', deckId: String(deckId.value) } })
+}
+const goPrint = () => {
+  if (cards.value.length === 0) {
+    ElMessage.warning('当前卡组暂无可打印卡片')
+    return
+  }
+  router.push({ path: '/learn/wrong-book/print', query: { mode: 'deck', deckId: String(deckId.value), deckName: deckName.value } })
+}
 
 const handleKeydown = (e: KeyboardEvent) => {
   const tag = (e.target as HTMLElement | null)?.tagName
@@ -230,16 +242,16 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 .deck-study-page { min-height: 100vh; background: var(--el-bg-color-page, #f5f7fb); padding-bottom: 48px; }
 .deck-study-page.zen-mode { background: #0f172a; padding-top: 24px; }
 .zen-exit-bar { display: flex; justify-content: center; margin-bottom: 12px; }
-.study-nav { max-width: 860px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.study-nav { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid #eef0f4; max-width: min(1680px, 94vw); margin: 0 auto 20px; padding: 14px 24px; border-radius: 0 0 14px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .nav-title { display: flex; align-items: baseline; gap: 12px; h2 { margin: 0; font-size: 20px; color: var(--el-text-color-primary, #1a1a2e); } }
 .nav-ops { display: flex; gap: 8px; flex-wrap: wrap; }
 .progress-text { font-size: 13px; color: var(--el-text-color-secondary, #606266); }
-.state-box, .stage, .summary-card { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+.state-box, .stage, .summary-card { max-width: min(1160px, 92vw); margin: 0 auto; padding: 0 24px; }
 .state-box { padding-top: 60px; text-align: center; color: var(--el-text-color-secondary, #606266); }
-.flashcard { min-height: 280px; cursor: pointer; border-radius: 16px; padding: 8px; }
-.card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.flashcard { min-height: 360px; cursor: pointer; border-radius: 16px; padding: 16px; }
+.card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
 .hint-text { font-size: 12px; color: var(--el-text-color-secondary, #909399); }
-.card-body { font-size: 16px; line-height: 1.75; color: var(--el-text-color-primary, #1f2937); }
+.card-body { font-size: 17px; line-height: 1.85; color: var(--el-text-color-primary, #1f2937); }
 .answer-label { font-size: 12px; font-weight: 600; color: var(--el-color-primary, #4f63f0); margin-bottom: 8px; }
 .answer-body { color: var(--el-text-color-regular, #374151); }
 .rate-bar { display: flex; justify-content: center; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
