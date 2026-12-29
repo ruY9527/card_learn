@@ -426,4 +426,8 @@ const handlePackExamDeck = async () => {
 .question-active { background: var(--el-fill-color-light); border-radius: 6px; }
 .q-title { font-weight: 500; margin-bottom: 10px; }
 .q-input { padding-left: 4px; }
+@media (max-width: 768px) {
+  .subpage-header, .card-head { flex-wrap: wrap; gap: 8px; }
+  .card-head-right { width: 100%; justify-content: space-between; }
+}
 </style>

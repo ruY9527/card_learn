@@ -424,23 +424,23 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
-.study-page { min-height: 100vh; background: #f5f7fb; }
+.study-page { min-height: 100vh; background: var(--el-bg-color-page, #f5f7fb); }
 .study-page.zen-mode { background: #0f172a; padding-top: 24px; }
 .zen-exit-bar { display: flex; justify-content: center; margin-bottom: 12px; }
-.study-nav { background: #fff; border-bottom: 1px solid #f0f0f0; position: sticky; top: 0; z-index: 50; }
+.study-nav { background: var(--el-bg-color, #fff); border-bottom: 1px solid var(--el-border-color-lighter, #f0f0f0); position: sticky; top: 0; z-index: 50; }
 .nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
 .nav-left, .nav-right { display: flex; align-items: center; gap: 12px; }
 .nav-left { gap: 16px; }
-.back-btn { color: #666; font-size: 14px; display: flex; align-items: center; gap: 4px; &:hover { color: #667eea; } }
-.page-title { font-size: 18px; font-weight: 600; color: #1a1a2e; margin: 0; }
+.back-btn { color: var(--el-text-color-regular, #666); font-size: 14px; display: flex; align-items: center; gap: 4px; &:hover { color: var(--el-color-primary, #667eea); } }
+.page-title { font-size: 18px; font-weight: 600; color: var(--el-text-color-primary, #1a1a2e); margin: 0; }
 .subject-filter { width: 200px; }
 .chapter-filter { width: 160px; }
 
 .bottom-nav { max-width: 600px; margin: 0 auto; padding: 0 32px 40px; display: flex; justify-content: space-between; .el-button { border-radius: 12px; font-weight: 500; } }
 .empty-state, .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 120px 32px; text-align: center;
   .empty-icon { font-size: 64px; margin-bottom: 20px; }
-  h3 { font-size: 20px; font-weight: 600; color: #1a1a2e; margin: 0 0 8px; }
-  p { font-size: 14px; color: #999; margin: 0 0 24px; }
+  h3 { font-size: 20px; font-weight: 600; color: var(--el-text-color-primary, #1a1a2e); margin: 0 0 8px; }
+  p { font-size: 14px; color: var(--el-text-color-secondary, #999); margin: 0 0 24px; }
 }
 .loading-spinner { width: 40px; height: 40px; border: 3px solid #f0f0f0; border-top-color: #667eea; border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

@@ -6,6 +6,7 @@
       <div class="header-ops">
         <el-input-number v-model="subjectId" :min="1" size="small" placeholder="科目ID" style="width: 120px" />
         <el-select v-model="rate" size="small" style="width: 96px">
+          <el-option label="0.75x" :value="0.75" />
           <el-option label="0.8x" :value="0.8" />
           <el-option label="1.0x" :value="1.0" />
           <el-option label="1.25x" :value="1.25" />
@@ -35,9 +36,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import request from '@/api/request'
+import { AUDIO_RATE_STORAGE_KEY, normalizeAudioRate } from '@/utils/focusTimer'
 
 interface AudioItem {
   cardId: number
@@ -48,7 +50,13 @@ interface AudioItem {
 
 const loading = ref(false)
 const subjectId = ref<number>(1)
-const rate = ref(1.0)
+const readStoredRate = () => {
+  try { return normalizeAudioRate(localStorage.getItem(AUDIO_RATE_STORAGE_KEY)) } catch { return 1.0 }
+}
+const rate = ref(readStoredRate())
+watch(rate, (v) => {
+  try { localStorage.setItem(AUDIO_RATE_STORAGE_KEY, String(normalizeAudioRate(v))) } catch { /* 静默 */ }
+})
 const playlist = ref<AudioItem[]>([])
 const currentIndex = ref(0)
 const playing = ref(false)

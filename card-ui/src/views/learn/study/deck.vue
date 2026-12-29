@@ -1,6 +1,6 @@
 <template>
-  <div class="deck-study-page">
-    <header class="study-nav">
+  <div class="deck-study-page" :class="{ 'zen-mode': zenMode }">
+    <header v-show="!zenMode" class="study-nav">
       <el-button text @click="router.push('/learn/wrong-book')">
         <el-icon><ArrowLeft /></el-icon>返回卡组
       </el-button>
@@ -15,6 +15,9 @@
           {{ shuffled ? '已乱序' : '乱序' }}
         </el-button>
         <el-button plain size="small" @click="goQuiz">快测</el-button>
+        <el-button plain size="small" @click="zenMode = !zenMode">
+          {{ zenMode ? '退出专注' : '专注模式 (F)' }}
+        </el-button>
         <el-button plain size="small" @click="goPrint">A4 打印</el-button>
       </div>
     </header>
@@ -47,6 +50,9 @@
 
     <!-- 刷卡舞台 -->
     <div v-else-if="currentCard" class="stage">
+      <div v-if="zenMode" class="zen-exit-bar">
+        <el-button size="small" round @click="zenMode = false">退出专注模式 (Esc)</el-button>
+      </div>
       <el-progress :percentage="progressPercent" :show-text="false" :stroke-width="6" style="margin-bottom: 18px" />
       <el-card class="flashcard" shadow="hover" @click="toggleFlip">
         <div class="card-meta">
@@ -85,6 +91,7 @@ import type { DeckCardVO } from '@/api/deepStudy'
 import { submitSimpleReview } from '@/api/learn'
 import { useUserStore } from '@/store/user'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
+import { saveLastStudySession } from '@/utils/stageWorkspace'
 
 const route = useRoute()
 const router = useRouter()
@@ -102,6 +109,7 @@ const shuffled = ref(false)
 const currentIndex = ref(0)
 const flipped = ref(false)
 const finished = ref(false)
+const zenMode = ref(false)
 const stats = reactive({ total: 0, mastered: 0, fuzzy: 0, again: 0 })
 
 const currentCard = computed(() => cards.value[currentIndex.value] || null)
@@ -195,6 +203,10 @@ const goQuiz = () => router.push({ path: '/learn/quiz', query: { mode: 'DECK', d
 const goPrint = () => router.push({ path: '/learn/wrong-book/print', query: { mode: 'deck', deckId: String(deckId.value), deckName: deckName.value } })
 
 const handleKeydown = (e: KeyboardEvent) => {
+  const tag = (e.target as HTMLElement | null)?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+  if (e.key === 'f' || e.key === 'F') { zenMode.value = !zenMode.value; return }
+  if (e.key === 'Escape' && zenMode.value) { zenMode.value = false; return }
   if (finished.value || !currentCard.value || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code === 'Space') { e.preventDefault(); toggleFlip() }
   else if (flipped.value && e.key === '1') rate(0)
@@ -202,26 +214,40 @@ const handleKeydown = (e: KeyboardEvent) => {
   else if (flipped.value && e.key === '3') rate(2)
 }
 
-onMounted(() => { window.addEventListener('keydown', handleKeydown); loadCards() })
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+  saveLastStudySession({
+    deckId: deckId.value || undefined,
+    deckName: deckName.value,
+    route: route.fullPath || `/learn/study/deck/${deckId.value}`
+  })
+  loadCards()
+})
 onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 </script>
 
 <style scoped lang="scss">
-.deck-study-page { min-height: 100vh; background: #f5f7fb; padding-bottom: 48px; }
+.deck-study-page { min-height: 100vh; background: var(--el-bg-color-page, #f5f7fb); padding-bottom: 48px; }
+.deck-study-page.zen-mode { background: #0f172a; padding-top: 24px; }
+.zen-exit-bar { display: flex; justify-content: center; margin-bottom: 12px; }
 .study-nav { max-width: 860px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.nav-title { display: flex; align-items: baseline; gap: 12px; h2 { margin: 0; font-size: 20px; color: #1a1a2e; } }
-.nav-ops { display: flex; gap: 8px; }
-.progress-text { font-size: 13px; color: #606266; }
+.nav-title { display: flex; align-items: baseline; gap: 12px; h2 { margin: 0; font-size: 20px; color: var(--el-text-color-primary, #1a1a2e); } }
+.nav-ops { display: flex; gap: 8px; flex-wrap: wrap; }
+.progress-text { font-size: 13px; color: var(--el-text-color-secondary, #606266); }
 .state-box, .stage, .summary-card { max-width: 860px; margin: 0 auto; padding: 0 24px; }
-.state-box { padding-top: 60px; text-align: center; color: #606266; }
+.state-box { padding-top: 60px; text-align: center; color: var(--el-text-color-secondary, #606266); }
 .flashcard { min-height: 280px; cursor: pointer; border-radius: 16px; padding: 8px; }
 .card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.hint-text { font-size: 12px; color: #909399; }
-.card-body { font-size: 16px; line-height: 1.75; color: #1f2937; }
-.answer-label { font-size: 12px; font-weight: 600; color: #4f63f0; margin-bottom: 8px; }
-.answer-body { color: #374151; }
-.rate-bar { display: flex; justify-content: center; gap: 16px; margin-top: 24px; }
+.hint-text { font-size: 12px; color: var(--el-text-color-secondary, #909399); }
+.card-body { font-size: 16px; line-height: 1.75; color: var(--el-text-color-primary, #1f2937); }
+.answer-label { font-size: 12px; font-weight: 600; color: var(--el-color-primary, #4f63f0); margin-bottom: 8px; }
+.answer-body { color: var(--el-text-color-regular, #374151); }
+.rate-bar { display: flex; justify-content: center; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
 .summary-card { text-align: center; padding: 28px; margin-top: 20px; h3 { margin: 0 0 20px; font-size: 20px; } }
 .summary-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .summary-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 768px) {
+  .study-nav, .state-box, .stage, .summary-card { padding-left: 12px; padding-right: 12px; }
+  .summary-stats { grid-template-columns: repeat(2, 1fr); }
+}
 </style>

@@ -397,12 +397,16 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 </script>
 
 <style scoped lang="scss">
-.wrongbook-page { min-height: 100vh; background: #f5f7fb; }
-.page-nav { max-width: 1100px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; gap: 18px; h1 { flex: 1; margin: 0; font-size: 20px; color: #1a1a2e; } }
+.wrongbook-page { min-height: 100vh; background: var(--el-bg-color-page, #f5f7fb); }
+.page-nav { max-width: 1100px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; gap: 18px; h1 { flex: 1; margin: 0; font-size: 20px; color: var(--el-text-color-primary, #1a1a2e); } }
 .page-body { max-width: 1100px; margin: 0 auto; padding: 0 24px 48px; }
-.summary-row { display: flex; align-items: center; gap: 48px; padding: 16px 20px; background: #fff; border-radius: 14px; margin-bottom: 16px; }
+.summary-row { display: flex; align-items: center; gap: 48px; padding: 16px 20px; background: var(--el-bg-color, #fff); border-radius: 14px; margin-bottom: 16px; }
 .subject-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .filter-row, .batch-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
-.share-desc { color: #606266; }
+.share-desc { color: var(--el-text-color-regular, #606266); }
 :deep(.active-wrong-row) { background: var(--el-fill-color-light); cursor: pointer; }
+@media (max-width: 768px) {
+  .page-nav, .page-body { padding-left: 12px; padding-right: 12px; }
+  .summary-row { flex-direction: column; align-items: flex-start; gap: 14px; }
+}
 </style>

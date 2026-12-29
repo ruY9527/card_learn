@@ -360,8 +360,13 @@ onMounted(loadAll)
 }
 .weak-tags-empty {
   font-size: 13px;
-  color: #909399;
+  color: var(--el-text-color-secondary, #909399);
   padding: 16px 0;
   text-align: center;
+}
+@media (max-width: 768px) {
+  .subpage-header { flex-wrap: wrap; gap: 8px; }
+  .readiness-dim { flex-direction: column; align-items: stretch; gap: 4px; }
+  .readiness-dim span { width: auto; }
 }
 </style>

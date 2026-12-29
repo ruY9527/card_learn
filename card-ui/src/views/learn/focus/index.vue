@@ -15,11 +15,14 @@
           </div>
           <el-form label-width="96px" class="focus-form">
             <el-form-item label="计划时长">
-              <el-radio-group v-model="plannedMinutes" :disabled="running">
-                <el-radio-button :value="25">25 分钟</el-radio-button>
-                <el-radio-button :value="45">45 分钟</el-radio-button>
-                <el-radio-button :value="60">60 分钟</el-radio-button>
+              <el-radio-group v-model="plannedMinutes" :disabled="running" size="small">
+                <el-radio-button v-for="preset in durationPresets" :key="preset.minutes" :value="preset.minutes">
+                  {{ preset.label }}
+                </el-radio-button>
               </el-radio-group>
+            </el-form-item>
+            <el-form-item label="完成提示音">
+              <el-switch v-model="soundEnabled" active-text="开启双音提示" inactive-text="静音" />
             </el-form-item>
             <el-form-item label="绑定科目">
               <el-select v-model="subjectId" placeholder="全部科目" clearable :disabled="running" style="width: 220px">
@@ -76,13 +79,23 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, computed } from 'vue'
+import { onMounted, onUnmounted, ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getSubjectList } from '@/api/content'
 import { listStudyGroups } from '@/api/communityPlaza'
 import { startFocusSession, finishFocusSession, getFocusSummary } from '@/api/focus'
 import type { FocusSummaryVO } from '@/api/focus'
+import {
+  FOCUS_DURATION_PRESETS,
+  formatCountdownSeconds,
+  formatFocusDocumentTitle,
+  playFocusDoneChime
+} from '@/utils/focusTimer'
+
+const durationPresets = FOCUS_DURATION_PRESETS
+const soundEnabled = ref(true)
+const originalTitle = typeof document !== 'undefined' ? document.title : 'Card Learn — 全学段智能闪卡学习平台'
 
 const route = useRoute()
 const subjects = ref<any[]>([])
@@ -103,11 +116,16 @@ const submitting = ref(false)
 const notice = ref('')
 let timer: ReturnType<typeof setInterval> | null = null
 
-const formattedTime = computed(() => {
-  const total = running.value ? Math.max(0, plannedMinutes.value * 60 - elapsedSeconds.value) : plannedMinutes.value * 60
-  const mm = String(Math.floor(total / 60)).padStart(2, '0')
-  const ss = String(total % 60).padStart(2, '0')
-  return `${mm}:${ss}`
+const remainingSeconds = computed(() =>
+  running.value ? Math.max(0, plannedMinutes.value * 60 - elapsedSeconds.value) : plannedMinutes.value * 60
+)
+
+const formattedTime = computed(() => formatCountdownSeconds(remainingSeconds.value))
+
+watch([remainingSeconds, running], ([rem, isRun]) => {
+  if (typeof document !== 'undefined') {
+    document.title = formatFocusDocumentTitle(rem, isRun, originalTitle)
+  }
 })
 
 const stopTick = () => {
@@ -158,6 +176,9 @@ const handleFinish = async (aborted: boolean) => {
     notice.value = res.data.expAwarded > 0
       ? `本次专注 ${actualMinutes} 分钟，获得 +${res.data.expAwarded} EXP（今日已奖 ${res.data.todayAwardedCount}/4 次）`
       : `本次专注 ${actualMinutes} 分钟已记录（需 ≥10 分钟且每日 ≤4 次方可获经验）`
+    if (!aborted && soundEnabled.value) {
+      playFocusDoneChime()
+    }
     ElMessage.success(aborted ? '已放弃本轮专注' : '专注完成并已结算')
     await loadSummary()
   } finally {
@@ -180,17 +201,26 @@ onMounted(async () => {
   ])
 })
 
-onUnmounted(stopTick)
+onUnmounted(() => {
+  stopTick()
+  if (typeof document !== 'undefined') {
+    document.title = originalTitle
+  }
+})
 </script>
 
 <style scoped>
 .focus-page { max-width: 1120px; margin: 0 auto; padding: 20px; }
-.subpage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.subpage-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
 .timer-card { text-align: center; }
 .timer-ring { padding: 24px 0 12px; }
-.timer-display { font-size: 64px; font-weight: 700; color: #4f63f0; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
-.timer-sub { font-size: 13px; color: #909399; margin-top: 6px; }
-.focus-form { text-align: left; max-width: 460px; margin: 12px auto 0; }
-.timer-actions { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
-.award-note { font-size: 13px; color: #606266; line-height: 1.8; }
+.timer-display { font-size: 64px; font-weight: 700; color: var(--el-color-primary, #4f63f0); letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+.timer-sub { font-size: 13px; color: var(--el-text-color-secondary, #909399); margin-top: 6px; }
+.focus-form { text-align: left; max-width: 520px; margin: 12px auto 0; }
+.timer-actions { display: flex; justify-content: center; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.award-note { font-size: 13px; color: var(--el-text-color-regular, #606266); line-height: 1.8; }
+@media (max-width: 768px) {
+  .focus-page { padding: 12px; }
+  .timer-display { font-size: 46px; }
+}
 </style>
