@@ -1,6 +1,8 @@
 # Card Learn — 全学段智能闪卡与备考系统
 
 > 面向 **初中 / 高中 / 大学 / 考研（408 / 308）/ 职业考证 / 通用学习** 的全栈多端记忆学习系统。以 **FSRS-4.5 / SM-2 双引擎间隔重复算法** 为核心，融合 **AI 苏格拉底私教（RAG + 分学段自适应引导）、真题限时模考、知识图谱、离线增量同步与 5 阶段教材自动抽卡流水线**，覆盖 **Web / 微信小程序 / iOS / Android / 鸿蒙 NEXT** 六端协同。
+>
+> **产品官网（GitHub Pages）**：https://ruy9527.github.io/card_learn/ （源码位于 [`site/`](site/)，由 [`.github/workflows/pages.yml`](.github/workflows/pages.yml) 自动部署）
 
 [![Java](https://img.shields.io/badge/Spring%20Boot-2.7-6DB33F?logo=springboot&logoColor=white)](card-learn-boot/)
 [![Vue](https://img.shields.io/badge/Vue-3%20%2B%20Element%20Plus-4FC08D?logo=vuedotjs&logoColor=white)](card-ui/)

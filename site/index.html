@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Card Learn — 面向初中、高中、大学、考研、考证与通用学习的全栈多端智能闪卡平台。FSRS-4.5/SM-2 双引擎 + 分学段 AI 苏格拉底私教 + 六端协同。" />
+  <meta name="theme-color" content="#0B1020" />
+  <title>Card Learn — 全学段智能闪卡学习平台</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Ambient Background -->
+  <div class="bg-effects" aria-hidden="true">
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- Navigation -->
+  <header class="nav" id="top">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark">CL</span>
+        <span class="brand-name">Card Learn</span>
+        <span class="brand-tag">v6.0</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#stages">全学段</a>
+        <a href="#features">核心能力</a>
+        <a href="#platforms">多端生态</a>
+        <a href="#quickstart">快速开始</a>
+        <a href="#roadmap">演进历程</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="https://github.com/ruY9527/card_learn/releases/tag/v6.0" target="_blank" rel="noopener" class="btn btn-ghost">Release</a>
+        <a href="https://github.com/ruY9527/card_learn" target="_blank" rel="noopener" class="btn btn-primary">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero container">
+      <div class="hero-copy">
+        <div class="pill">
+          <span class="pill-dot"></span>
+          <span>v6.0 现已发布 · 支持初中 / 高中 / 大学 / 考研 / 考证 / 通用</span>
+        </div>
+        <h1 class="hero-title">
+          让每一次记忆，<br />
+          都<span class="gradient-text">精准对抗遗忘</span>
+        </h1>
+        <p class="hero-subtitle">
+          以 <strong>FSRS-4.5 / SM-2 双引擎</strong> 为核心，融合 <strong>分学段 AI 苏格拉底私教</strong>、真题限时模考、知识图谱与 5 阶段教材抽卡流水线。Web · 小程序 · iOS · Android · 鸿蒙 NEXT 六端齐平。
+        </p>
+
+        <div class="hero-cta">
+          <a href="#quickstart" class="btn btn-primary btn-lg">一分钟部署体验</a>
+          <a href="#stages" class="btn btn-glass btn-lg">在线试玩闪卡 ↓</a>
+        </div>
+
+        <div class="hero-metrics">
+          <div class="metric">
+            <span class="metric-val" data-count="1082">1082</span>
+            <span class="metric-label">精选卡片</span>
+          </div>
+          <div class="metric">
+            <span class="metric-val" data-count="6">6</span>
+            <span class="metric-label">覆盖学段</span>
+          </div>
+          <div class="metric">
+            <span class="metric-val" data-count="5">5</span>
+            <span class="metric-label">多端齐平</span>
+          </div>
+          <div class="metric">
+            <span class="metric-val">9/9</span>
+            <span class="metric-label">门禁全绿</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 3D Flashcard Demo -->
+      <div class="hero-demo">
+        <div class="demo-glow"></div>
+        <div class="demo-header">
+          <span class="demo-badge" id="demo-stage-badge">考研备考 · 408</span>
+          <span class="demo-hint">点击卡片翻转体验</span>
+        </div>
+
+        <div class="flashcard-scene" id="flashcard-scene" role="button" tabindex="0" aria-label="点击翻转示例闪卡">
+          <div class="flashcard" id="flashcard">
+            <div class="card-face card-front">
+              <div class="card-meta">
+                <span class="chip" id="card-chapter">计算机网络</span>
+                <span class="chip chip-soft">QUESTION</span>
+              </div>
+              <p class="card-question" id="card-question">
+                TCP 三次握手中，为什么需要第三次确认（ACK），而不能只用两次？
+              </p>
+              <div class="card-footer-hint">点击查看解析与 FSRS 预测间隔 →</div>
+            </div>
+            <div class="card-face card-back">
+              <div class="card-meta">
+                <span class="chip chip-ok">ANSWER</span>
+                <span class="chip chip-soft" id="card-diff">难度 Lv.3</span>
+              </div>
+              <p class="card-answer" id="card-answer">
+                防止<strong>已失效的历史连接请求报文</strong>突然到达服务器导致错误建立连接并浪费资源。第三次 ACK 让服务端确认客户端确实收到了 SYN+ACK，双方初始序列号同步完成。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rating-bar" aria-label="FSRS 记忆评分预览">
+          <button class="rate-btn rate-again" data-rate="again"><span>重来</span><small>10 分钟</small></button>
+          <button class="rate-btn rate-hard" data-rate="hard"><span>困难</span><small>1 天</small></button>
+          <button class="rate-btn rate-good" data-rate="good"><span>良好</span><small>4 天</small></button>
+          <button class="rate-btn rate-easy" data-rate="easy"><span>简单</span><small>11 天</small></button>
+        </div>
+        <div class="demo-toast" id="demo-toast">选择评分模拟 FSRS-4.5 间隔调度</div>
+      </div>
+    </section>
+
+    <!-- Multi-Stage Switcher -->
+    <section class="section container" id="stages">
+      <div class="section-head">
+        <span class="eyebrow">MULTI-STAGE LEARNING</span>
+        <h2>从初中到考研，一套引擎全学段自适应</h2>
+        <p>切换下方学段，体验右侧示例闪卡与 AI 私教引导语气的实时变化。</p>
+      </div>
+
+      <div class="stage-tabs" role="tablist" aria-label="学段切换">
+        <button class="stage-tab" data-stage="MIDDLE" role="tab">初中学习</button>
+        <button class="stage-tab" data-stage="HIGH" role="tab">高中学习</button>
+        <button class="stage-tab" data-stage="COLLEGE" role="tab">大学学习</button>
+        <button class="stage-tab active" data-stage="POSTGRAD" role="tab">考研备考</button>
+        <button class="stage-tab" data-stage="CERT" role="tab">职业考证</button>
+        <button class="stage-tab" data-stage="GENERAL" role="tab">通用技能</button>
+      </div>
+
+      <div class="stage-panel">
+        <div class="stage-info">
+          <h3 id="stage-title">考研备考（408 / 308）</h3>
+          <p id="stage-desc">深入底层原理、易混概念对比与真题命题视角，帮助建立完整高分知识体系。</p>
+          <ul class="stage-list" id="stage-bullets">
+            <li>408 全 26 章 ≥ 15 张达标（共 401 张）</li>
+            <li>308 护理综合六科权威版（220 张，零错配）</li>
+            <li>高危遗忘预测 + A4 双栏打印自测讲义</li>
+          </ul>
+        </div>
+        <div class="tutor-mock">
+          <div class="tutor-mock-head">
+            <span class="status-dot"></span>
+            <span>AI 苏格拉底私教 · 自适应模式</span>
+          </div>
+          <div class="tutor-bubble user" id="tutor-user">
+            帮我检验一下对 TCP 三次握手的理解。
+          </div>
+          <div class="tutor-bubble ai" id="tutor-ai">
+            假设客户端第一次发出的 SYN 在网络里滞留很久，直到连接释放后才到达服务端。如果只有两次握手，服务端会怎么处理？会带来什么后果？
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bento Feature Grid -->
+    <section class="section container" id="features">
+      <div class="section-head">
+        <span class="eyebrow">CORE CAPABILITIES</span>
+        <h2>把“记忆科学”与“AI 教学”做到工程极致</h2>
+      </div>
+
+      <div class="bento">
+        <article class="bento-card bento-wide">
+          <div class="bento-icon">🧠</div>
+          <h3>FSRS-4.5 + SM-2 双引擎记忆调度</h3>
+          <p>内置 17 维权重 FSRS-4.5（Difficulty / Stability / Retrievability）与经典 SM-2 双引擎，支持个性化校准、80%–95% 目标保留率调节与 30 天复习负荷均衡模拟，彻底告别「Ease Hell」。</p>
+        </article>
+        <article class="bento-card">
+          <div class="bento-icon">💬</div>
+          <h3>分学段 AI 私教 & RAG</h3>
+          <p>基于近 10 轮上下文进行引导式追问，自动召回关联知识图谱与薄弱标签，支持引用溯源与配额限流。</p>
+        </article>
+        <article class="bento-card">
+          <div class="bento-icon">📝</div>
+          <h3>真题限时模考闭环</h3>
+          <p>单选 / 多选 / 简答（AI 采分点批改），防作弊剥离答案、断点续考、成绩趋势与错题一键打包专项卡组。</p>
+        </article>
+        <article class="bento-card">
+          <div class="bento-icon">⚙️</div>
+          <h3>5 阶段教材抽卡流水线</h3>
+          <p>上传 PDF / EPUB / Markdown / TXT，自动完成解析 → 切块 → 抽取 → 质检分档 → 入库。</p>
+        </article>
+        <article class="bento-card bento-wide">
+          <div class="bento-icon">🖨️</div>
+          <h3>知识资产自由 & 四合一 A4 打印讲义</h3>
+          <p>支持 Markdown + KaTeX 公式、逐空揭晓挖空卡（Cloze）、JSON / Anki TSV / Obsidian YAML 双向增量同步，以及考前高危 / 错题本 / 收藏夹 / 自定义卡组四合一 A4 双栏打印。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Six Platforms -->
+    <section class="section container" id="platforms">
+      <div class="section-head">
+        <span class="eyebrow">OMNICHANNEL</span>
+        <h2>一套后端，全端无缝协同</h2>
+        <p>所有客户端统一对接 Spring Boot 2.7 + MySQL 8 + Redis 7，`api-parity` 与 `ui-wiring` 自动守门。</p>
+      </div>
+      <div class="platform-grid">
+        <div class="platform-card"><strong>Web 学习 & 管理后台</strong><span>Vue 3 · TS · Element Plus · ECharts · PWA</span></div>
+        <div class="platform-card"><strong>微信小程序</strong><span>Uni-app · UnoCSS · KaTeX 公式渲染</span></div>
+        <div class="platform-card"><strong>iOS 客户端</strong><span>SwiftUI · iOS 16+ 原生流畅体验</span></div>
+        <div class="platform-card"><strong>Android 客户端</strong><span>Kotlin · Jetpack Compose · Material 3</span></div>
+        <div class="platform-card"><strong>鸿蒙 NEXT</strong><span>ArkTS · ArkUI API 12 原生声明式 UI</span></div>
+        <div class="platform-card"><strong>Docker 部署</strong><span>一键编排 MySQL + Redis + 后端 + Web</span></div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="section container" id="quickstart">
+      <div class="section-head">
+        <span class="eyebrow">QUICK START</span>
+        <h2>一分钟本地启动</h2>
+      </div>
+      <div class="code-box">
+        <div class="code-tabs">
+          <button class="code-tab active" data-cmd="docker">Docker Compose</button>
+          <button class="code-tab" data-cmd="local">本地开发</button>
+          <button class="code-tab" data-cmd="gate">质量门禁</button>
+          <button class="copy-btn" id="copy-btn">复制命令</button>
+        </div>
+        <pre><code id="code-content">git clone https://github.com/ruY9527/card_learn.git
+cd card_learn
+cp .env.example .env
+docker compose up -d</code></pre>
+      </div>
+    </section>
+
+    <!-- Roadmap Timeline -->
+    <section class="section container" id="roadmap">
+      <div class="section-head">
+        <span class="eyebrow">EVOLUTION</span>
+        <h2>从 v1.0 到 v6.0 的高速演进</h2>
+      </div>
+      <div class="timeline">
+        <div class="tl-item"><span class="tl-ver">v6.0</span><div><h4>全学段学习平台底座</h4><p>初中/高中/大学/考研/考证/通用六大学段、分学段 AI Prompt 与 4 份示范卡包</p></div></div>
+        <div class="tl-item"><span class="tl-ver">v5.5</span><div><h4>308 错配清零 & 工程降噪</h4><p>308 六科重构为 220 张零错配权威版、Sass 零告警、VO 模型拆分瘦身</p></div></div>
+        <div class="tl-item"><span class="tl-ver">v5.4</span><div><h4>全端 UI 接线 24/24</h4><p>iOS / Android / 鸿蒙 / 小程序全面接通卡组与薄弱标签闭环，新增前端单测</p></div></div>
+        <div class="tl-item"><span class="tl-ver">v4.x</span><div><h4>数据门禁 & 四合一打印</h4><p>408 全 26 章 ≥ 15 张、严格内容门禁、卡组瘦身/合并/A4 打印讲义</p></div></div>
+        <div class="tl-item"><span class="tl-ver">v1.9–v3.x</span><div><h4>FSRS-4.5 · RAG 私教 · 模考</h4><p>双引擎调度、多轮苏格拉底私教、真题断点续考、Obsidian 双向同步</p></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p><strong>Card Learn</strong> · MIT License · 构建于开源与热爱之上</p>
+      <div class="footer-links">
+        <a href="https://github.com/ruY9527/card_learn" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/ruY9527/card_learn/releases" target="_blank" rel="noopener">版本发布</a>
+        <a href="https://github.com/ruY9527/card_learn/blob/main/README.md" target="_blank" rel="noopener">文档</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
