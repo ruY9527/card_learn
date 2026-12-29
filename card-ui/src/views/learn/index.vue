@@ -46,7 +46,7 @@
       <div class="welcome-inner">
         <div class="welcome-text">
           <h1>Hi, {{ userStore.userInfo?.nickname || '同学' }} 👋</h1>
-          <p>今天也要加油学习哦！</p>
+          <p>{{ welcomeSubtitle }}</p>
         </div>
         <div v-if="sprintConfig?.enabled && !sprintConfig?.isExpired" class="sprint-card">
           <div class="sprint-label">{{ sprintConfig.examName }}</div>
@@ -59,6 +59,16 @@
       </div>
     </section>
 
+    <StageSwitcherBar
+      :model-value="activeStage"
+      :majors="stageMajors"
+      @update:model-value="handleStageChange"
+    />
+    <StudySessionResumeBar
+      :session="lastSession"
+      @resume="handleResumeStudy"
+      @dismiss="handleDismissResume"
+    />
     <DailyBriefingCard :briefing="briefing" />
     <TodayGoalProgressCard :briefing="briefing" :today-focus-minutes="todayFocusMinutes" />
     <HomeDeckProgressStrip :decks="myDecks" />
@@ -69,12 +79,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { User, SwitchButton, WarningFilled } from '@element-plus/icons-vue'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import { useUserStore } from '@/store/user'
-import { getLearnStats, getSprintConfigData, getRecommendCards, deleteAccount } from '@/api/learn'
+import { getLearnStats, getSprintConfigData, getRecommendCards, getMajorList, deleteAccount } from '@/api/learn'
+import { getStageHeroSubtitle } from '@/utils/learningStage'
+import {
+  readStoredStageCode,
+  saveStoredStageCode,
+  readLastStudySession,
+  clearLastStudySession
+} from '@/utils/stageWorkspace'
+import type { LastStudySession } from '@/utils/stageWorkspace'
+import StageSwitcherBar from './components/StageSwitcherBar.vue'
+import StudySessionResumeBar from './components/StudySessionResumeBar.vue'
 import { getTodayBriefing } from '@/api/briefing'
 import type { DailyBriefingVO } from '@/api/briefing'
 import { getDeckList } from '@/api/deepStudy'
@@ -99,6 +119,35 @@ const recommendCards = ref<any[]>([])
 const briefing = ref<DailyBriefingVO | null>(null)
 const todayFocusMinutes = ref(0)
 const myDecks = ref<UserDeckVO[]>([])
+const activeStage = ref<string>(readStoredStageCode())
+const stageMajors = ref<Array<{ majorId: number; majorName: string }>>([])
+const lastSession = ref<LastStudySession | null>(readLastStudySession())
+
+const welcomeSubtitle = computed(() => getStageHeroSubtitle(activeStage.value))
+
+const loadStageMajors = async (code: string) => {
+  try {
+    const res = await getMajorList(code || undefined)
+    stageMajors.value = (res.data || []) as Array<{ majorId: number; majorName: string }>
+  } catch {
+    stageMajors.value = []
+  }
+}
+
+const handleStageChange = (code: string) => {
+  activeStage.value = code
+  saveStoredStageCode(code)
+  loadStageMajors(code)
+}
+
+const handleResumeStudy = (route: string) => {
+  router.push(route)
+}
+
+const handleDismissResume = () => {
+  clearLastStudySession()
+  lastSession.value = null
+}
 
 const showProfile = ref(false)
 const profileSaving = ref(false)
@@ -157,6 +206,7 @@ const handleDeleteAccount = async () => {
 }
 
 onMounted(async () => {
+  loadStageMajors(activeStage.value)
   try {
     const [statsRes, sprintRes, recommendRes, briefingRes, focusRes, deckRes] = await Promise.allSettled([
       getLearnStats(userStore.userInfo?.userId),

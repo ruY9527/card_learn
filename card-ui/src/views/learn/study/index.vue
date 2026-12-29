@@ -1,6 +1,6 @@
 <template>
-  <div class="study-page">
-    <header class="study-nav">
+  <div class="study-page" :class="{ 'zen-mode': zenMode }">
+    <header v-show="!zenMode" class="study-nav">
       <div class="nav-inner">
         <div class="nav-left">
           <el-button text class="back-btn" @click="$router.push('/learn')">
@@ -25,6 +25,9 @@
           <el-button size="default" plain @click="smartFilterVisible = true">
             <el-icon><Filter /></el-icon><span>多维筛卡</span>
           </el-button>
+          <el-button size="default" plain @click="zenMode = !zenMode">
+            <span>{{ zenMode ? '退出专注' : '专注模式 (F)' }}</span>
+          </el-button>
           <el-button size="default" plain @click="profileDialogVisible = true">
             <el-icon><Setting /></el-icon><span>复习设置</span>
           </el-button>
@@ -33,6 +36,7 @@
     </header>
 
     <StudySmartReviewBanner
+      v-show="!zenMode"
       :queue="smartQueue"
       :high-risk-count="highRiskCount"
       :rebalancing="rebalancing"
@@ -56,6 +60,9 @@
     </el-alert>
 
     <div class="study-body" v-if="cards.length > 0">
+      <div v-if="zenMode" class="zen-exit-bar">
+        <el-button size="small" round @click="zenMode = false">退出专注模式 (Esc)</el-button>
+      </div>
       <StudyProgressHeader :current-index="currentIndex" :total="cards.length" />
 
       <FlashcardStage
@@ -128,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft, ArrowRight, Setting, Filter } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -155,6 +162,7 @@ import { toggleFavorite, checkFavorites, getDeckList, addDeckCards, getChapterTr
 import type { UserDeckVO, ChapterTreeVO } from '@/api/deepStudy'
 import { smartFilterCards } from '@/api/briefing'
 import type { SmartFilterParams } from '@/api/briefing'
+import { saveLastStudySession } from '@/utils/stageWorkspace'
 
 const route = useRoute()
 const userStore = useUserStore()
@@ -183,6 +191,7 @@ const targetDeckId = ref<number | undefined>(undefined)
 const aiQuota = ref<AiQuotaVO | null>(null)
 const aiDrawerVisible = ref(false)
 const shortcutHelpVisible = ref(false)
+const zenMode = ref(false)
 const profileDialogVisible = ref(false)
 const smartFilterVisible = ref(false)
 const smartFilterLoading = ref(false)
@@ -384,17 +393,40 @@ useStudyShortcuts({
   onToggleHelp: () => { shortcutHelpVisible.value = !shortcutHelpVisible.value }
 })
 
+const handleZenKeydown = (e: KeyboardEvent) => {
+  const tag = (e.target as HTMLElement | null)?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+  if (e.key === 'f' || e.key === 'F') {
+    zenMode.value = !zenMode.value
+  } else if (e.key === 'Escape' && zenMode.value) {
+    zenMode.value = false
+  }
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', handleZenKeydown)
   await loadFsrsSettings()
   await Promise.all([
     loadSubjects(), loadCards(), fetchAiQuota(), fetchSmartQueue(), loadChapters(), loadDeckList()
   ])
+  const matchedSubject = subjects.value.find((s) => s.subjectId === currentSubjectId.value)
+  saveLastStudySession({
+    subjectId: currentSubjectId.value,
+    subjectName: matchedSubject?.subjectName,
+    route: route.fullPath || '/learn/study'
+  })
   await loadFsrsPreview(currentCard.value.cardId)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleZenKeydown)
 })
 </script>
 
 <style scoped lang="scss">
 .study-page { min-height: 100vh; background: #f5f7fb; }
+.study-page.zen-mode { background: #0f172a; padding-top: 24px; }
+.zen-exit-bar { display: flex; justify-content: center; margin-bottom: 12px; }
 .study-nav { background: #fff; border-bottom: 1px solid #f0f0f0; position: sticky; top: 0; z-index: 50; }
 .nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
 .nav-left, .nav-right { display: flex; align-items: center; gap: 12px; }

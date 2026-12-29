@@ -12,13 +12,13 @@
       <div class="grid-overlay"></div>
     </div>
     <div class="hero-content">
-      <div class="hero-badge">考研人专属</div>
+      <div class="hero-badge">v6.2 · 全学段智能学习</div>
       <h1 class="hero-title">
-        <span class="title-line">考研知识点</span>
-        <span class="title-line gradient-text">学习卡片系统</span>
+        <span class="title-line">全学段智能</span>
+        <span class="title-line gradient-text">闪卡学习平台</span>
       </h1>
       <p class="hero-desc">
-        基于间隔重复算法的智能学习工具，帮助你高效记忆考研核心知识点，科学规划复习节奏，轻松备考。
+        覆盖初中、高中、大学、考研、职业考证与通用学习。基于 FSRS-4.5 / SM-2 双引擎与分学段 AI 苏格拉底私教，科学规划复习节奏，让每一次记忆都精准对抗遗忘。
       </p>
       <div class="hero-actions">
         <el-button type="primary" size="large" class="hero-btn primary" @click="$router.push('/login')">
@@ -34,15 +34,25 @@
       <div class="card-preview">
         <div class="preview-card" :class="{ flipped: previewFlipped }" @click="previewFlipped = !previewFlipped">
           <div class="preview-front">
-            <div class="preview-subject">数据结构</div>
-            <div class="preview-question">什么是二叉排序树（BST）？</div>
+            <div class="preview-subject">{{ activePreview.subject }}</div>
+            <div class="preview-question">{{ activePreview.question }}</div>
             <div class="preview-hint">点击翻转查看答案</div>
           </div>
           <div class="preview-back">
-            <div class="preview-answer">
-              二叉排序树是一棵二叉树，其中每个节点的值大于左子树所有节点的值，小于右子树所有节点的值。支持高效的查找、插入和删除操作，平均时间复杂度 O(log n)。
-            </div>
+            <div class="preview-answer">{{ activePreview.answer }}</div>
           </div>
+        </div>
+        <div class="preview-stage-pills" aria-label="切换示例学段">
+          <button
+            v-for="item in previewSamples"
+            :key="item.code"
+            type="button"
+            class="stage-pill"
+            :class="{ active: activeStage === item.code }"
+            @click="selectPreviewStage(item.code)"
+          >
+            {{ item.label }}
+          </button>
         </div>
       </div>
     </div>
@@ -63,7 +73,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { ArrowRight } from '@element-plus/icons-vue'
 
 defineProps<{
@@ -72,9 +82,51 @@ defineProps<{
 defineEmits<{ (e: 'explore'): void }>()
 
 const previewFlipped = ref(false)
+const activeStage = ref<'MIDDLE' | 'HIGH' | 'COLLEGE' | 'POSTGRAD'>('POSTGRAD')
+
+const previewSamples = [
+  {
+    code: 'MIDDLE' as const,
+    label: '初中',
+    subject: '初中数学',
+    question: '一元二次方程何时没有实数根？',
+    answer: '判别式 Δ = b² − 4ac < 0 时无实数根；Δ = 0 有两个相等实根；Δ > 0 有两个不相等实根。'
+  },
+  {
+    code: 'HIGH' as const,
+    label: '高中',
+    subject: '高中物理',
+    question: '带电粒子在匀强磁场中做圆周运动的周期与速率有关吗？',
+    answer: '无关。周期 T = 2πm / (qB)，仅与粒子比荷和磁感应强度有关，与速率 v 和半径 r 无关。'
+  },
+  {
+    code: 'COLLEGE' as const,
+    label: '大学',
+    subject: '高等数学',
+    question: '一元函数中连续、可导、可微的逻辑关系？',
+    answer: '可导 ⇔ 可微 ⇒ 连续 ⇒ 极限存在。注意连续不一定可导（如 y = |x| 在 x = 0 处）。'
+  },
+  {
+    code: 'POSTGRAD' as const,
+    label: '考研',
+    subject: '408 数据结构',
+    question: '什么是二叉排序树（BST）？',
+    answer: '每个节点大于左子树所有节点、小于右子树所有节点。支持高效查找、插入与删除，平均时间复杂度 O(log n)。'
+  }
+]
+
+const activePreview = computed(() => {
+  return previewSamples.find((s) => s.code === activeStage.value) || previewSamples[3]
+})
+
+function selectPreviewStage(code: 'MIDDLE' | 'HIGH' | 'COLLEGE' | 'POSTGRAD') {
+  activeStage.value = code
+  previewFlipped.value = false
+}
+
 const stats = [
-  { key: 'cards', value: 500, suffix: '+', label: '知识卡片' },
-  { key: 'subjects', value: 4, suffix: '门', label: '考研科目' },
+  { key: 'cards', value: 1112, suffix: '+', label: '精选知识卡片' },
+  { key: 'subjects', value: 6, suffix: '大', label: '全学段覆盖' },
   { key: 'reviews', value: 10000, suffix: '+', label: '累计复习次数' }
 ]
 </script>
@@ -267,6 +319,36 @@ const stats = [
 .card-preview {
   width: 360px;
   height: 280px;
+}
+
+.preview-stage-pills {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.stage-pill {
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.2s;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  &.active {
+    background: #fff;
+    color: #667eea;
+    border-color: #fff;
+  }
 }
 
 .preview-card {
