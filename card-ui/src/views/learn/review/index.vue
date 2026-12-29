@@ -1,14 +1,13 @@
 <template>
-  <div class="learn-subpage">
-    <div class="subpage-header">
-      <el-button link @click="$router.push('/learn/home')">返回学习中心</el-button>
-      <h2>智能复习计划</h2>
-      <div class="header-ops">
+  <div class="learn-subpage-shell">
+    <LearnSubpageHeader title="智能复习计划">
+      <template #actions>
         <el-button @click="profileVisible = true">复习与提醒设置</el-button>
         <el-button type="primary" @click="loadQueue">刷新队列</el-button>
-      </div>
-    </div>
+      </template>
+    </LearnSubpageHeader>
 
+    <div class="learn-subpage">
     <el-alert
       v-if="queue.overloadCount > 0"
       type="warning"
@@ -81,6 +80,7 @@
     </el-card>
 
     <ReviewProfileDialog v-model:visible="profileVisible" :profile="profile" @save="saveProfile" />
+    </div>
   </div>
 </template>
 
@@ -96,6 +96,7 @@ import type { FsrsSettingsVO, FsrsForecastVO, FsrsCalibrateResultVO } from '@/ap
 import FsrsSettingsCard from './components/FsrsSettingsCard.vue'
 import ReviewProfileDialog from './components/ReviewProfileDialog.vue'
 import type { ReviewProfileForm } from './components/ReviewProfileDialog.vue'
+import LearnSubpageHeader from '../components/LearnSubpageHeader.vue'
 
 const router = useRouter()
 const loading = ref(false)
@@ -208,9 +209,8 @@ onMounted(() => { loadQueue(); loadProfile(); loadFsrsSettings(); loadForecast()
 </script>
 
 <style scoped>
-.learn-subpage { max-width: min(1680px, 94vw); margin: 0 auto; padding: 20px; }
-.subpage-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.header-ops { display: flex; gap: 8px; flex-wrap: wrap; }
+.learn-subpage-shell { min-height: 100vh; background: var(--el-bg-color-page, #f5f7fb); }
+.learn-subpage { max-width: min(1680px, 94vw); margin: 0 auto; padding: 20px 28px 40px; }
 .overload-bar { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
 .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 768px) {

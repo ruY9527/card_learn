@@ -1,14 +1,13 @@
 <template>
-  <div class="learn-subpage">
-    <div class="subpage-header">
-      <el-button link @click="$router.push('/learn/home')">返回学习中心</el-button>
-      <h2>学习报告与激励总览</h2>
-      <div style="display: flex; gap: 8px">
+  <div class="learn-subpage-shell">
+    <LearnSubpageHeader title="学习报告与激励总览">
+      <template #actions>
         <el-button type="warning" @click="openMilestoneDialog">生成阶段战报卡片</el-button>
         <el-button type="primary" @click="loadAll">刷新</el-button>
-      </div>
-    </div>
+      </template>
+    </LearnSubpageHeader>
 
+    <div class="learn-subpage">
     <el-card v-if="readiness" style="margin-bottom: 16px">
       <template #header>
         <span>备考就绪度仪表盘 · {{ readiness.level }}（{{ readiness.totalScore }} / 100）</span>
@@ -189,6 +188,7 @@
         </el-descriptions>
       </div>
     </el-dialog>
+    </div>
   </div>
 </template>
 
@@ -203,6 +203,7 @@ import type { ReadinessResultVO, MilestoneCardVO } from '@/api/focus'
 import { downloadTextFile } from '@/utils/commonHelpers'
 import { getStageMeta, getStageTagType } from '@/utils/learningStage'
 import { getStageGoalTemplate, readStoredStageCode } from '@/utils/stageWorkspace'
+import LearnSubpageHeader from '../components/LearnSubpageHeader.vue'
 
 const activeStageCode = ref(readStoredStageCode() || 'POSTGRAD')
 const stageMeta = computed(() => getStageMeta(activeStageCode.value))
@@ -318,16 +319,14 @@ onMounted(loadAll)
 </script>
 
 <style scoped>
+.learn-subpage-shell {
+  min-height: 100vh;
+  background: var(--el-bg-color-page, #f5f7fb);
+}
 .learn-subpage {
   max-width: min(1680px, 94vw);
   margin: 0 auto;
-  padding: 20px;
-}
-.subpage-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+  padding: 20px 28px 40px;
 }
 .badge-list {
   display: flex;

@@ -1,11 +1,12 @@
 <template>
-  <div class="learn-subpage">
-    <div class="subpage-header">
-      <el-button link @click="$router.push('/learn/home')">返回学习中心</el-button>
-      <h2>学习历史与个人笔记</h2>
-      <el-button type="primary" @click="reloadActive">刷新</el-button>
-    </div>
+  <div class="learn-subpage-shell">
+    <LearnSubpageHeader title="学习历史与个人笔记">
+      <template #actions>
+        <el-button type="primary" @click="reloadActive">刷新</el-button>
+      </template>
+    </LearnSubpageHeader>
 
+    <div class="learn-subpage">
     <el-card>
       <el-tabs v-model="activeTab" @tab-change="reloadActive">
         <el-tab-pane label="学习历史记录" name="history">
@@ -34,12 +35,14 @@
         </el-tab-pane>
       </el-tabs>
     </el-card>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import request from '@/api/request'
+import LearnSubpageHeader from '../components/LearnSubpageHeader.vue'
 
 const activeTab = ref('history')
 const loading = ref(false)
@@ -82,15 +85,13 @@ onMounted(loadHistory)
 </script>
 
 <style scoped>
+.learn-subpage-shell {
+  min-height: 100vh;
+  background: var(--el-bg-color-page, #f5f7fb);
+}
 .learn-subpage {
   max-width: min(1680px, 94vw);
   margin: 0 auto;
-  padding: 20px;
-}
-.subpage-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+  padding: 20px 28px 40px;
 }
 </style>

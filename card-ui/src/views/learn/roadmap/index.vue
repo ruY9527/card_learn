@@ -1,9 +1,7 @@
 <template>
-  <div class="roadmap-page">
-    <div class="subpage-header">
-      <el-button link @click="$router.push('/learn/home')">返回学习中心</el-button>
-      <h2>自适应备考路线图</h2>
-      <div class="header-ops">
+  <div class="learn-subpage-shell">
+    <LearnSubpageHeader title="自适应备考路线图">
+      <template #actions>
         <el-select
           v-if="roadmapList.length > 0"
           v-model="activeRoadmapId"
@@ -26,8 +24,10 @@
         <el-button v-if="roadmap" @click="replanVisible = true">一键动态重排</el-button>
         <el-button v-if="roadmap" @click="handleExportIcs">导出日历 (.ics)</el-button>
         <el-button type="primary" @click="createVisible = true">{{ roadmap ? '新建路线图' : '创建备考路线图' }}</el-button>
-      </div>
-    </div>
+      </template>
+    </LearnSubpageHeader>
+
+    <div class="roadmap-page">
 
     <!-- 今日统一执行清单 -->
     <el-card v-if="todayTasks" style="margin-bottom: 16px">
@@ -143,6 +143,7 @@
         <el-button type="primary" :loading="submitting" @click="handleReplan">确认重排</el-button>
       </template>
     </el-dialog>
+    </div>
   </div>
 </template>
 
@@ -156,6 +157,7 @@ import {
 } from '@/api/fsrsRoadmap'
 import type { RoadmapDetailVO, RoadmapListItemVO, RoadmapTodayVO } from '@/api/fsrsRoadmap'
 import { downloadTextFile } from '@/utils/commonHelpers'
+import LearnSubpageHeader from '../components/LearnSubpageHeader.vue'
 
 const subjects = ref<any[]>([])
 const roadmap = ref<RoadmapDetailVO | null>(null)
@@ -272,23 +274,14 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.learn-subpage-shell {
+  min-height: 100vh;
+  background: var(--el-bg-color-page, #f5f7fb);
+}
 .roadmap-page {
   max-width: min(1680px, 94vw);
   margin: 0 auto;
-  padding: 20px;
-}
-.subpage-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-.header-ops {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  padding: 20px 28px 40px;
 }
 .card-head {
   display: flex;
