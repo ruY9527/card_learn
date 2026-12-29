@@ -5,6 +5,7 @@ struct StatsView: View {
     @EnvironmentObject var appState: AppState
     @State private var stats: LearningStatsResponse?
     @State private var subjectProgress: [SubjectProgressResponse] = []
+    @State private var weakTags: [V3WeakTagVO] = []
     @State private var selectedMajorId: Int? = nil
     @State private var isLoading = false
     @State private var navigateToTodayLearned = false
@@ -29,6 +30,11 @@ struct StatsView: View {
 
                         // 学习报告入口
                         reportEntry
+
+                        // 薄弱标签诊断（v5.4 接线）
+                        if !weakTags.isEmpty {
+                            weakTagsSection
+                        }
 
                         // 科目进度
                         subjectProgressSection
@@ -308,8 +314,33 @@ struct StatsView: View {
 
             stats = try await statsResult
             subjectProgress = try await progressResult
+            weakTags = (try? await V2ApiService.shared.weakTags(limit: 8, token: appState.token)) ?? []
         } catch {
             print("[StatsView] 加载数据失败: \(error)")
+        }
+    }
+
+    private var weakTagsSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            Text("薄弱标签榜")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(AppColor.textPrimary)
+
+            VStack(spacing: 8) {
+                ForEach(weakTags.indices, id: \.self) { idx in
+                    let tag = weakTags[idx]
+                    HStack {
+                        Text(tag.tagName ?? "未命名标签")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(AppColor.textPrimary)
+                        Spacer()
+                        Text("薄弱 \(tag.weakCards ?? 0)/\(tag.totalCards ?? 0) · 掌握 \(String(format: "%.0f%%", tag.masteryRatePercent ?? 0))")
+                            .font(.system(size: 12))
+                            .foregroundColor(AppColor.textSecondary)
+                    }
+                    .appCardStyle(radius: AppRadius.md, padding: AppSpacing.md)
+                }
+            }
         }
     }
 }

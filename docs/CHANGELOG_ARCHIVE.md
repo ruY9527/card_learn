@@ -6,6 +6,7 @@
 
 | 版本阶段 | 日期 | 核心主题 |
 | :--- | :--- | :--- |
+| **v5.4** | 2026-12-29 | 全端 UI 接线清零（`ui-wiring` 24/24）、小程序 AI 特训闭环、308 数据重建（124→264）、Web 零依赖单测与 CI 集成 |
 | **v5.3** | 2026-12-28 | 308 护理数据集 OCR/错配清洗（390→124）、`json-data --strict-content` 门禁、移动端与小程序 API 契约冲刺 89/90（98.9%） |
 | **v5.2** | 2026-12-28 | 408 全 26 章升级至 ≥15 张/章（401 张）、`api-parity` 全目录扫描修正、Web 文件上传预览表 & 小程序文本导入入口 |
 | **v5.1** | 2026-12-28 | 卡组文本一键入库（`import-text`）、`import_json_cli --diff/--check-schema`、Web API 100% 收口（90/90） |
@@ -55,6 +56,13 @@
 ---
 
 ## 详细版本记录
+
+### v5.4 (2026-12-29)
+- **小程序 AI 特训闭环**：`pages/search/search.js` 点击薄弱标签支持选择「搜索相关内容」或「AI 私教特训」；`pages/tutor/tutor.*` 支持 `weakTag` 参数并自动预填苏格拉底诊断引导语。
+- **三原生端端到端 UI 接线（24/24）**：iOS（`ExamView.swift` / `StatsView.swift`）、Android（`ExamScreen.kt` / `DeckQuickToolsSection.kt` / `StatsScreen.kt`）、鸿蒙 NEXT（`ExamPage.ets` / `DeckQuickToolsCard.ets` / `StatsPage.ets`）全面接通 `createDeckFromExamAttempt`、`weakTags`、`pruneMasteredFromDeck`、`mergeDecks`、`previewDeckImport` 与 `importDeckText`。
+- **308 护理数据集结构化重建**：在零重复、零 OCR 噪声前提下新增 140 张核心考点卡片（涵盖护理学导论 25 / 基础护理学 40 / 内科护理学 40 / 外科护理学 35），`sql/json/all/nursing_all_clean.json` 由 124 张扩充至 **264 张**（全库 31 文件共 **1066 条**通过 `--strict-content`）。
+- **Web 零依赖单测 & CI 门禁**：新增 `card-ui/tests/utils.test.mjs`（基于 `node --test` + Vite 内置 `esbuild`）覆盖 `flattenTree`、`getDifficultyTagType`、`hasCloze`，接入 `card-ui/package.json` `test:run` 与 `.github/workflows/ci.yml`。
+- **`ui-wiring` 诊断门禁 & 文档归档**：`scripts/quality_gate.py` 新增只读报告检查 `ui-wiring`（并附 `scripts/tests/test_ui_wiring.py`），归档 `v5.3` 规划至 `plan/archive/v5.3/`，刷新 `sql/UPGRADE_CHECKLIST.md`。
 
 ### v5.0 (2026-12-28)
 - **`sql/json/` 一键预演与幂等导入 CLI**：新增纯标准库 `scripts/import_json_cli.py`（支持 `--subject cn|co|ds|os|308|all`、`--dry-run` 预览与 `--target sql --out` 生成幂等 `INSERT ... SELECT ... WHERE NOT EXISTS` SQL）及 4 项 `pytest` 单测。

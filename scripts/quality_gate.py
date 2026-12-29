@@ -652,10 +652,67 @@ def check_smoke(base_url: str, token: str | None = None) -> CheckResult:
     )
 
 
+UI_WIRING_TARGETS = (
+    "mergeDecks",
+    "pruneMasteredFromDeck",
+    "createDeckFromExamAttempt",
+    "previewDeckImport",
+    "importDeckText",
+    "weakTags",
+)
+
+
+def _scan_ui_refs(root: Path, suffixes: tuple[str, ...], skip_parts: tuple[str, ...], symbols: Sequence[str]) -> tuple[list[str], list[str]]:
+    corpus_parts: list[str] = []
+    if root.exists():
+        for p in root.rglob("*"):
+            if not p.is_file() or p.suffix not in suffixes:
+                continue
+            rel = p.relative_to(REPO_ROOT).as_posix()
+            if any(sp in rel for sp in skip_parts):
+                continue
+            try:
+                corpus_parts.append(p.read_text(encoding="utf-8", errors="ignore"))
+            except OSError:
+                continue
+    corpus = "\n".join(corpus_parts)
+    wired = [s for s in symbols if re.search(rf"\b{re.escape(s)}\b", corpus)]
+    missing = [s for s in symbols if s not in wired]
+    return wired, missing
+
+
+def check_ui_wiring() -> CheckResult:
+    """Advisory check: verify key v4.6-v5.3 APIs are actually called from UI views/pages, not only declared in services."""
+    platforms = [
+        ("mini", REPO_ROOT / "card-mini" / "pages", (".js", ".wxml"), ("utils/",)),
+        ("ios", REPO_ROOT / "card-ios" / "CardLearn" / "Views", (".swift",), ("Services/",)),
+        ("android", REPO_ROOT / "card-android" / "app" / "src" / "main" / "java", (".kt",), ("/network/",)),
+        ("harmony", REPO_ROOT / "card-next" / "entry" / "src" / "main" / "ets", (".ets",), ("/services/",)),
+    ]
+    details: list[str] = []
+    total_wired = 0
+    total_slots = len(platforms) * len(UI_WIRING_TARGETS)
+    for label, root, suffixes, skip_parts in platforms:
+        # Mini-program names its weakTags client wrapper getWeakTags
+        symbols = [("getWeakTags" if (label == "mini" and s == "weakTags") else s) for s in UI_WIRING_TARGETS]
+        wired, missing = _scan_ui_refs(root, suffixes, skip_parts, symbols)
+        total_wired += len(wired)
+        miss_text = ", ".join(missing) if missing else "none"
+        details.append(f"{label:8s} wired {len(wired)}/{len(symbols)} | missing: {miss_text}")
+    return CheckResult(
+        name="ui-wiring",
+        passed=True,
+        advisory=True,
+        summary=f"advisory UI wiring audit: {total_wired}/{total_slots} key v4.6-v5.3 API slots called from UI",
+        details=details,
+    )
+
+
 CHECK_REGISTRY: dict[str, Callable[[], CheckResult]] = {
     "jdk8": check_jdk8,
     "mini-ui": check_mini_ui,
     "api-parity": check_api_parity,
+    "ui-wiring": check_ui_wiring,
     "module-boundary": check_module_boundary,
     "select-star": check_select_star,
     "mojibake": check_mojibake,

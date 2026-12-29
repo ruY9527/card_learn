@@ -4,6 +4,7 @@ import {
   V2ApiService, V2ExamPaperVO, V2ExamStartVO, V2ExamReportVO, V2ExamQuestionVO, V2TypeAccuracyItem
 } from '../services/V2ApiService'
 import { ThemeTokens } from '../common/ThemeTokens'
+import { DeckQuickToolsCard } from '../components/DeckQuickToolsCard'
 
 @Entry
 @Component
@@ -68,6 +69,15 @@ struct ExamPage {
     }
   }
 
+  async packWrongToDeck(attemptId: number): Promise<void> {
+    try {
+      await V2ApiService.createDeckFromExamAttempt(attemptId)
+      this.message = '已打包为专项卡组，可在卡组列表中开刷'
+    } catch (e) {
+      this.message = (e as Error).message || '打包失败'
+    }
+  }
+
   build() {
     Column() {
       Row() {
@@ -117,6 +127,10 @@ struct ExamPage {
             Button('错题一键转闪卡回流').width('100%').height(44)
               .backgroundColor(ThemeTokens.SUCCESS)
               .onClick(() => this.convertWrongToCards(this.report!.attemptId))
+            Button('错题打包为专项卡组').width('100%').height(44)
+              .fontColor(ThemeTokens.PRIMARY)
+              .backgroundColor(ThemeTokens.PRIMARY_SOFT)
+              .onClick(() => this.packWrongToDeck(this.report!.attemptId))
           } else if (this.session) {
             ForEach(this.session.questions, (q: V2ExamQuestionVO) => {
               Column({ space: 8 }) {
@@ -148,6 +162,8 @@ struct ExamPage {
               .width('100%').alignItems(HorizontalAlign.Start)
               .padding(16).backgroundColor(ThemeTokens.SURFACE_LIGHT).borderRadius(12)
             }, (paper: V2ExamPaperVO) => `${paper.paperId}`)
+
+            DeckQuickToolsCard()
           }
         }
         .width('100%').padding(16)

@@ -144,6 +144,21 @@ fun ExamScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = AppColor.Success)
                     ) { Text("错题一键转闪卡回流") }
                 }
+                item {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                try {
+                                    api.createDeckFromExamAttempt(r.attemptId, token)
+                                    message = "已打包为专项卡组，可在卡组列表中开刷"
+                                } catch (e: Exception) {
+                                    message = e.message
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("错题打包为专项卡组") }
+                }
             } else if (session != null) {
                 val s = session!!
                 items(s.questions, key = { it.questionId }) { q ->
@@ -222,6 +237,9 @@ fun ExamScreen(
                             ) { Text("开始模考") }
                         }
                     }
+                }
+                item {
+                    DeckQuickToolsSection(token = token)
                 }
             }
         }

@@ -18,13 +18,23 @@ Page({
     sessionId: null,
     messages: [],
     inputText: '',
+    weakTag: '',
     sending: false,
     degradeTip: '',
     scrollToId: ''
   },
 
-  onLoad() {
+  onLoad(options) {
+    const rawTag = options && options.weakTag ? decodeURIComponent(options.weakTag).trim() : ''
+    if (rawTag) {
+      const starter = `我正在进行薄弱标签「${rawTag}」的专项特训。请先用 1~2 个关键问题诊断我是否真正理解它的核心概念和易错点，再逐步引导我掌握。`
+      this.setData({ weakTag: rawTag, inputText: starter })
+    }
     this.loadSessions()
+  },
+
+  onDismissWeakTag() {
+    this.setData({ weakTag: '' })
   },
 
   onSelectMode(e) {

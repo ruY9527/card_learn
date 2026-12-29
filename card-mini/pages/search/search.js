@@ -66,8 +66,17 @@ Page({
   onTapWeakTag(e) {
     const tagName = e.currentTarget.dataset.tag || ''
     if (!tagName) return
-    this.setData({ keyword: tagName })
-    this.doSearch(tagName)
+    wx.showActionSheet({
+      itemList: ['搜索相关内容', 'AI 私教特训'],
+      success: (res) => {
+        if (res.tapIndex === 1) {
+          wx.navigateTo({ url: `/pages/tutor/tutor?weakTag=${encodeURIComponent(tagName)}` })
+          return
+        }
+        this.setData({ keyword: tagName })
+        this.doSearch(tagName)
+      }
+    })
   },
 
   onClearKeyword() {

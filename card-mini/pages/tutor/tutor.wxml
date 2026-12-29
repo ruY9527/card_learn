@@ -25,6 +25,10 @@
   </view>
 
   <view class="tp-degrade" wx:if="{{degradeTip}}">{{degradeTip}}</view>
+  <view class="tp-degrade" wx:if="{{weakTag}}">
+    薄弱标签特训：{{weakTag}}（已为你预填提问，点击「发送」即可开始）
+    <text bindtap="onDismissWeakTag" style="margin-left: 16rpx; text-decoration: underline;">忽略</text>
+  </view>
 
   <scroll-view class="tp-messages" scroll-y scroll-into-view="{{scrollToId}}">
     <view wx:if="{{!sessionId}}" class="tp-empty">点击「新建会话」开启多轮追问</view>

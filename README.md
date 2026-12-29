@@ -148,7 +148,7 @@ python scripts/quality_gate.py smoke --base-url http://127.0.0.1:8080
 mvn -f card-learn-boot/pom.xml -B test
 ```
 
-最新实测基线（v5.3）：`quality_gate.py --min-per-chapter 15 --strict-content` **8/8 全绿**（`web-all-api` 90/90 = 100.0% / 小程序及三原生端 89/90 = 98.9% / `module-boundary` 0 违规 / `jdk8` 0 违规 / `mini-ui` 5/5 通过 / `json-data` 31 文件 926 条 0 问题 / `select-star` 0 / `mojibake` 0 / `ops-integrity` 0），后端单元测试 **283 passed, 0 failed**，`scripts/tests/` **45 passed**。
+最新实测基线（v5.4）：`quality_gate.py --min-per-chapter 15 --strict-content` **9/9 全绿**（`web-all-api` 90/90 = 100.0% / 小程序及三原生端 89/90 = 98.9% / `ui-wiring` 24/24 = 100% / `module-boundary` 0 违规 / `jdk8` 0 违规 / `mini-ui` 5/5 通过 / `json-data` 31 文件 1066 条 0 问题 / `select-star` 0 / `mojibake` 0 / `ops-integrity` 0），Web 前端单测 `npm run test:run` 全绿。
 
 ---
 

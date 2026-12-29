@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.card.learn.android.models.*
 import com.card.learn.android.network.RetrofitClient
+import com.card.learn.android.network.V3WeakTagVO
 import com.card.learn.android.ui.theme.AppColor
 import com.card.learn.android.viewmodel.AppViewModel
 import kotlinx.coroutines.launch
@@ -32,9 +33,11 @@ fun StatsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val api = RetrofitClient.apiService
+    val v2Api = RetrofitClient.v2ApiService
 
     var stats by remember { mutableStateOf<LearningStatsResponse?>(null) }
     var subjectProgress by remember { mutableStateOf<List<SubjectProgressResponse>>(emptyList()) }
+    var weakTags by remember { mutableStateOf<List<V3WeakTagVO>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
     var selectedMajorId by remember { mutableStateOf<Int?>(null) }
 
@@ -45,6 +48,9 @@ fun StatsScreen(
         try {
             stats = api.getLearningStats(userId).data
             subjectProgress = api.getSubjectProgress(userId).data ?: emptyList()
+            weakTags = try {
+                v2Api.weakTags(limit = 8, token = appViewModel.authToken).data ?: emptyList()
+            } catch (_: Exception) { emptyList() }
         } catch (_: Exception) {}
         isLoading = false
     }
@@ -269,6 +275,38 @@ fun StatsScreen(
                                         onClick = { selectedMajorId = id; expanded = false }
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+
+                if (weakTags.isNotEmpty()) {
+                    item {
+                        Text(
+                            "薄弱标签榜",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AppColor.TextPrimary
+                        )
+                    }
+                    items(weakTags) { tag ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(tag.tagName ?: "未命名标签", fontSize = 14.sp, color = AppColor.TextPrimary)
+                                Text(
+                                    "薄弱 ${tag.weakCards ?: 0}/${tag.totalCards ?: 0} · ${String.format("%.0f%%", tag.masteryRatePercent ?: 0.0)}",
+                                    fontSize = 12.sp,
+                                    color = AppColor.TextSecondary
+                                )
                             }
                         }
                     }

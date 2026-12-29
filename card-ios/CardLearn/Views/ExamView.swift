@@ -84,6 +84,9 @@ struct ExamView: View {
                     .padding(.horizontal, AppSpacing.lg)
                 }
             }
+
+            DeckQuickToolsSection(token: appState.token)
+                .padding(.horizontal, AppSpacing.lg)
         }
     }
 
@@ -181,6 +184,19 @@ struct ExamView: View {
                 }
                 .buttonStyle(.plain)
 
+                Button {
+                    Task { await packWrongToDeck(attemptId: report.attemptId) }
+                } label: {
+                    Text("错题打包为专项卡组")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(AppColor.primary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(AppColor.primary.opacity(0.12))
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
                 Button("返回试卷列表") {
                     self.report = nil
                     Task { await loadPapers() }
@@ -270,5 +286,158 @@ struct ExamView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    @MainActor
+    private func packWrongToDeck(attemptId: Int) async {
+        do {
+            _ = try await V2ApiService.shared.createDeckFromExamAttempt(
+                attemptId: attemptId,
+                token: appState.token
+            )
+            errorMessage = "已打包为专项卡组，可在卡组列表中开刷"
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - v5.4 卡组快捷工具（硬骨头瘦身 / 合并 / 文本导入预演与一键入库）
+
+private struct DeckQuickToolsSection: View {
+    let token: String
+    @State private var expanded = false
+    @State private var targetDeckId = ""
+    @State private var sourceDeckId = ""
+    @State private var importText = ""
+    @State private var statusMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            HStack {
+                Text("卡组快捷工具")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(AppColor.textPrimary)
+                Spacer()
+                Button(expanded ? "收起" : "展开") {
+                    expanded.toggle()
+                }
+                .font(.system(size: 13))
+            }
+
+            if expanded {
+                if let msg = statusMessage {
+                    Text(msg)
+                        .font(.system(size: 12))
+                        .foregroundColor(AppColor.primary)
+                }
+
+                HStack(spacing: 8) {
+                    TextField("目标卡组 ID", text: $targetDeckId)
+                        .keyboardType(.numberPad)
+                        .padding(8)
+                        .background(AppColor.subtleBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                    TextField("源卡组 ID（合并）", text: $sourceDeckId)
+                        .keyboardType(.numberPad)
+                        .padding(8)
+                        .background(AppColor.subtleBackground)
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                }
+
+                HStack(spacing: 8) {
+                    Button("移出已掌握") {
+                        guard let tid = Int(targetDeckId.trimmingCharacters(in: .whitespaces)) else {
+                            statusMessage = "请输入有效的目标卡组 ID"
+                            return
+                        }
+                        Task {
+                            do {
+                                _ = try await V2ApiService.shared.pruneMasteredFromDeck(deckId: tid, token: token)
+                                statusMessage = "已移出卡组 #\(tid) 内已掌握卡片"
+                            } catch {
+                                statusMessage = error.localizedDescription
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(AppColor.primary.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+
+                    Button("合并卡组") {
+                        guard let tid = Int(targetDeckId.trimmingCharacters(in: .whitespaces)),
+                              let sid = Int(sourceDeckId.trimmingCharacters(in: .whitespaces)) else {
+                            statusMessage = "请输入有效的目标/源卡组 ID"
+                            return
+                        }
+                        Task {
+                            do {
+                                _ = try await V2ApiService.shared.mergeDecks(targetDeckId: tid, sourceDeckId: sid, token: token)
+                                statusMessage = "已将 #\(sid) 合并至 #\(tid)"
+                            } catch {
+                                statusMessage = error.localizedDescription
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(AppColor.primary.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                }
+                .font(.system(size: 13, weight: .medium))
+
+                TextEditor(text: $importText)
+                    .frame(height: 80)
+                    .padding(4)
+                    .background(AppColor.subtleBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+
+                HStack(spacing: 8) {
+                    Button("导入预演") {
+                        let content = importText.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !content.isEmpty else {
+                            statusMessage = "请先粘贴待导入文本"
+                            return
+                        }
+                        Task {
+                            do {
+                                _ = try await V2ApiService.shared.previewDeckImport(content: content, token: token)
+                                statusMessage = "预演解析完成，格式有效"
+                            } catch {
+                                statusMessage = error.localizedDescription
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(AppColor.primary.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+
+                    Button("一键入库") {
+                        guard let tid = Int64(targetDeckId.trimmingCharacters(in: .whitespaces)),
+                              !importText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                            statusMessage = "请填写目标卡组 ID 与导入文本"
+                            return
+                        }
+                        Task {
+                            do {
+                                _ = try await V2ApiService.shared.importDeckText(deckId: tid, content: importText, token: token)
+                                statusMessage = "已一键入库至卡组 #\(tid)"
+                            } catch {
+                                statusMessage = error.localizedDescription
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(AppColor.primary)
+                    .foregroundColor(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                }
+                .font(.system(size: 13, weight: .medium))
+            }
+        }
+        .appCardStyle(radius: AppRadius.lg, padding: AppSpacing.md)
     }
 }

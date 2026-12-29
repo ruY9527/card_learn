@@ -1,5 +1,6 @@
 import { router } from '@kit.ArkUI'
 import { CardApiService } from '../services/ApiService'
+import { V2ApiService, V3WeakTagVO } from '../services/V2ApiService'
 import { appState } from '../common/AppState'
 
 @Entry
@@ -9,6 +10,7 @@ struct StatsPage {
   @State longestStreak: number = 0
   @State todayLearned: number = 0
   @State masteryRate: number = 0
+  @State weakTags: V3WeakTagVO[] = []
 
   aboutToAppear(): void {
     this.loadStats()
@@ -22,6 +24,11 @@ struct StatsPage {
       this.longestStreak = stats.longestStreak
       this.todayLearned = stats.todayLearned
       this.masteryRate = stats.masteryRate
+    }
+    try {
+      this.weakTags = await V2ApiService.weakTags({ limit: 8 })
+    } catch (_) {
+      this.weakTags = []
     }
   }
 
@@ -62,6 +69,22 @@ struct StatsPage {
             Text(`${(this.masteryRate * 100).toFixed(1)}%`).fontSize(14).fontWeight(FontWeight.Medium).fontColor('#67C23A')
           }
           .width('100%').padding(16).backgroundColor(Color.White).borderRadius(12).margin({ left: 16, right: 16, top: 8 })
+
+          if (this.weakTags.length > 0) {
+            Column({ space: 8 }) {
+              Text('薄弱标签榜').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#303133')
+                .width('100%').margin({ left: 16, top: 16 })
+              ForEach(this.weakTags, (tag: V3WeakTagVO) => {
+                Row() {
+                  Text(tag.tagName || '未命名标签').fontSize(14).fontColor('#303133')
+                  Blank()
+                  Text(`薄弱 ${tag.weakCards}/${tag.totalCards} · ${tag.masteryRatePercent.toFixed(0)}%`)
+                    .fontSize(12).fontColor('#909399')
+                }
+                .width('100%').padding(12).backgroundColor(Color.White).borderRadius(10).margin({ left: 16, right: 16 })
+              }, (tag: V3WeakTagVO) => String(tag.tagId))
+            }
+          }
         }
         .width('100%').padding({ bottom: 20 })
       }
