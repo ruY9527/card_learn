@@ -125,6 +125,7 @@
           :split-open="splitOpen"
           :resource-count="currentCardResources.length"
           :note-count="currentCardNoteCount"
+          :question-count="currentCardQuestionCount"
           v-model:theme-id="cardThemeId"
           v-model:texture-id="cardTextureId"
           @toggle-flip="flipped = !flipped"
@@ -132,6 +133,7 @@
           @deck="openDeckPicker"
           @open-ai="openAi('explain')"
           @open-notes="openNoteDrawer"
+          @open-questions="openQuestionDrawer"
           @toggle-split="toggleSplitPane"
         />
 
@@ -238,6 +240,15 @@
       :subject-name="currentCard.subjectName"
       @count-change="currentCardNoteCount = $event"
     />
+
+    <CardQuestionDrawer
+      v-model="questionDrawerVisible"
+      :card-id="currentCard.cardId || null"
+      :card-front="currentCard.frontContent"
+      :subject-name="currentCard.subjectName"
+      @count-change="currentCardQuestionCount = $event"
+      @jump-card="handleJumpCard"
+    />
   </div>
 </template>
 
@@ -264,6 +275,7 @@ import StudySmartFilterDrawer from './components/StudySmartFilterDrawer.vue'
 import StudySidePanel from './components/StudySidePanel.vue'
 import CardResourceStrip from './components/CardResourceStrip.vue'
 import CardNoteDrawer from './components/CardNoteDrawer.vue'
+import CardQuestionDrawer from './components/CardQuestionDrawer.vue'
 import ResourceSplitPane from './components/ResourceSplitPane.vue'
 import SplitResizeHandle from './components/SplitResizeHandle.vue'
 import { getCardResources } from '@/api/cardResource'
@@ -308,7 +320,13 @@ const elapsedSeconds = ref(0)
 let sessionTimer: ReturnType<typeof setInterval> | null = null
 const sessionCounts = reactive({ mastered: 0, fuzzy: 0, again: 0 })
 const ratingHistory = ref<Array<{ index: number; prevStatus: number | undefined; newStatus: number }>>([])
-const currentSubjectId = ref<number | undefined>(route.params.subjectId ? Number(route.params.subjectId) : undefined)
+const currentSubjectId = ref<number | undefined>(
+  route.params.subjectId
+    ? Number(route.params.subjectId)
+    : route.query.subjectId && Number(route.query.subjectId) > 0
+      ? Number(route.query.subjectId)
+      : undefined
+)
 const currentStatus = ref<string | undefined>(route.query.status as string | undefined)
 const currentWeakTag = ref<string | undefined>(
   typeof route.query.weakTag === 'string' && route.query.weakTag.trim() ? route.query.weakTag.trim() : undefined
@@ -329,6 +347,12 @@ const currentCardNoteCount = ref(0)
 const openNoteDrawer = () => {
   if (!currentCard.value?.cardId) return
   noteDrawerVisible.value = true
+}
+const questionDrawerVisible = ref(false)
+const currentCardQuestionCount = ref(0)
+const openQuestionDrawer = () => {
+  if (!currentCard.value?.cardId) return
+  questionDrawerVisible.value = true
 }
 const shortcutHelpVisible = ref(false)
 const zenMode = ref(false)
@@ -478,6 +502,7 @@ const handleJumpCard = (cardId: number) => {
   }
   currentIndex.value = idx
   aiDrawerVisible.value = false
+  questionDrawerVisible.value = false
 }
 watch(aiDrawerVisible, (visible) => { if (!visible) fetchAiQuota() })
 
@@ -630,7 +655,7 @@ const markStatus = async (status: number) => {
 }
 
 useStudyShortcuts({
-  isDisabled: () => profileDialogVisible.value || deckPickerVisible.value || smartFilterVisible.value || noteDrawerVisible.value,
+  isDisabled: () => profileDialogVisible.value || deckPickerVisible.value || smartFilterVisible.value || noteDrawerVisible.value || questionDrawerVisible.value,
   onFlipOrReveal: () => {
     if (stageRef.value?.isClozeCard() && !stageRef.value?.revealAllBlanks) {
       stageRef.value?.revealAll()
@@ -653,6 +678,9 @@ useStudyShortcuts({
   },
   onToggleNote: () => {
     if (currentCard.value.cardId) noteDrawerVisible.value = !noteDrawerVisible.value
+  },
+  onToggleQuestions: () => {
+    if (currentCard.value.cardId) questionDrawerVisible.value = !questionDrawerVisible.value
   },
   onToggleHelp: () => { shortcutHelpVisible.value = !shortcutHelpVisible.value }
 })

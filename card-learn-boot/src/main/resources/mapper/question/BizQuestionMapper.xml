@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.card.learn.module.question.mapper.BizQuestionMapper">
+
+    <sql id="Question_Columns">
+        q.question_id,
+        q.subject_id,
+        q.chapter_id,
+        q.stage_code,
+        q.question_type,
+        q.source_id,
+        q.source_year,
+        q.source_detail,
+        q.original_question_no,
+        q.source_url,
+        q.material_id,
+        q.parent_question_id,
+        q.variation_type,
+        q.stem,
+        q.options_json,
+        q.answer,
+        q.analysis,
+        q.scoring_rubric_json,
+        q.difficulty_level,
+        q.exam_frequency,
+        q.content_hash,
+        q.attempt_count,
+        q.correct_count,
+        q.accuracy_rate,
+        q.scope,
+        q.audit_status,
+        q.status,
+        q.legacy_exam_question_id,
+        q.del_flag,
+        q.create_by,
+        q.create_time,
+        q.update_time
+    </sql>
+
+    <select id="selectQuestionPage" resultType="com.card.learn.module.question.model.entity.BizQuestion">
+        SELECT
+        <include refid="Question_Columns"/>
+        FROM biz_question q
+        LEFT JOIN biz_question_source s ON q.source_id = s.source_id AND s.del_flag = '0'
+        <if test="userId != null and q != null and q.userFilter != null and q.userFilter != '' and q.userFilter != 'ALL'">
+            LEFT JOIN biz_user_question_stat uqs
+                ON uqs.question_id = q.question_id AND uqs.user_id = #{userId}
+        </if>
+        WHERE q.del_flag = '0'
+        <if test="q != null">
+            <if test="q.subjectId != null">
+                AND q.subject_id = #{q.subjectId}
+            </if>
+            <if test="q.chapterId != null">
+                AND q.chapter_id = #{q.chapterId}
+            </if>
+            <if test="q.sourceId != null">
+                AND q.source_id = #{q.sourceId}
+            </if>
+            <if test="q.sourceType != null and q.sourceType != ''">
+                AND s.source_type = #{q.sourceType}
+            </if>
+            <if test="q.sourceYear != null">
+                AND (q.source_year = #{q.sourceYear} OR s.exam_year = #{q.sourceYear})
+            </if>
+            <if test="q.questionType != null and q.questionType != ''">
+                AND q.question_type = #{q.questionType}
+            </if>
+            <if test="q.difficultyLevel != null">
+                AND q.difficulty_level = #{q.difficultyLevel}
+            </if>
+            <if test="q.status != null and q.status != ''">
+                AND q.status = #{q.status}
+            </if>
+            <if test="q.cardId != null">
+                AND EXISTS (
+                    SELECT 1 FROM biz_question_card_rel r
+                    WHERE r.question_id = q.question_id
+                      AND r.card_id = #{q.cardId}
+                      AND r.audit_status = 'APPROVED'
+                )
+            </if>
+            <if test="q.onlyUnlinked != null and q.onlyUnlinked">
+                AND NOT EXISTS (
+                    SELECT 1 FROM biz_question_card_rel r
+                    WHERE r.question_id = q.question_id
+                      AND r.audit_status = 'APPROVED'
+                )
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (
+                    q.stem LIKE CONCAT('%', #{q.keyword}, '%')
+                    OR q.analysis LIKE CONCAT('%', #{q.keyword}, '%')
+                    OR q.source_detail LIKE CONCAT('%', #{q.keyword}, '%')
+                    OR s.source_name LIKE CONCAT('%', #{q.keyword}, '%')
+                )
+            </if>
+            <if test="userId != null and q.userFilter != null and q.userFilter != ''">
+                <choose>
+                    <when test="q.userFilter == 'UNATTEMPTED'">
+                        AND (uqs.stat_id IS NULL OR uqs.attempt_count = 0)
+                    </when>
+                    <when test="q.userFilter == 'WRONG'">
+                        AND uqs.last_is_correct = 0
+                    </when>
+                    <when test="q.userFilter == 'FAVORITED'">
+                        AND uqs.favorited = 1
+                    </when>
+                </choose>
+            </if>
+        </if>
+        ORDER BY
+            CASE WHEN s.source_type IN ('UNIFIED_EXAM', 'SCHOOL_EXAM') THEN 0 ELSE 1 END ASC,
+            COALESCE(q.source_year, s.exam_year, 0) DESC,
+            q.question_id DESC
+    </select>
+
+    <select id="selectQuestionsByCardId" resultType="com.card.learn.module.question.model.entity.BizQuestion">
+        SELECT
+        <include refid="Question_Columns"/>
+        FROM biz_question q
+        INNER JOIN biz_question_card_rel r
+            ON r.question_id = q.question_id
+            AND r.card_id = #{cardId}
+            AND r.audit_status = 'APPROVED'
+        LEFT JOIN biz_question_source s
+            ON q.source_id = s.source_id AND s.del_flag = '0'
+        WHERE q.del_flag = '0'
+          AND q.status = '0'
+        ORDER BY
+            CASE r.relation_role
+                WHEN 'PRIMARY' THEN 0
+                WHEN 'SECONDARY' THEN 1
+                WHEN 'PREREQUISITE' THEN 2
+                WHEN 'DISTRACTOR' THEN 3
+                ELSE 4
+            END ASC,
+            CASE WHEN s.source_type IN ('UNIFIED_EXAM', 'SCHOOL_EXAM') THEN 0 ELSE 1 END ASC,
+            COALESCE(q.source_year, s.exam_year, 0) DESC,
+            r.sort_order ASC,
+            q.question_id DESC
+    </select>
+
+    <select id="countLinkedQuestions" resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT q.question_id)
+        FROM biz_question q
+        INNER JOIN biz_question_card_rel r
+            ON r.question_id = q.question_id
+            AND r.audit_status = 'APPROVED'
+        WHERE q.del_flag = '0'
+    </select>
+
+</mapper>

@@ -78,7 +78,8 @@ public class SecurityConfig {
                 "/ai/usage/**",
                 "/content/pipeline/**",
                 "/content/transfer/**",
-                "/content/quality/**"
+                "/content/quality/**",
+                "/content/question-bank/**"
             ).hasAnyAuthority("ROLE_admin", "ROLE_system_admin")
             // 放行接口 - 认证相关
             .antMatchers(
@@ -126,8 +127,14 @@ public class SecurityConfig {
             ).permitAll()
             // 小程序简易复习：小程序端未带token，临时保留公开（Phase4 客户端补 needAuth）
             .antMatchers("/learning/review/simple").permitAll()
-            // v1.6 章节树与 v6.7 卡片扩展资料只读查询：游客可读公共内容，登录态自动聚合个人数据
-            .antMatchers(HttpMethod.GET, "/chapter/tree", "/card/*/resources").permitAll()
+            // v1.6 章节树、v6.7 卡片扩展资料与 v7.2 题卡关联只读查询：游客可读公共内容，登录态自动聚合个人数据
+            .antMatchers(HttpMethod.GET,
+                "/chapter/tree",
+                "/card/*/resources",
+                "/learning/questions/by-card/*",
+                "/learning/questions/sources",
+                "/learning/questions/card-counts"
+            ).permitAll()
             // 其他请求需要认证（含用户私有读写、学习/激励/看板接口）
             .anyRequest().authenticated()
             .and()

@@ -6,6 +6,7 @@
       <el-descriptions-item label="← / → 或 K / J">上一张 / 下一张卡片</el-descriptions-item>
       <el-descriptions-item label="F">收藏 / 取消收藏当前卡片</el-descriptions-item>
       <el-descriptions-item label="N">打开 / 关闭本卡个人笔记抽屉</el-descriptions-item>
+      <el-descriptions-item label="Q">打开 / 关闭本卡关联真题与练题抽屉</el-descriptions-item>
       <el-descriptions-item label="A">打开 / 关闭 AI 伴学抽屉</el-descriptions-item>
       <el-descriptions-item label="?">打开 / 关闭本快捷键提示</el-descriptions-item>
     </el-descriptions>

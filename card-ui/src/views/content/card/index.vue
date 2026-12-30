@@ -117,6 +117,18 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="关联题目" width="106" align="center">
+          <template #default="{ row }">
+            <el-button
+              size="small"
+              :type="(cardQuestionCounts[row.cardId] || 0) > 0 ? 'primary' : 'info'"
+              plain
+              @click="router.push({ path: '/admin/question-bank', query: { cardId: String(row.cardId) } })"
+            >
+              {{ (cardQuestionCounts[row.cardId] || 0) > 0 ? `${cardQuestionCounts[row.cardId]} 题` : '去关联' }}
+            </el-button>
+          </template>
+        </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="168" align="center" />
         <el-table-column label="操作" width="150" align="center" fixed="right">
           <template #default="{ row }">
@@ -172,8 +184,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
+import { getAdminCardQuestionCounts } from '@/api/questionBank'
 import {
   getCardPage,
   getCardById,
@@ -198,7 +212,9 @@ import type { CardFormData } from './components/CardEditDialog.vue'
 import CardTagDialog from './components/CardTagDialog.vue'
 import StagePackGuideDialog from './components/StagePackGuideDialog.vue'
 
+const router = useRouter()
 const stageGuideVisible = ref(false)
+const cardQuestionCounts = ref<Record<string, number>>({})
 
 interface CardWithTags extends Card {
   tags: Tag[]
@@ -342,6 +358,17 @@ const fetchData = async () => {
       })
     )
     total.value = res.data.total
+    const ids = cards.map((c) => c.cardId!).filter(Boolean)
+    if (ids.length > 0) {
+      try {
+        const cntRes = await getAdminCardQuestionCounts(ids)
+        cardQuestionCounts.value = cntRes.data || {}
+      } catch {
+        cardQuestionCounts.value = {}
+      }
+    } else {
+      cardQuestionCounts.value = {}
+    }
   } catch (error) {
     console.error(error)
   }

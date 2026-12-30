@@ -44,6 +44,16 @@
           <span>{{ (noteCount || 0) > 0 ? `笔记 (${noteCount})` : '笔记' }}</span>
         </button>
         <button
+          type="button"
+          class="tool-btn"
+          :class="{ 'has-question': (questionCount || 0) > 0 }"
+          title="做本卡关联真题与练习题 (Q)"
+          @click="emit('open-questions')"
+        >
+          <el-icon><Tickets /></el-icon>
+          <span>{{ (questionCount || 0) > 0 ? `练题 (${questionCount})` : '练题' }}</span>
+        </button>
+        <button
           v-if="aiEnabled"
           type="button"
           class="tool-btn ai"
@@ -157,7 +167,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
-import { Microphone, ChatDotRound, Star, StarFilled, FolderAdd, EditPen } from '@element-plus/icons-vue'
+import { Microphone, ChatDotRound, Star, StarFilled, FolderAdd, EditPen, Tickets } from '@element-plus/icons-vue'
 import { renderSafeMarkdown, renderClozeMarkdown } from '@/utils/safeMarkdown'
 import {
   buildCardThemeCssVars,
@@ -182,6 +192,7 @@ const props = defineProps<{
   splitOpen?: boolean
   resourceCount?: number
   noteCount?: number
+  questionCount?: number
   themeId?: CardThemeId
   textureId?: CardTextureId
 }>()
@@ -193,6 +204,7 @@ const emit = defineEmits<{
   (e: 'cloze-reset'): void
   (e: 'open-ai'): void
   (e: 'open-notes'): void
+  (e: 'open-questions'): void
   (e: 'toggle-split'): void
   (e: 'update:themeId', value: CardThemeId): void
   (e: 'update:textureId', value: CardTextureId): void
@@ -395,6 +407,17 @@ const handleClozeClick = (event: MouseEvent) => {
     &:hover {
       background: rgba(16, 185, 129, 0.14);
       color: #047857;
+    }
+  }
+
+  &.has-question {
+    color: #d97706;
+    border-color: rgba(245, 158, 11, 0.4);
+    background: rgba(245, 158, 11, 0.1);
+
+    &:hover {
+      background: rgba(245, 158, 11, 0.18);
+      color: #b45309;
     }
   }
 

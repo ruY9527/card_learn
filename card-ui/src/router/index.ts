@@ -122,6 +122,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '真题模考中心' }
       },
       {
+        path: 'question-bank',
+        name: 'LearnQuestionBank',
+        component: () => import('@/views/learn/question-bank/index.vue'),
+        meta: { title: '题库与真题专练' }
+      },
+      {
         path: 'graph',
         name: 'LearnGraph',
         component: () => import('@/views/learn/graph/index.vue'),
@@ -202,6 +208,12 @@ const routes: RouteRecordRaw[] = [
         name: 'AdminExam',
         component: () => import('@/views/content/exam/index.vue'),
         meta: { title: '真题试卷管理' }
+      },
+      {
+        path: 'question-bank',
+        name: 'AdminQuestionBank',
+        component: () => import('@/views/content/question-bank/index.vue'),
+        meta: { title: '统一题库与题源' }
       },
       {
         path: 'contribution',

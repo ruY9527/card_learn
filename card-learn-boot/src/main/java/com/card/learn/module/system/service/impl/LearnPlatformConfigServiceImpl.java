@@ -65,12 +65,13 @@ public class LearnPlatformConfigServiceImpl implements ILearnPlatformConfigServi
         shortcuts.add(shortcut("quiz", "/learn/quiz", "⏱️", "考前冲刺快测", "限时组卷，生成薄弱诊断报告", true, false, 4));
         shortcuts.add(shortcut("roadmap", "/learn/roadmap", "🧭", "自适应路线图", "按考期拆解周里程碑与今日任务", true, false, 5));
         shortcuts.add(shortcut("exam", "/learn/exam", "📝", "真题模考中心", "限时答题、自动判分与错题回流", true, false, 6));
-        shortcuts.add(shortcut("sprint", "/learn/sprint", "⚠️", "考前风险预测", "定位高危遗忘考点并导出速查表", true, false, 7));
-        shortcuts.add(shortcut("graph", "/learn/graph", "🕸️", "知识关联图谱", "前置依赖、易混对比与相似推荐", true, false, 8));
-        shortcuts.add(shortcut("audio", "/learn/audio", "🎧", "通勤语音听背", "TTS 顺序朗读，碎片时间磨耳朵", true, false, 9));
-        shortcuts.add(shortcut("plaza", "/learn/plaza", "👥", "卡组广场与自习室", "订阅公开卡组、组队打卡周榜", true, false, 10));
-        shortcuts.add(shortcut("focus", "/learn/focus", "🍅", "专注番茄钟", "沉浸计时自习，有效时长奖励经验", true, false, 11));
-        shortcuts.add(shortcut("ai-hub", "/learn/ai-hub", "🤖", "多模型 AI 工作台", "私教深聊、多 AI 圆桌协同与双模型竞技场", true, false, 12));
+        shortcuts.add(shortcut("question-bank", "/learn/question-bank", "🧩", "题库与真题专练", "按题源/年份刷题，双向溯源知识卡", true, false, 7));
+        shortcuts.add(shortcut("sprint", "/learn/sprint", "⚠️", "考前风险预测", "定位高危遗忘考点并导出速查表", true, false, 8));
+        shortcuts.add(shortcut("graph", "/learn/graph", "🕸️", "知识关联图谱", "前置依赖、易混对比与相似推荐", true, false, 9));
+        shortcuts.add(shortcut("audio", "/learn/audio", "🎧", "通勤语音听背", "TTS 顺序朗读，碎片时间磨耳朵", true, false, 10));
+        shortcuts.add(shortcut("plaza", "/learn/plaza", "👥", "卡组广场与自习室", "订阅公开卡组、组队打卡周榜", true, false, 11));
+        shortcuts.add(shortcut("focus", "/learn/focus", "🍅", "专注番茄钟", "沉浸计时自习，有效时长奖励经验", true, false, 12));
+        shortcuts.add(shortcut("ai-hub", "/learn/ai-hub", "🤖", "多模型 AI 工作台", "私教深聊、多 AI 圆桌协同与双模型竞技场", true, false, 13));
         cfg.setShortcuts(shortcuts);
 
         LearnPlatformConfigDTO.FocusRule focus = new LearnPlatformConfigDTO.FocusRule();

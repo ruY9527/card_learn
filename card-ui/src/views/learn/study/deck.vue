@@ -38,6 +38,15 @@
         >
           {{ currentCardNoteCount > 0 ? `笔记 (${currentCardNoteCount})` : '笔记 (N)' }}
         </el-button>
+        <el-button
+          :type="currentCardQuestionCount > 0 ? 'warning' : 'default'"
+          plain
+          size="small"
+          :disabled="!currentCard"
+          @click="questionDrawerVisible = true"
+        >
+          {{ currentCardQuestionCount > 0 ? `练题 (${currentCardQuestionCount})` : '练题 (Q)' }}
+        </el-button>
         <el-button plain size="small" @click="zenMode = !zenMode">
           {{ zenMode ? '退出专注' : '专注模式 (F)' }}
         </el-button>
@@ -158,6 +167,14 @@
       :subject-name="currentCard?.subjectName"
       @count-change="currentCardNoteCount = $event"
     />
+
+    <CardQuestionDrawer
+      v-model="questionDrawerVisible"
+      :card-id="currentCard?.cardId || null"
+      :card-front="currentCard?.frontContent"
+      :subject-name="currentCard?.subjectName"
+      @count-change="currentCardQuestionCount = $event"
+    />
   </div>
 </template>
 
@@ -193,6 +210,7 @@ import {
 } from '@/utils/cardTheme'
 import CardResourceStrip from './components/CardResourceStrip.vue'
 import CardNoteDrawer from './components/CardNoteDrawer.vue'
+import CardQuestionDrawer from './components/CardQuestionDrawer.vue'
 import CardThemePicker from './components/CardThemePicker.vue'
 import ResourceSplitPane from './components/ResourceSplitPane.vue'
 import SplitResizeHandle from './components/SplitResizeHandle.vue'
@@ -222,6 +240,8 @@ const finished = ref(false)
 const zenMode = ref(false)
 const noteDrawerVisible = ref(false)
 const currentCardNoteCount = ref(0)
+const questionDrawerVisible = ref(false)
+const currentCardQuestionCount = ref(0)
 const splitOpen = ref(false)
 const splitPinned = ref(false)
 const splitResizing = ref(false)
@@ -399,11 +419,12 @@ const goPrint = () => {
 const handleKeydown = (e: KeyboardEvent) => {
   const tag = (e.target as HTMLElement | null)?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-  if (noteDrawerVisible.value) return
+  if (noteDrawerVisible.value || questionDrawerVisible.value) return
   if (e.key === 'f' || e.key === 'F') { zenMode.value = !zenMode.value; return }
   if (e.key === 'Escape' && zenMode.value) { zenMode.value = false; return }
   if (finished.value || !currentCard.value || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key === 'n' || e.key === 'N') { e.preventDefault(); noteDrawerVisible.value = true; return }
+  if (e.key === 'q' || e.key === 'Q') { e.preventDefault(); questionDrawerVisible.value = true; return }
   if (e.code === 'Space') { e.preventDefault(); toggleFlip() }
   else if (flipped.value && e.key === '1') rate(0)
   else if (flipped.value && e.key === '2') rate(1)

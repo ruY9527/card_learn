@@ -10,12 +10,13 @@ export const DEFAULT_LEARN_PLATFORM_CONFIG: LearnPlatformConfig = {
     { key: 'quiz', path: '/learn/quiz', icon: '⏱️', title: '考前冲刺快测', desc: '限时组卷，生成薄弱诊断报告', enabled: true, primary: false, sortOrder: 4 },
     { key: 'roadmap', path: '/learn/roadmap', icon: '🧭', title: '自适应路线图', desc: '按考期拆解周里程碑与今日任务', enabled: true, primary: false, sortOrder: 5 },
     { key: 'exam', path: '/learn/exam', icon: '📝', title: '真题模考中心', desc: '限时答题、自动判分与错题回流', enabled: true, primary: false, sortOrder: 6 },
-    { key: 'sprint', path: '/learn/sprint', icon: '⚠️', title: '考前风险预测', desc: '定位高危遗忘考点并导出速查表', enabled: true, primary: false, sortOrder: 7 },
-    { key: 'graph', path: '/learn/graph', icon: '🕸️', title: '知识关联图谱', desc: '前置依赖、易混对比与相似推荐', enabled: true, primary: false, sortOrder: 8 },
-    { key: 'audio', path: '/learn/audio', icon: '🎧', title: '通勤语音听背', desc: 'TTS 顺序朗读，碎片时间磨耳朵', enabled: true, primary: false, sortOrder: 9 },
-    { key: 'plaza', path: '/learn/plaza', icon: '👥', title: '卡组广场与自习室', desc: '订阅公开卡组、组队打卡周榜', enabled: true, primary: false, sortOrder: 10 },
-    { key: 'focus', path: '/learn/focus', icon: '🍅', title: '专注番茄钟', desc: '沉浸计时自习，有效时长奖励经验', enabled: true, primary: false, sortOrder: 11 },
-    { key: 'ai-hub', path: '/learn/ai-hub', icon: '🤖', title: '多模型 AI 工作台', desc: '私教深聊、多 AI 圆桌协同与双模型竞技场', enabled: true, primary: false, sortOrder: 12 }
+    { key: 'question-bank', path: '/learn/question-bank', icon: '🧩', title: '题库与真题专练', desc: '按题源/年份刷题，双向溯源知识卡', enabled: true, primary: false, sortOrder: 7 },
+    { key: 'sprint', path: '/learn/sprint', icon: '⚠️', title: '考前风险预测', desc: '定位高危遗忘考点并导出速查表', enabled: true, primary: false, sortOrder: 8 },
+    { key: 'graph', path: '/learn/graph', icon: '🕸️', title: '知识关联图谱', desc: '前置依赖、易混对比与相似推荐', enabled: true, primary: false, sortOrder: 9 },
+    { key: 'audio', path: '/learn/audio', icon: '🎧', title: '通勤语音听背', desc: 'TTS 顺序朗读，碎片时间磨耳朵', enabled: true, primary: false, sortOrder: 10 },
+    { key: 'plaza', path: '/learn/plaza', icon: '👥', title: '卡组广场与自习室', desc: '订阅公开卡组、组队打卡周榜', enabled: true, primary: false, sortOrder: 11 },
+    { key: 'focus', path: '/learn/focus', icon: '🍅', title: '专注番茄钟', desc: '沉浸计时自习，有效时长奖励经验', enabled: true, primary: false, sortOrder: 12 },
+    { key: 'ai-hub', path: '/learn/ai-hub', icon: '🤖', title: '多模型 AI 工作台', desc: '私教深聊、多 AI 圆桌协同与双模型竞技场', enabled: true, primary: false, sortOrder: 13 }
   ],
   focus: {
     minAwardMinutes: 10,
@@ -79,9 +80,16 @@ export function useLearnPlatformConfig() {
     inflight = getLearnerPlatformConfig()
       .then((res) => {
         if (res && res.data) {
+          const mergedShortcuts = [...(res.data.shortcuts || [])]
+          for (const defItem of DEFAULT_LEARN_PLATFORM_CONFIG.shortcuts) {
+            if (!mergedShortcuts.some((s) => s.key === defItem.key || s.path === defItem.path)) {
+              mergedShortcuts.push({ ...defItem })
+            }
+          }
           configState.value = {
             ...DEFAULT_LEARN_PLATFORM_CONFIG,
-            ...res.data
+            ...res.data,
+            shortcuts: mergedShortcuts
           }
           loadedOnce = true
         }
