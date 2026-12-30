@@ -11,6 +11,7 @@
         </span>
       </div>
       <div class="nav-ops">
+        <CardThemePicker v-model="cardThemeId" v-model:texture="cardTextureId" />
         <el-button :type="shuffled ? 'primary' : 'default'" plain size="small" @click="toggleShuffle">
           {{ shuffled ? '已乱序' : '乱序' }}
         </el-button>
@@ -69,17 +70,22 @@
           <el-button size="small" round @click="zenMode = false">退出专注模式 (Esc)</el-button>
         </div>
         <el-progress :percentage="progressPercent" :show-text="false" :stroke-width="6" style="margin-bottom: 18px" />
-        <el-card class="flashcard" shadow="hover" @click="toggleFlip">
+        <el-card
+          class="flashcard"
+          :class="[`tone-${resolvedTheme.tone}`, `theme-${resolvedTheme.id}`, `tex-${cardTextureId}`]"
+          :style="cardThemeVars"
+          shadow="hover"
+          @click="toggleFlip"
+        >
           <div class="card-meta">
-            <el-tag size="small" type="info">{{ currentCard.subjectName || '知识点' }}</el-tag>
+            <span class="deck-subject-chip">{{ currentCard.subjectName || '知识点' }}</span>
             <span class="hint-text">点击卡片或按 Space 翻转</span>
           </div>
           <div class="card-body markdown-body" v-html="renderSafeMarkdown(currentCard.frontContent)" />
-          <template v-if="flipped">
-            <el-divider />
+          <div v-if="flipped" class="answer-panel">
             <div class="answer-label">参考答案</div>
             <div class="card-body answer-body markdown-body" v-html="renderSafeMarkdown(currentCard.backContent || '（暂无参考答案）')" />
-          </template>
+          </div>
         </el-card>
 
         <div class="rate-bar">
@@ -131,12 +137,26 @@ import { getCardResources } from '@/api/cardResource'
 import type { CardResourceVO } from '@/api/cardResource'
 import { SPLIT_RATIO_GRID_MAP } from '@/utils/cardResourceFormat'
 import type { SplitRatioKey } from '@/utils/cardResourceFormat'
+import {
+  buildCardThemeCssVars,
+  loadStoredCardTexture,
+  loadStoredCardTheme,
+  resolveCardTheme,
+  type CardTextureId,
+  type CardThemeId
+} from '@/utils/cardTheme'
 import CardResourceStrip from './components/CardResourceStrip.vue'
+import CardThemePicker from './components/CardThemePicker.vue'
 import ResourceSplitPane from './components/ResourceSplitPane.vue'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+
+const cardThemeId = ref<CardThemeId>(loadStoredCardTheme('paper'))
+const cardTextureId = ref<CardTextureId>(loadStoredCardTexture('none'))
+const resolvedTheme = computed(() => resolveCardTheme(cardThemeId.value, currentCard.value))
+const cardThemeVars = computed(() => buildCardThemeCssVars(resolvedTheme.value))
 
 const deckId = computed(() => Number(route.params.deckId))
 const deckName = computed(() => (typeof route.query.deckName === 'string' ? route.query.deckName : '卡组专项刷卡'))
@@ -357,12 +377,83 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 }
 .stage-main { min-width: 0; }
 .state-box { padding-top: 60px; text-align: center; color: var(--el-text-color-secondary, #606266); }
-.flashcard { min-height: 360px; cursor: pointer; border-radius: 16px; padding: 16px; }
+.flashcard {
+  position: relative;
+  min-height: 360px;
+  cursor: pointer;
+  border-radius: 18px;
+  padding: 16px;
+  overflow: hidden;
+  background: var(--fc-front-bg, #ffffff);
+  border: 1px solid var(--fc-front-border, #e8ebf5);
+  transition: background 0.28s ease, border-color 0.28s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--fc-front-accent, linear-gradient(90deg, #5b6ef5 0%, #8b5cf6 100%));
+  }
+}
+.flashcard.tex-dots {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px), var(--fc-front-bg);
+  background-size: 18px 18px, 100% 100%;
+}
+.flashcard.tex-grid {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    var(--fc-front-bg);
+  background-size: 22px 22px, 22px 22px, 100% 100%;
+}
+.deck-subject-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--fc-front-badge-bg, #eef1ff);
+  color: var(--fc-front-badge-color, #4f63f0);
+}
 .card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-.hint-text { font-size: 12px; color: var(--el-text-color-secondary, #909399); }
-.card-body { font-size: 17px; line-height: 1.85; color: var(--el-text-color-primary, #1f2937); }
-.answer-label { font-size: 12px; font-weight: 600; color: var(--el-color-primary, #4f63f0); margin-bottom: 8px; }
-.answer-body { color: var(--el-text-color-regular, #374151); }
+.hint-text { font-size: 12px; color: var(--fc-back-muted, #909399); }
+.card-body { font-size: 17px; line-height: 1.85; color: var(--fc-front-text, #1f2937); }
+.answer-panel {
+  margin-top: 20px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--fc-back-bg, linear-gradient(145deg, #fffdf7 0%, #faf0da 100%));
+  border: 1px solid var(--fc-back-border, #e8d7b4);
+  box-shadow: var(--fc-back-shadow, none);
+}
+.answer-label {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--fc-back-badge-bg, rgba(180, 83, 9, 0.11));
+  color: var(--fc-back-badge-color, #92400e);
+  margin-bottom: 10px;
+}
+.answer-body {
+  color: var(--fc-back-text, #2d2316);
+  :deep(code) {
+    background: var(--fc-back-code-bg, rgba(146, 64, 14, 0.08));
+    color: var(--fc-back-code-color, #7c2d12);
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  :deep(blockquote) {
+    margin: 10px 0;
+    padding: 8px 14px;
+    border-left: 3px solid var(--fc-back-quote-border, #d97706);
+    background: var(--fc-back-quote-bg, rgba(217, 119, 6, 0.07));
+    border-radius: 0 8px 8px 0;
+  }
+}
 .rate-bar { display: flex; justify-content: center; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
 .summary-card { text-align: center; padding: 28px; margin-top: 20px; h3 { margin: 0 0 20px; font-size: 20px; } }
 .summary-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }

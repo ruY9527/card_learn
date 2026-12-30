@@ -23,6 +23,7 @@
           <button type="button" class="step-btn" title="缩小字号" @click="changeFont(-0.1)">A-</button>
           <button type="button" class="step-btn" title="放大字号" @click="changeFont(0.1)">A+</button>
         </div>
+        <CardThemePicker v-model="cardThemeId" v-model:texture="cardTextureId" />
         <button
           type="button"
           class="tool-btn"
@@ -46,7 +47,17 @@
     </div>
 
     <!-- 翻转主卡片 -->
-    <div class="study-card" :class="{ flipped }" @click="emit('toggle-flip')">
+    <div
+      class="study-card"
+      :class="[
+        { flipped },
+        `tone-${resolvedTheme.tone}`,
+        `theme-${resolvedTheme.id}`,
+        `tex-${cardTextureId}`
+      ]"
+      :style="cardThemeVars"
+      @click="emit('toggle-flip')"
+    >
       <div class="card-front">
         <div class="card-header-row">
           <div class="card-subject">{{ card.subjectName || '未分类' }}</div>
@@ -135,9 +146,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onBeforeUnmount } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { Microphone, ChatDotRound, Star, StarFilled, FolderAdd } from '@element-plus/icons-vue'
 import { renderSafeMarkdown, renderClozeMarkdown } from '@/utils/safeMarkdown'
+import {
+  buildCardThemeCssVars,
+  loadStoredCardTexture,
+  loadStoredCardTheme,
+  resolveCardTheme,
+  type CardTextureId,
+  type CardThemeId
+} from '@/utils/cardTheme'
+import CardThemePicker from './CardThemePicker.vue'
 import type { SmartReviewCardVO } from '@/api/learn'
 import type { FsrsCardPreviewVO } from '@/api/fsrsRoadmap'
 
@@ -166,6 +186,11 @@ const revealedBlankIndexes = ref<Set<number>>(new Set<number>())
 const revealAllBlanks = ref(false)
 const fontScale = ref(1)
 const speaking = ref(false)
+const cardThemeId = ref<CardThemeId>(loadStoredCardTheme('paper'))
+const cardTextureId = ref<CardTextureId>(loadStoredCardTexture('none'))
+
+const resolvedTheme = computed(() => resolveCardTheme(cardThemeId.value, props.card))
+const cardThemeVars = computed(() => buildCardThemeCssVars(resolvedTheme.value))
 
 const changeFont = (delta: number) => {
   fontScale.value = Math.min(1.4, Math.max(0.85, Number((fontScale.value + delta).toFixed(2))))
@@ -388,17 +413,30 @@ const handleClozeClick = (event: MouseEvent) => {
   backface-visibility: hidden;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  transition: background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease, color 0.22s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--fc-front-accent, linear-gradient(90deg, #5b6ef5 0%, #8b5cf6 100%));
+    pointer-events: none;
+  }
 }
 
 .card-front {
-  background: var(--el-bg-color, #fff);
+  background: var(--fc-front-bg, #ffffff);
   box-shadow: 0 10px 36px rgba(15, 23, 42, 0.07);
-  border: 1px solid var(--el-border-color-lighter, #e8ebf5);
+  border: 1px solid var(--fc-front-border, #e8ebf5);
 
   .card-content {
     flex: 1;
     font-weight: 600;
-    color: var(--el-text-color-primary, #1a1a2e);
+    color: var(--fc-front-text, #1a1a2e);
     line-height: 1.75;
     display: flex;
     align-items: center;
@@ -410,25 +448,113 @@ const handleClozeClick = (event: MouseEvent) => {
 }
 
 .card-back {
-  background: linear-gradient(135deg, #5b6ef5 0%, #764ba2 100%);
-  color: #fff;
+  background: var(--fc-back-bg, linear-gradient(145deg, #fffdf7 0%, #faf0da 100%));
+  color: var(--fc-back-text, #2d2316);
+  border: 1px solid var(--fc-back-border, #e8d7b4);
   transform: rotateY(180deg);
-  box-shadow: 0 12px 36px rgba(102, 126, 234, 0.28);
+  box-shadow: var(--fc-back-shadow, 0 12px 34px rgba(180, 130, 50, 0.14));
 
   .card-content {
     flex: 1;
-    line-height: 1.8;
-    opacity: 0.96;
+    line-height: 1.85;
     overflow-y: auto;
     word-break: break-word;
     padding: 8px 0;
+
+    :deep(code) {
+      background: var(--fc-back-code-bg, rgba(146, 64, 14, 0.08));
+      color: var(--fc-back-code-color, #7c2d12);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.92em;
+    }
+
+    :deep(pre) {
+      background: var(--fc-back-code-bg, rgba(146, 64, 14, 0.08));
+      color: var(--fc-back-code-color, #7c2d12);
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+
+    :deep(pre code) {
+      background: transparent;
+      padding: 0;
+    }
+
+    :deep(blockquote) {
+      margin: 10px 0;
+      padding: 8px 14px;
+      border-left: 3px solid var(--fc-back-quote-border, #d97706);
+      background: var(--fc-back-quote-bg, rgba(217, 119, 6, 0.07));
+      border-radius: 0 8px 8px 0;
+    }
+
+    :deep(strong) {
+      font-weight: 700;
+    }
   }
 
   .back-ai-btn {
-    color: #fff;
-    opacity: 0.9;
+    color: var(--fc-back-badge-color, #92400e);
+    opacity: 0.92;
     &:hover { opacity: 1; }
   }
+}
+
+/* 纸面底纹叠层：浅色与深色主题分别用柔和透明点阵/方格 */
+.study-card.tex-dots .card-front,
+.study-card.tex-dots .card-back {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px), var(--fc-back-bg);
+  background-size: 18px 18px, 100% 100%;
+}
+
+.study-card.tex-dots .card-front {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px), var(--fc-front-bg);
+}
+
+.study-card.tone-dark.tex-dots .card-back,
+.study-card.theme-midnight.tex-dots .card-front {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px), var(--fc-back-bg);
+}
+
+.study-card.theme-midnight.tex-dots .card-front {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), var(--fc-front-bg);
+}
+
+.study-card.tex-grid .card-back {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
+    var(--fc-back-bg);
+  background-size: 22px 22px, 22px 22px, 100% 100%;
+}
+
+.study-card.tex-grid .card-front {
+  background-image:
+    linear-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    var(--fc-front-bg);
+  background-size: 22px 22px, 22px 22px, 100% 100%;
+}
+
+.study-card.tone-dark.tex-grid .card-back {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    var(--fc-back-bg);
+}
+
+.study-card.theme-midnight.tex-grid .card-front {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    var(--fc-front-bg);
+}
+
+/* 暗夜主题正面辅助按钮提亮 */
+.study-card.theme-midnight .card-front :deep(.el-button.is-link) {
+  color: #7dd3fc;
 }
 
 .card-subject {
@@ -484,13 +610,13 @@ const handleClozeClick = (event: MouseEvent) => {
 }
 
 .card-front .card-subject {
-  color: #4f63f0;
-  background: #eef1ff;
+  color: var(--fc-front-badge-color, #4f63f0);
+  background: var(--fc-front-badge-bg, #eef1ff);
 }
 
 .card-back .card-subject {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.22);
+  color: var(--fc-back-badge-color, #92400e);
+  background: var(--fc-back-badge-bg, rgba(180, 83, 9, 0.11));
 }
 
 .flip-footer {
@@ -502,26 +628,27 @@ const handleClozeClick = (event: MouseEvent) => {
 .flip-cta {
   padding: 7px 20px;
   border-radius: 999px;
-  border: 1px solid var(--el-color-primary-light-5, #a5b4fc);
-  background: var(--el-color-primary-light-9, #eef1ff);
-  color: var(--el-color-primary, #4f63f0);
+  border: 1px solid var(--fc-front-border, #a5b4fc);
+  background: var(--fc-front-badge-bg, #eef1ff);
+  color: var(--fc-front-badge-color, #4f63f0);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.16s ease;
 
   &:hover {
-    background: var(--el-color-primary, #4f63f0);
-    color: #fff;
+    filter: brightness(0.96);
+    transform: translateY(-1px);
   }
 
   &.back {
-    border-color: rgba(255, 255, 255, 0.45);
-    background: rgba(255, 255, 255, 0.18);
-    color: #fff;
+    border-color: var(--fc-back-cta-border, rgba(180, 83, 9, 0.28));
+    background: var(--fc-back-cta-bg, rgba(180, 83, 9, 0.08));
+    color: var(--fc-back-cta-color, #92400e);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.28);
+      background: var(--fc-back-cta-hover-bg, rgba(180, 83, 9, 0.16));
+      filter: none;
     }
   }
 }
