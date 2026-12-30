@@ -208,6 +208,24 @@ const routes: RouteRecordRaw[] = [
         name: 'AdminOpsOverview',
         component: () => import('@/views/stats/ops/index.vue'),
         meta: { title: '运营可观测总览' }
+      },
+      {
+        path: 'graph',
+        name: 'AdminKnowledgeGraph',
+        component: () => import('@/views/content/graph/index.vue'),
+        meta: { title: '知识图谱管理' }
+      },
+      {
+        path: 'community',
+        name: 'AdminCommunityGovernance',
+        component: () => import('@/views/community/index.vue'),
+        meta: { title: '广场与自习室' }
+      },
+      {
+        path: 'system/learn-config',
+        name: 'AdminLearnConfig',
+        component: () => import('@/views/system/learn-config/index.vue'),
+        meta: { title: '学习端配置中心' }
       }
     ]
   },

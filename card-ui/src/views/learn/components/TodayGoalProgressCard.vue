@@ -36,22 +36,29 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import type { DailyBriefingVO } from '@/api/briefing'
+import { useLearnPlatformConfig } from '@/composables/useLearnPlatformConfig'
 
 const props = defineProps<{
   briefing: DailyBriefingVO | null
   todayFocusMinutes: number
 }>()
 
-const focusGoalMin = 60
+const { platformConfig, loadPlatformConfig } = useLearnPlatformConfig()
+
+const focusGoalMin = computed(() => Math.max(10, platformConfig.value.focus?.dailyGoalMinutes || 60))
 const dueReviewCount = computed(() => props.briefing?.todayDueReviewCount ?? 0)
 const newCardCount = computed(() => props.briefing?.todayNewCardCount ?? 0)
 const todayFocusMin = computed(() => props.todayFocusMinutes || 0)
 
 const reviewPercent = computed(() => Math.max(0, Math.min(100, Math.round((1 - Math.min(dueReviewCount.value, 50) / 50) * 100))))
 const newCardPercent = computed(() => Math.max(0, Math.min(100, Math.round((1 - Math.min(newCardCount.value, 20) / 20) * 100))))
-const focusPercent = computed(() => Math.max(0, Math.min(100, Math.round((todayFocusMin.value / focusGoalMin) * 100))))
+const focusPercent = computed(() => Math.max(0, Math.min(100, Math.round((todayFocusMin.value / focusGoalMin.value) * 100))))
+
+onMounted(() => {
+  void loadPlatformConfig()
+})
 </script>
 
 <style scoped lang="scss">

@@ -17,15 +17,51 @@ export interface FocusFinishResultVO {
   todayAwardedCount: number
 }
 
+export interface FocusDailyPointVO {
+  date: string
+  label: string
+  minutes: number
+  sessions: number
+  completedCards: number
+}
+
+export interface FocusSubjectStatVO {
+  subjectId: number | null
+  minutes: number
+  sessions: number
+  completedCards: number
+}
+
+export interface FocusSessionItemVO {
+  sessionId: number
+  subjectId: number | null
+  groupId: number | null
+  mode: string
+  plannedMinutes: number
+  actualMinutes: number
+  completedCards: number
+  status: 'RUNNING' | 'COMPLETED' | 'ABORTED' | string
+  startedAt: string | null
+  finishedAt: string | null
+}
+
 export interface FocusSummaryVO {
   totalSessions: number
   completedSessions: number
+  abortedSessions?: number
   totalMinutes: number
   todayMinutes: number
   todayAwardedCount: number
   awardedExpToday: number
   dailyAwardLimit: number
   avgMinutes: number
+  totalCompletedCards?: number
+  longestSessionMinutes?: number
+  currentStreakDays?: number
+  completionRatePercent?: number
+  dailyTrend?: FocusDailyPointVO[]
+  subjectStats?: FocusSubjectStatVO[]
+  recentSessions?: FocusSessionItemVO[]
 }
 
 export interface ReadinessResultVO {

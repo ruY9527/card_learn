@@ -24,7 +24,9 @@ import com.card.learn.module.learning.quiz.ReportRow;
 import com.card.learn.module.learning.quiz.SprintQuizGenerator;
 import com.card.learn.module.learning.service.ILearningService;
 import com.card.learn.module.learning.service.IQuizService;
+import com.card.learn.module.system.service.ILearnPlatformConfigService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -48,6 +50,13 @@ public class QuizServiceImpl implements IQuizService {
 
     private final ILearningService learningService;
 
+    private ILearnPlatformConfigService platformConfigService;
+
+    @Autowired(required = false)
+    public void setPlatformConfigService(ILearnPlatformConfigService platformConfigService) {
+        this.platformConfigService = platformConfigService;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public QuizStartVO start(Long userId, QuizStartDTO dto) {
@@ -56,7 +65,10 @@ public class QuizServiceImpl implements IQuizService {
             throw new BusinessException("请提供组卷参数");
         }
         QuizMode mode = QuizMode.fromCode(dto.getMode());
-        int count = dto.getCount() == null ? 10 : dto.getCount();
+        int defaultCount = (platformConfigService != null && platformConfigService.getConfig() != null
+                && platformConfigService.getConfig().getQuiz() != null)
+                ? platformConfigService.getConfig().getQuiz().getDefaultCount() : 10;
+        int count = dto.getCount() == null ? defaultCount : dto.getCount();
         QuizCandidatePool pool = candidateLoader.load(userId, mode, dto);
         List<BizCard> cards = SprintQuizGenerator.generate(pool, mode, count);
 

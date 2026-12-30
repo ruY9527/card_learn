@@ -11,8 +11,12 @@ const source = readFileSync(filePath, 'utf-8')
 const { code } = transformSync(source, { loader: 'ts', format: 'esm' })
 const {
   FOCUS_DURATION_PRESETS,
+  AMBIENT_SOUND_OPTIONS,
   formatCountdownSeconds,
   formatFocusDocumentTitle,
+  formatEstimatedEndTime,
+  formatMinutesHuman,
+  formatSessionTime,
   normalizeAudioRate
 } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
 
@@ -46,4 +50,30 @@ test('normalizeAudioRate keeps allowed rates and falls back to 1.0', () => {
 
 test('normalizeAudioRate preserves legacy 0.8 option', () => {
   assert.equal(normalizeAudioRate('0.8'), 0.8)
+})
+
+test('AMBIENT_SOUND_OPTIONS includes silent and three ambient choices', () => {
+  assert.deepEqual(
+    AMBIENT_SOUND_OPTIONS.map((o) => o.value),
+    ['off', 'rain', 'brown', 'breeze']
+  )
+})
+
+test('formatEstimatedEndTime computes HH:MM from remaining seconds', () => {
+  const base = new Date(2026, 11, 30, 10, 0, 0).getTime()
+  assert.equal(formatEstimatedEndTime(1500, base), '10:25')
+  assert.equal(formatEstimatedEndTime(0, base), '10:00')
+})
+
+test('formatMinutesHuman formats short and hour-long durations cleanly', () => {
+  assert.equal(formatMinutesHuman(0), '0 分钟')
+  assert.equal(formatMinutesHuman(45), '45 分钟')
+  assert.equal(formatMinutesHuman(60), '1 小时')
+  assert.equal(formatMinutesHuman(135), '2 小时 15 分')
+})
+
+test('formatSessionTime trims year and seconds cleanly', () => {
+  assert.equal(formatSessionTime('2026-12-30 09:45:12'), '12-30 09:45')
+  assert.equal(formatSessionTime('2026-12-30T14:05:00'), '12-30 14:05')
+  assert.equal(formatSessionTime(null), '--')
 })

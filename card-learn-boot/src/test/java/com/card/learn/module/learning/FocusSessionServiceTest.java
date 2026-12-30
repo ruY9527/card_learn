@@ -114,5 +114,47 @@ class FocusSessionServiceTest {
         assertEquals(4, vo.getDailyAwardLimit());
         assertEquals(2, vo.getTodayAwardedCount());
         assertEquals(40, vo.getAwardedExpToday());
+        assertEquals(7, vo.getDailyTrend().size());
+        assertEquals(1, vo.getRecentSessions().size());
+    }
+
+    @Test
+    void summaryBuildsTrendStreakAndSubjectStats() {
+        BizFocusSession todayDone = new BizFocusSession();
+        todayDone.setSessionId(101L);
+        todayDone.setUserId(7L);
+        todayDone.setSubjectId(10L);
+        todayDone.setMode("POMODORO");
+        todayDone.setPlannedMinutes(25);
+        todayDone.setActualMinutes(25);
+        todayDone.setCompletedCards(12);
+        todayDone.setStatus("COMPLETED");
+        todayDone.setStartedAt(java.time.LocalDateTime.now().minusMinutes(30));
+
+        BizFocusSession yesterdayAborted = new BizFocusSession();
+        yesterdayAborted.setSessionId(100L);
+        yesterdayAborted.setUserId(7L);
+        yesterdayAborted.setSubjectId(10L);
+        yesterdayAborted.setMode("CUSTOM");
+        yesterdayAborted.setPlannedMinutes(40);
+        yesterdayAborted.setActualMinutes(15);
+        yesterdayAborted.setCompletedCards(5);
+        yesterdayAborted.setStatus("ABORTED");
+        yesterdayAborted.setStartedAt(java.time.LocalDateTime.now().minusDays(1));
+
+        when(sessionMapper.selectList(any())).thenReturn(java.util.Arrays.asList(yesterdayAborted, todayDone));
+        when(expLogService.count(any())).thenReturn(1L);
+
+        FocusSummaryVO vo = service.summary(7L);
+        assertEquals(2, vo.getTotalSessions());
+        assertEquals(1, vo.getCompletedSessions());
+        assertEquals(1, vo.getAbortedSessions());
+        assertEquals(50, vo.getCompletionRatePercent());
+        assertEquals(17, vo.getTotalCompletedCards());
+        assertEquals(25, vo.getLongestSessionMinutes());
+        assertEquals(2, vo.getCurrentStreakDays());
+        assertEquals(1, vo.getSubjectStats().size());
+        assertEquals(40, vo.getSubjectStats().get(0).getMinutes());
+        assertEquals(Long.valueOf(101L), vo.getRecentSessions().get(0).getSessionId());
     }
 }

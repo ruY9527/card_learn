@@ -7,6 +7,7 @@ import com.card.learn.module.learning.model.dto.ExamPaperImportCommitDTO;
 import com.card.learn.module.learning.model.dto.ExamPaperImportDTO;
 import com.card.learn.module.learning.model.dto.ExamPaperSaveDTO;
 import com.card.learn.module.learning.model.dto.ExamQuestionSaveDTO;
+import com.card.learn.module.learning.model.entity.BizExamQuestion;
 import com.card.learn.module.learning.model.vo.ExamPaperExportVO;
 import com.card.learn.module.learning.model.vo.ExamPaperImportCommitVO;
 import com.card.learn.module.learning.model.vo.ExamPaperImportPreviewVO;
@@ -76,6 +77,30 @@ public class ExamPaperController {
             @PathVariable Long paperId,
             @RequestBody List<ExamQuestionSaveDTO> questions) {
         return Result.success(examPaperService.addQuestions(paperId, questions));
+    }
+
+    @GetMapping("/papers/{paperId}/questions")
+    @ApiOperation("查询试卷下全部题目（管理端维护）")
+    public Result<List<BizExamQuestion>> listQuestions(@PathVariable Long paperId) {
+        requireAdmin();
+        return Result.success(examPaperService.listQuestions(paperId));
+    }
+
+    @PutMapping("/questions/{questionId}")
+    @ApiOperation("更新单道试卷题目并重算总分")
+    public Result<BizExamQuestion> updateQuestion(
+            @PathVariable Long questionId,
+            @RequestBody ExamQuestionSaveDTO dto) {
+        requireAdmin();
+        return Result.success(examPaperService.updateQuestion(questionId, dto));
+    }
+
+    @DeleteMapping("/questions/{questionId}")
+    @ApiOperation("删除单道试卷题目并重算题数与总分")
+    public Result<Void> deleteQuestion(@PathVariable Long questionId) {
+        requireAdmin();
+        examPaperService.deleteQuestion(questionId);
+        return Result.success();
     }
 
     @PostMapping("/import/preview")

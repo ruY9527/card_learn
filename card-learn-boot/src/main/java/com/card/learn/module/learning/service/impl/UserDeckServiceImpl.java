@@ -33,7 +33,9 @@ import com.card.learn.module.learning.model.vo.WrongCardVO;
 import com.card.learn.module.learning.service.IUserDeckService;
 import com.card.learn.module.learning.support.ShareCodeGenerator;
 import com.card.learn.module.learning.support.UserDeckPackSupport;
+import com.card.learn.module.system.service.ILearnPlatformConfigService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -57,6 +59,13 @@ public class UserDeckServiceImpl implements IUserDeckService {
     private final WrongBookMapper wrongBookMapper;
 
     private final BizUserFavoriteMapper favoriteMapper;
+
+    private ILearnPlatformConfigService platformConfigService;
+
+    @Autowired(required = false)
+    public void setPlatformConfigService(ILearnPlatformConfigService platformConfigService) {
+        this.platformConfigService = platformConfigService;
+    }
 
     private final BizExamAttemptMapper examAttemptMapper;
 
@@ -397,6 +406,11 @@ public class UserDeckServiceImpl implements IUserDeckService {
         deck.setDescription(dto.getDescription());
         deck.setCoverTheme(dto.getCoverTheme() == null ? "indigo" : dto.getCoverTheme());
         boolean publicDeck = dto.getIsPublic() != null && dto.getIsPublic() == 1;
+        if (publicDeck && platformConfigService != null && platformConfigService.getConfig() != null
+                && platformConfigService.getConfig().getCommunity() != null
+                && !platformConfigService.getConfig().getCommunity().isAllowPublicDeck()) {
+            throw new BusinessException("管理员暂未开放用户公开卡组到广场");
+        }
         deck.setIsPublic(publicDeck ? 1 : 0);
         if (publicDeck && !ShareCodeGenerator.isValid(deck.getShareCode())) {
             deck.setShareCode(generateUniqueCode());

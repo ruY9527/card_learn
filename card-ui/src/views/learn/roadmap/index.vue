@@ -102,7 +102,24 @@
     <el-empty v-else description="尚未创建备考路线图，点击右上角按目标考期一键生成" />
 
     <!-- 创建路线图弹窗 -->
-    <el-dialog v-model="createVisible" title="创建自适应备考路线图" width="520px">
+    <el-dialog v-model="createVisible" title="创建自适应备考路线图" width="560px">
+      <div v-if="roadmapTemplates.length > 0" style="margin-bottom: 14px">
+        <div style="font-size: 12.5px; color: var(--el-text-color-secondary, #606266); margin-bottom: 8px">
+          官方推荐考期模板（点击一键套用）：
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <el-button
+            v-for="tpl in roadmapTemplates"
+            :key="tpl.id"
+            size="small"
+            plain
+            type="primary"
+            @click="applyRoadmapTemplate(tpl)"
+          >
+            {{ tpl.title }}
+          </el-button>
+        </div>
+      </div>
       <el-form :model="createForm" label-width="115px">
         <el-form-item label="计划名称">
           <el-input v-model="createForm.title" placeholder="例如：408 考研一轮冲刺计划" />
@@ -148,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getSubjectList } from '@/api/content'
 import {
@@ -158,6 +175,19 @@ import {
 import type { RoadmapDetailVO, RoadmapListItemVO, RoadmapTodayVO } from '@/api/fsrsRoadmap'
 import { downloadTextFile } from '@/utils/commonHelpers'
 import LearnSubpageHeader from '../components/LearnSubpageHeader.vue'
+import { useLearnPlatformConfig } from '@/composables/useLearnPlatformConfig'
+import type { RoadmapTemplateConfig } from '@/api/adminGovernance'
+
+const { platformConfig, loadPlatformConfig } = useLearnPlatformConfig()
+const roadmapTemplates = computed(() => platformConfig.value.roadmap?.templates || [])
+
+const applyRoadmapTemplate = (tpl: RoadmapTemplateConfig) => {
+  createForm.title = tpl.title
+  createForm.targetExamDate = tpl.targetExamDate
+  createForm.dailyNewCards = tpl.dailyNewCards
+  createForm.sprintReserveDays = tpl.sprintReserveDays
+  ElMessage.success(`已套用模板「${tpl.title}」`)
+}
 
 const subjects = ref<any[]>([])
 const roadmap = ref<RoadmapDetailVO | null>(null)
@@ -267,7 +297,11 @@ const handleReplan = async () => {
 }
 
 onMounted(async () => {
-  const res = await getSubjectList()
+  const [res, cfg] = await Promise.all([getSubjectList(), loadPlatformConfig()])
+  if (cfg.roadmap) {
+    createForm.dailyNewCards = cfg.roadmap.defaultDailyNewCards || 20
+    createForm.sprintReserveDays = cfg.roadmap.defaultSprintReserveDays ?? 14
+  }
   subjects.value = res.data || []
   loadAll()
 })

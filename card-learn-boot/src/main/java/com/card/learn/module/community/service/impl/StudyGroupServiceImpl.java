@@ -16,7 +16,10 @@ import com.card.learn.module.community.model.vo.GroupRankingVO;
 import com.card.learn.module.community.model.vo.StudyGroupVO;
 import com.card.learn.module.community.service.IStudyGroupService;
 import com.card.learn.module.learning.support.ShareCodeGenerator;
+import com.card.learn.module.system.model.dto.LearnPlatformConfigDTO;
+import com.card.learn.module.system.service.ILearnPlatformConfigService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +42,13 @@ public class StudyGroupServiceImpl implements IStudyGroupService {
     private final BizStudyGroupMapper groupMapper;
     private final BizStudyGroupMemberMapper memberMapper;
     private final BizStudyGroupCheckinMapper checkinMapper;
+
+    private ILearnPlatformConfigService platformConfigService;
+
+    @Autowired(required = false)
+    public void setPlatformConfigService(ILearnPlatformConfigService platformConfigService) {
+        this.platformConfigService = platformConfigService;
+    }
 
     @Override
     public List<StudyGroupVO> listGroups(Long userId, Long subjectId, boolean mineOnly) {
@@ -75,16 +85,23 @@ public class StudyGroupServiceImpl implements IStudyGroupService {
     @Transactional(rollbackFor = Exception.class)
     public StudyGroupVO createGroup(Long userId, StudyGroupCreateDTO dto) {
         requireUser(userId);
+        LearnPlatformConfigDTO.CommunityRule communityRule = (platformConfigService != null
+                && platformConfigService.getConfig() != null)
+                ? platformConfigService.getConfig().getCommunity() : null;
+        if (communityRule != null && !communityRule.isAllowCreateGroup()) {
+            throw new BusinessException("管理员暂未开放新建研友自习室功能");
+        }
         if (dto == null || dto.getGroupName() == null || dto.getGroupName().trim().isEmpty()) {
             throw new BusinessException("小组名称不能为空");
         }
+        int defaultMaxMembers = communityRule != null ? communityRule.getDefaultGroupMaxMembers() : 50;
         BizStudyGroup group = new BizStudyGroup();
         group.setGroupName(dto.getGroupName().trim());
         group.setDescription(dto.getDescription());
         group.setSubjectId(dto.getSubjectId());
         group.setInviteCode(ShareCodeGenerator.generate());
         group.setOwnerId(userId);
-        group.setMaxMembers(dto.getMaxMembers() == null ? 50 : Math.max(2, Math.min(100, dto.getMaxMembers())));
+        group.setMaxMembers(dto.getMaxMembers() == null ? defaultMaxMembers : Math.max(2, Math.min(200, dto.getMaxMembers())));
         group.setMemberCount(1);
         group.setDailyTargetCards(dto.getDailyTargetCards() == null ? 20 : Math.max(5, Math.min(200, dto.getDailyTargetCards())));
         group.setIsPublic(dto.getIsPublic() == null ? 1 : (dto.getIsPublic() == 0 ? 0 : 1));

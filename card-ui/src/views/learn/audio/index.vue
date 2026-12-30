@@ -227,6 +227,9 @@ import { ArrowLeft, ArrowRight, VideoPlay, VideoPause, RefreshRight } from '@ele
 import request from '@/api/request'
 import { getSubjectList } from '@/api/content'
 import { AUDIO_RATE_STORAGE_KEY, normalizeAudioRate } from '@/utils/focusTimer'
+import { useLearnPlatformConfig } from '@/composables/useLearnPlatformConfig'
+
+const { loadPlatformConfig } = useLearnPlatformConfig()
 
 interface AudioItem {
   cardId: number
@@ -502,7 +505,13 @@ onMounted(async () => {
     window.speechSynthesis.onvoiceschanged = loadVoices
   }
   try {
-    const sRes = await getSubjectList()
+    const [sRes, cfg] = await Promise.all([getSubjectList(), loadPlatformConfig()])
+    if (cfg.audio) {
+      limit.value = cfg.audio.defaultLimit || 20
+      if (!localStorage.getItem(AUDIO_RATE_STORAGE_KEY) && cfg.audio.defaultRate) {
+        rate.value = normalizeAudioRate(cfg.audio.defaultRate)
+      }
+    }
     subjects.value = (sRes.data || []).filter(
       (s): s is { subjectId: number; subjectName: string } => s.subjectId != null
     )

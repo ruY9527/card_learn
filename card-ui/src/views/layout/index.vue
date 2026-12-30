@@ -108,7 +108,8 @@ import {
   DataAnalysis, TrendCharts, List, Calendar,
   Odometer, Medal, Histogram,
   MagicStick, Setting, User, UserFilled as UserFilledIcon,
-  Menu, DocumentCopy, Message, Operation
+  Menu, DocumentCopy, Message, Operation,
+  Share, Connection, Upload, Collection, Finished, Monitor, Tools
 } from '@element-plus/icons-vue'
 import { useUserStore } from '@/store/user'
 import { useTheme } from '@/composables/useTheme'
@@ -152,7 +153,14 @@ const iconMap: Record<string, any> = {
   Menu,
   DocumentCopy,
   Message,
-  Sprint: Operation
+  Sprint: Operation,
+  Share,
+  Connection,
+  Upload,
+  Collection,
+  Finished,
+  Monitor,
+  Tools
 }
 
 // 过滤隐藏菜单

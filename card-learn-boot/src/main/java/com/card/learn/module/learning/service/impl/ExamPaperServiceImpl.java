@@ -166,6 +166,86 @@ public class ExamPaperServiceImpl implements IExamPaperService {
         return added;
     }
 
+    @Override
+    public List<BizExamQuestion> listQuestions(Long paperId) {
+        BizExamPaper paper = paperMapper.selectById(paperId);
+        if (paper == null) {
+            throw new BusinessException("试卷不存在");
+        }
+        return questionMapper.selectList(new LambdaQueryWrapper<BizExamQuestion>()
+                .eq(BizExamQuestion::getPaperId, paperId)
+                .orderByAsc(BizExamQuestion::getQuestionNo)
+                .orderByAsc(BizExamQuestion::getQuestionId));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public BizExamQuestion updateQuestion(Long questionId, ExamQuestionSaveDTO dto) {
+        BizExamQuestion q = questionMapper.selectById(questionId);
+        if (q == null) {
+            throw new BusinessException("题目不存在");
+        }
+        if (dto != null) {
+            if (dto.getQuestionNo() != null) {
+                q.setQuestionNo(dto.getQuestionNo());
+            }
+            if (dto.getQuestionType() != null && !dto.getQuestionType().trim().isEmpty()) {
+                q.setQuestionType(QuestionType.fromCode(dto.getQuestionType()).getCode());
+            }
+            if (dto.getStem() != null && !dto.getStem().trim().isEmpty()) {
+                q.setStem(dto.getStem().trim());
+            }
+            if (dto.getOptionsJson() != null) {
+                q.setOptionsJson(dto.getOptionsJson());
+            }
+            if (dto.getAnswer() != null && !dto.getAnswer().trim().isEmpty()) {
+                q.setAnswer(dto.getAnswer().trim());
+            }
+            if (dto.getAnalysis() != null) {
+                q.setAnalysis(dto.getAnalysis());
+            }
+            if (dto.getScore() != null) {
+                q.setScore(dto.getScore());
+            }
+            if (dto.getDifficultyLevel() != null) {
+                q.setDifficultyLevel(Math.max(1, Math.min(5, dto.getDifficultyLevel())));
+            }
+            questionMapper.updateById(q);
+            recalcPaperSummary(q.getPaperId());
+        }
+        return q;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteQuestion(Long questionId) {
+        BizExamQuestion q = questionMapper.selectById(questionId);
+        if (q == null) {
+            throw new BusinessException("题目不存在");
+        }
+        Long paperId = q.getPaperId();
+        questionMapper.deleteById(questionId);
+        recalcPaperSummary(paperId);
+    }
+
+    private void recalcPaperSummary(Long paperId) {
+        BizExamPaper paper = paperMapper.selectById(paperId);
+        if (paper == null) {
+            return;
+        }
+        List<BizExamQuestion> all = questionMapper.selectList(new LambdaQueryWrapper<BizExamQuestion>()
+                .eq(BizExamQuestion::getPaperId, paperId));
+        BigDecimal total = BigDecimal.ZERO;
+        for (BizExamQuestion item : all) {
+            if (item.getScore() != null) {
+                total = total.add(item.getScore());
+            }
+        }
+        paper.setQuestionCount(all.size());
+        paper.setTotalScore(total);
+        paperMapper.updateById(paper);
+    }
+
     public static ExamPaperVO toVO(BizExamPaper p) {
         ExamPaperVO vo = new ExamPaperVO();
         vo.setPaperId(p.getPaperId());

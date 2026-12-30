@@ -321,6 +321,9 @@ import {
 import type { QuizStartVO, QuizReportVO, QuizHistoryVO } from '@/api/deepStudy'
 import { renderClozeMarkdown, renderSafeMarkdown } from '@/utils/safeMarkdown'
 import { flattenTree } from '@/utils/commonHelpers'
+import { useLearnPlatformConfig } from '@/composables/useLearnPlatformConfig'
+
+const { loadPlatformConfig } = useLearnPlatformConfig()
 
 type Phase = 'setup' | 'exam' | 'report'
 
@@ -540,7 +543,17 @@ onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
   loadHistory()
   try {
-    const [subjectRes, deckRes] = await Promise.all([getSubjectList(), getDeckList()])
+    const [subjectRes, deckRes, cfg] = await Promise.all([
+      getSubjectList(),
+      getDeckList(),
+      loadPlatformConfig()
+    ])
+    if (cfg.quiz) {
+      startForm.count = cfg.quiz.defaultCount || 10
+      if (cfg.quiz.defaultTimeLimitMinutes > 0) {
+        startForm.timeLimitSec = cfg.quiz.defaultTimeLimitMinutes * 60
+      }
+    }
     subjects.value = subjectRes.data || []
     decks.value = deckRes.data || []
     const qMode = typeof route.query.mode === 'string' ? route.query.mode.toUpperCase() : ''

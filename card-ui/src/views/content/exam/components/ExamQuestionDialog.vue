@@ -6,6 +6,68 @@
     :close-on-click-modal="false"
   >
     <el-tabs v-model="questionTab">
+      <el-tab-pane :label="`已有题目管理 (${existingQuestions.length})`" name="existing">
+        <el-table :data="existingQuestions" v-loading="existingLoading" border stripe size="small" max-height="360">
+          <el-table-column prop="questionNo" label="题号" width="66" align="center" />
+          <el-table-column label="题型" width="84" align="center">
+            <template #default="{ row }">{{ questionTypeLabel(row.questionType) }}</template>
+          </el-table-column>
+          <el-table-column prop="stem" label="题干" min-width="240" show-overflow-tooltip />
+          <el-table-column prop="answer" label="答案" width="110" show-overflow-tooltip />
+          <el-table-column prop="score" label="分值" width="66" align="center" />
+          <el-table-column label="操作" width="130" align="center" fixed="right">
+            <template #default="{ row }">
+              <el-button link type="primary" @click="startEditExisting(row)">编辑</el-button>
+              <el-button link type="danger" @click="deleteExisting(row)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div v-if="editingExistingId" class="edit-existing-box">
+          <div class="edit-existing-head">
+            <span>正在编辑第 {{ editForm.questionNo }} 题（ID #{{ editingExistingId }}）</span>
+            <el-button link @click="editingExistingId = null">取消编辑</el-button>
+          </div>
+          <el-form :model="editForm" label-width="84px" size="small">
+            <el-row :gutter="10">
+              <el-col :span="8">
+                <el-form-item label="题型">
+                  <el-select v-model="editForm.questionType" style="width: 100%">
+                    <el-option label="单选题" value="SINGLE" />
+                    <el-option label="多选题" value="MULTIPLE" />
+                    <el-option label="简答题" value="ESSAY" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="8">
+                <el-form-item label="题号">
+                  <el-input-number v-model="editForm.questionNo" :min="1" style="width: 100%" />
+                </el-form-item>
+              </el-col>
+              <el-col :span="8">
+                <el-form-item label="分值">
+                  <el-input-number v-model="editForm.score" :min="0.5" :max="100" :precision="1" style="width: 100%" />
+                </el-form-item>
+              </el-col>
+            </el-row>
+            <el-form-item label="题干">
+              <el-input v-model="editForm.stem" type="textarea" :rows="2" />
+            </el-form-item>
+            <el-form-item v-if="editForm.questionType !== 'ESSAY'" label="选项 JSON">
+              <el-input v-model="editForm.optionsJson" placeholder='[{"key":"A","text":"..."}]' />
+            </el-form-item>
+            <el-form-item label="标准答案">
+              <el-input v-model="editForm.answer" />
+            </el-form-item>
+            <el-form-item label="解析">
+              <el-input v-model="editForm.analysis" type="textarea" :rows="2" />
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="updatingExisting" @click="saveEditExisting">保存单题修改</el-button>
+            </el-form-item>
+          </el-form>
+        </div>
+      </el-tab-pane>
       <el-tab-pane label="单题新增" name="single">
         <el-form :model="questionForm" label-width="92px" class="question-form">
           <el-row :gutter="12">
@@ -121,8 +183,14 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/api/request'
+import {
+  adminListExamQuestions,
+  adminUpdateExamQuestion,
+  adminDeleteExamQuestion,
+  type AdminExamQuestionItem
+} from '@/api/adminGovernance'
 
 export interface ExamPaperRef {
   paperId: number
@@ -152,7 +220,21 @@ const visible = computed({
 })
 
 const questionSaving = ref(false)
-const questionTab = ref('single')
+const questionTab = ref('existing')
+const existingLoading = ref(false)
+const existingQuestions = ref<AdminExamQuestionItem[]>([])
+const editingExistingId = ref<number | null>(null)
+const updatingExisting = ref(false)
+const editForm = reactive({
+  questionNo: 1,
+  questionType: 'SINGLE',
+  stem: '',
+  optionsJson: '',
+  answer: '',
+  analysis: '',
+  score: 2,
+  difficultyLevel: 3
+})
 const pendingQuestions = ref<ExamQuestionPayload[]>([])
 const batchJson = ref('')
 const options = reactive({ A: '', B: '', C: '', D: '' })
@@ -172,10 +254,73 @@ const questionTypeLabel = (type?: string) => {
   return '单选题'
 }
 
+const loadExistingQuestions = async () => {
+  if (!props.paper) return
+  existingLoading.value = true
+  try {
+    const res = await adminListExamQuestions(props.paper.paperId)
+    existingQuestions.value = res.data || []
+    questionForm.questionNo = existingQuestions.value.length + 1
+  } catch {
+    existingQuestions.value = []
+  } finally {
+    existingLoading.value = false
+  }
+}
+
+const startEditExisting = (row: AdminExamQuestionItem) => {
+  editingExistingId.value = row.questionId
+  editForm.questionNo = row.questionNo || 1
+  editForm.questionType = row.questionType || 'SINGLE'
+  editForm.stem = row.stem || ''
+  editForm.optionsJson = row.optionsJson || ''
+  editForm.answer = row.answer || ''
+  editForm.analysis = row.analysis || ''
+  editForm.score = Number(row.score || 2)
+  editForm.difficultyLevel = row.difficultyLevel || 3
+}
+
+const saveEditExisting = async () => {
+  if (!editingExistingId.value) return
+  updatingExisting.value = true
+  try {
+    await adminUpdateExamQuestion(editingExistingId.value, {
+      questionNo: editForm.questionNo,
+      questionType: editForm.questionType,
+      stem: editForm.stem,
+      optionsJson: editForm.optionsJson || undefined,
+      answer: editForm.answer,
+      analysis: editForm.analysis || undefined,
+      score: editForm.score,
+      difficultyLevel: editForm.difficultyLevel
+    })
+    ElMessage.success('题目修改已保存并重算试卷总分')
+    editingExistingId.value = null
+    await loadExistingQuestions()
+    emit('imported')
+  } finally {
+    updatingExisting.value = false
+  }
+}
+
+const deleteExisting = async (row: AdminExamQuestionItem) => {
+  await ElMessageBox.confirm(`确认删除第 ${row.questionNo} 题？试卷题数与总分将同步重算。`, '删除确认', { type: 'warning' })
+  await adminDeleteExamQuestion(row.questionId)
+  ElMessage.success('已删除该题目')
+  if (editingExistingId.value === row.questionId) {
+    editingExistingId.value = null
+  }
+  await loadExistingQuestions()
+  emit('imported')
+}
+
 watch(() => props.modelValue, (open) => {
   if (open && props.paper) {
     pendingQuestions.value = []
+    editingExistingId.value = null
+    questionTab.value = 'existing'
     questionForm.questionNo = (props.paper.questionCount || 0) + 1
+    loadExistingQuestions()
   }
 })
 
@@ -282,6 +427,7 @@ const submitQuestions = async () => {
     )
     ElMessage.success(`成功导入 ${res.data} 道题目`)
     pendingQuestions.value = []
+    await loadExistingQuestions()
     emit('imported')
   } finally {
     questionSaving.value = false
@@ -321,5 +467,20 @@ const submitQuestions = async () => {
   font-size: 14px;
   font-weight: 600;
   color: #303133;
+}
+.edit-existing-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--el-fill-color-lighter, #f5f7fb);
+  border: 1px solid var(--el-border-color-lighter, #e4e7ed);
+}
+.edit-existing-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 10px;
 }
 </style>

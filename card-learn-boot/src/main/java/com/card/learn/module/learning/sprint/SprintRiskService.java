@@ -8,8 +8,11 @@ import com.card.learn.module.learning.algorithm.MemorySchedulerDispatcher;
 import com.card.learn.module.learning.algorithm.Sm2ToFsrsMigrator;
 import com.card.learn.module.learning.mapper.BizUserProgressMapper;
 import com.card.learn.module.learning.model.entity.BizUserProgress;
+import com.card.learn.module.system.model.dto.LearnPlatformConfigDTO;
+import com.card.learn.module.system.service.ILearnPlatformConfigService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -29,12 +32,26 @@ public class SprintRiskService {
     private final BizUserProgressMapper progressMapper;
     private final IBizCardService cardService;
 
+    private ILearnPlatformConfigService platformConfigService;
+
+    @Autowired(required = false)
+    public void setPlatformConfigService(ILearnPlatformConfigService platformConfigService) {
+        this.platformConfigService = platformConfigService;
+    }
+
+    private LearnPlatformConfigDTO.SprintRiskRule riskRule() {
+        return (platformConfigService != null && platformConfigService.getConfig() != null)
+                ? platformConfigService.getConfig().getSprintRisk() : null;
+    }
+
     public Map<String, Object> buildRiskReport(Long userId, Long subjectId, Integer topK) {
         if (userId == null) {
             throw new BusinessException("请先登录");
         }
-        int limit = topK == null ? 20 : Math.max(1, Math.min(100, topK));
-        List<ExamRiskPredictor.RiskCardItem> items = computeRankedItems(userId, subjectId, limit);
+        LearnPlatformConfigDTO.SprintRiskRule rule = riskRule();
+        int defaultLimit = rule != null ? rule.getDefaultTopK() : 20;
+        int limit = topK == null ? defaultLimit : Math.max(1, Math.min(100, topK));
+        List<ExamRiskPredictor.RiskCardItem> items = computeRankedItems(userId, subjectId, limit, rule);
         int highCount = 0;
         int mediumCount = 0;
         for (ExamRiskPredictor.RiskCardItem item : items) {
@@ -56,13 +73,16 @@ public class SprintRiskService {
         if (userId == null) {
             throw new BusinessException("请先登录");
         }
-        int limit = topK == null ? 30 : Math.max(1, Math.min(100, topK));
-        List<ExamRiskPredictor.RiskCardItem> items = computeRankedItems(userId, subjectId, limit);
+        LearnPlatformConfigDTO.SprintRiskRule rule = riskRule();
+        int defaultLimit = rule != null ? rule.getCheatSheetTopK() : 30;
+        int limit = topK == null ? defaultLimit : Math.max(1, Math.min(100, topK));
+        List<ExamRiskPredictor.RiskCardItem> items = computeRankedItems(userId, subjectId, limit, rule);
         String title = subjectId == null ? "考前全科高危考点速查讲义" : "考前科目 #" + subjectId + " 速查讲义";
         return ExamRiskPredictor.buildCheatSheetMarkdown(title, items);
     }
 
-    private List<ExamRiskPredictor.RiskCardItem> computeRankedItems(Long userId, Long subjectId, int limit) {
+    private List<ExamRiskPredictor.RiskCardItem> computeRankedItems(
+            Long userId, Long subjectId, int limit, LearnPlatformConfigDTO.SprintRiskRule rule) {
         List<BizUserProgress> progresses = progressMapper.selectList(
                 new LambdaQueryWrapper<BizUserProgress>().eq(BizUserProgress::getUserId, userId));
         if (progresses == null || progresses.isEmpty()) {
@@ -93,7 +113,17 @@ public class SprintRiskService {
             item.setFrontContent(card.getFrontContent());
             item.setBackContent(card.getBackContent());
             item.setRiskScore(score);
-            item.setRiskLevel(ExamRiskPredictor.toRiskLevel(score));
+            if (rule != null) {
+                if (score >= rule.getHighRiskThreshold()) {
+                    item.setRiskLevel("HIGH");
+                } else if (score >= rule.getMediumRiskThreshold()) {
+                    item.setRiskLevel("MEDIUM");
+                } else {
+                    item.setRiskLevel("LOW");
+                }
+            } else {
+                item.setRiskLevel(ExamRiskPredictor.toRiskLevel(score));
+            }
             item.setRetrievabilityPercent(Math.round(r * 1000.0) / 10.0);
             item.setFailStreak(failStreak);
             items.add(item);

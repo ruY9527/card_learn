@@ -14,31 +14,23 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
-
-interface ShortcutItem {
-  path: string
-  icon: string
-  title: string
-  desc: string
-  primary?: boolean
-}
+import { useLearnPlatformConfig } from '@/composables/useLearnPlatformConfig'
 
 const router = useRouter()
-const shortcuts: ShortcutItem[] = [
-  { path: '/learn/study', icon: '🎯', title: '开始刷卡片', desc: '选择科目，开始高效学习', primary: true },
-  { path: '/learn/chapters', icon: '🌳', title: '按章节学习', desc: '沿教材目录推进，查看章节掌握率' },
-  { path: '/learn/wrong-book', icon: '📕', title: '错题本与卡组', desc: '错题清零、收藏与自建卡组' },
-  { path: '/learn/quiz', icon: '⏱️', title: '考前冲刺快测', desc: '限时组卷，生成薄弱诊断报告' },
-  { path: '/learn/roadmap', icon: '🧭', title: '自适应路线图', desc: '按考期拆解周里程碑与今日任务' },
-  { path: '/learn/exam', icon: '📝', title: '真题模考中心', desc: '限时答题、自动判分与错题回流' },
-  { path: '/learn/sprint', icon: '⚠️', title: '考前风险预测', desc: '定位高危遗忘考点并导出速查表' },
-  { path: '/learn/graph', icon: '🕸️', title: '知识关联图谱', desc: '前置依赖、易混对比与相似推荐' },
-  { path: '/learn/audio', icon: '🎧', title: '通勤语音听背', desc: 'TTS 顺序朗读，碎片时间磨耳朵' },
-  { path: '/learn/plaza', icon: '👥', title: '卡组广场与自习室', desc: '订阅公开卡组、组队打卡周榜' },
-  { path: '/learn/focus', icon: '⏱️', title: '专注番茄钟', desc: '沉浸计时自习，有效时长奖励经验' }
-]
+const { platformConfig, loadPlatformConfig } = useLearnPlatformConfig()
+
+const shortcuts = computed(() =>
+  [...(platformConfig.value.shortcuts || [])]
+    .filter((item) => item.enabled !== false)
+    .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+)
+
+onMounted(() => {
+  void loadPlatformConfig()
+})
 </script>
 
 <style scoped lang="scss">

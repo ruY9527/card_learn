@@ -84,6 +84,49 @@
       </el-row>
     </el-card>
 
+    <el-card shadow="hover" v-if="activityStats" style="margin-top: 16px">
+      <template #header>
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <span>全站学习功能活跃监控（番茄钟 · 快测 · 模考 · 路线图）</span>
+          <el-button link type="primary" @click="$router.push('/admin/system/learn-config')">调整模块规则</el-button>
+        </div>
+      </template>
+      <el-row :gutter="16">
+        <el-col :span="6">
+          <div class="ops-metric">
+            <span class="ops-metric-label">番茄钟总时长 / 完成率</span>
+            <span class="ops-metric-value">{{ activityStats.focus.totalMinutes }} min</span>
+            <span class="ops-footnote">
+              {{ activityStats.focus.totalSessions }} 次会话 · 完成率 {{ activityStats.focus.completionRate }}% · 参与 {{ activityStats.focus.activeUsers }} 人
+            </span>
+          </div>
+        </el-col>
+        <el-col :span="6">
+          <div class="ops-metric">
+            <span class="ops-metric-label">考前冲刺快测</span>
+            <span class="ops-metric-value">{{ activityStats.quiz.totalSessions }} 次</span>
+            <span class="ops-footnote">
+              今日 {{ activityStats.quiz.todaySessions }} 次 · 平均得分 {{ activityStats.quiz.avgScore }}
+            </span>
+          </div>
+        </el-col>
+        <el-col :span="6">
+          <div class="ops-metric">
+            <span class="ops-metric-label">真题模考提交</span>
+            <span class="ops-metric-value">{{ activityStats.exam.submittedAttempts }} / {{ activityStats.exam.totalAttempts }}</span>
+            <span class="ops-footnote">平均得分率 {{ activityStats.exam.avgScoreRate }}%</span>
+          </div>
+        </el-col>
+        <el-col :span="6">
+          <div class="ops-metric">
+            <span class="ops-metric-label">活跃备考路线图</span>
+            <span class="ops-metric-value">{{ activityStats.roadmap.activeRoadmaps }}</span>
+            <span class="ops-footnote">历史累计创建 {{ activityStats.roadmap.totalRoadmaps }} 份</span>
+          </div>
+        </el-col>
+      </el-row>
+    </el-card>
+
     <el-row :gutter="16" style="margin-top: 16px">
       <el-col :span="16">
         <el-card shadow="hover">
@@ -145,12 +188,17 @@ import {
   type SlowApiVO,
   type RateLimitStatusVO
 } from '@/api/ops'
+import {
+  getAdminLearningActivityStats,
+  type AdminLearningActivityStats
+} from '@/api/adminGovernance'
 
 const loading = ref(false)
 const errorMessage = ref('')
 const overview = ref<OpsOverviewVO | null>(null)
 const slowApis = ref<SlowApiVO[]>([])
 const rateLimitStatus = ref<RateLimitStatusVO | null>(null)
+const activityStats = ref<AdminLearningActivityStats | null>(null)
 const algoChartRef = ref<HTMLElement | null>(null)
 const aiChartRef = ref<HTMLElement | null>(null)
 let algoChart: echarts.ECharts | null = null
@@ -205,9 +253,14 @@ const loadOverview = async () => {
     algoChart = null
     aiChart = null
     await renderCharts()
-    const [slowRes, rateRes] = await Promise.all([getSlowApis(10), getRateLimitStatus()])
+    const [slowRes, rateRes, actRes] = await Promise.all([
+      getSlowApis(10),
+      getRateLimitStatus(),
+      getAdminLearningActivityStats().catch(() => ({ data: null }))
+    ])
     slowApis.value = slowRes.data || []
     rateLimitStatus.value = rateRes.data || null
+    activityStats.value = actRes.data || null
   } catch {
     errorMessage.value = '运营总览加载失败，请确认管理员权限后重试'
     ElMessage.error(errorMessage.value)
