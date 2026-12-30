@@ -55,7 +55,11 @@ test('resolveDefaultPaneMode picks embed for videos/docs and reader for iframe-r
     'reader'
   )
   assert.equal(
-    resolveDefaultPaneMode({ platform: 'MDN', extractedSummary: 'MDN 摘要' }),
+    resolveDefaultPaneMode({ platform: 'MDN', url: 'https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Overview', extractedSummary: 'MDN 摘要' }),
+    'reader'
+  )
+  assert.equal(
+    resolveDefaultPaneMode({ platform: 'DOCS', url: 'https://oi-wiki.org/basic/complexity/', extractedSummary: 'OI Wiki 摘要' }),
     'embed'
   )
   assert.equal(resolveDefaultPaneMode(null), 'reader')

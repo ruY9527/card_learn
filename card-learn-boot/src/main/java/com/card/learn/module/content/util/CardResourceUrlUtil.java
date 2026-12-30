@@ -28,6 +28,7 @@ public final class CardResourceUrlUtil {
     public static final String STATUS_UNKNOWN = "UNKNOWN";
 
     private static final Pattern BILIBILI_BV_PATTERN = Pattern.compile("(BV[0-9A-Za-z]{8,14})");
+    private static final Pattern BILIBILI_PAGE_PATTERN = Pattern.compile("[?&](?:p|page)=(\\d+)", Pattern.CASE_INSENSITIVE);
     private static final Pattern YOUTUBE_V_PATTERN = Pattern.compile("[?&]v=([0-9A-Za-z_-]{11})");
     private static final Pattern YOUTUBE_SHORT_PATTERN = Pattern.compile("(?:youtu\\.be/|youtube\\.com/(?:shorts|embed)/)([0-9A-Za-z_-]{11})");
     private static final Pattern TIME_PARAM_PATTERN = Pattern.compile("[?&#](?:t|start)=([0-9hmsHMS]+)");
@@ -261,6 +262,10 @@ public final class CardResourceUrlUtil {
             if (bv.find()) {
                 StringBuilder sb = new StringBuilder("https://player.bilibili.com/player.html?bvid=");
                 sb.append(bv.group(1)).append("&high_quality=1&danmaku=0&autoplay=0");
+                Integer page = extractBilibiliPage(url);
+                if (page != null && page > 0) {
+                    sb.append("&p=").append(page);
+                }
                 if (startSeconds != null && startSeconds > 0) {
                     sb.append("&t=").append(startSeconds);
                 }
@@ -295,6 +300,18 @@ public final class CardResourceUrlUtil {
             return String.format("%d:%02d:%02d", h, m, s);
         }
         return String.format("%02d:%02d", m, s);
+    }
+
+    private static Integer extractBilibiliPage(String url) {
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        Matcher m = BILIBILI_PAGE_PATTERN.matcher(url);
+        if (!m.find()) {
+            return null;
+        }
+        int page = parseSafeInt(m.group(1));
+        return (page > 0 && page <= 9999) ? page : null;
     }
 
     private static String extractYoutubeId(String url) {

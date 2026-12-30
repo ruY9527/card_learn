@@ -92,12 +92,13 @@ const selectTexture = (id: CardTextureId) => {
   gap: 6px;
   padding: 5px 11px;
   border-radius: 8px;
-  border: 1px solid var(--el-border-color-lighter, #e5e7eb);
-  background: var(--el-bg-color, #fff);
-  color: var(--el-text-color-regular, #4b5563);
+  border: 1px solid var(--zen-surface-border, var(--el-border-color-lighter, #e5e7eb));
+  background: var(--zen-surface-bg, var(--el-bg-color, #fff));
+  color: var(--zen-text, var(--el-text-color-regular, #4b5563));
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  backdrop-filter: blur(8px);
   transition: all 0.16s ease;
 
   &:hover {

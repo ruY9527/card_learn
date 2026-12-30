@@ -171,6 +171,8 @@ const props = defineProps<{
   aiEnabled?: boolean
   splitOpen?: boolean
   resourceCount?: number
+  themeId?: CardThemeId
+  textureId?: CardTextureId
 }>()
 
 const emit = defineEmits<{
@@ -180,14 +182,32 @@ const emit = defineEmits<{
   (e: 'cloze-reset'): void
   (e: 'open-ai'): void
   (e: 'toggle-split'): void
+  (e: 'update:themeId', value: CardThemeId): void
+  (e: 'update:textureId', value: CardTextureId): void
 }>()
 
 const revealedBlankIndexes = ref<Set<number>>(new Set<number>())
 const revealAllBlanks = ref(false)
 const fontScale = ref(1)
 const speaking = ref(false)
-const cardThemeId = ref<CardThemeId>(loadStoredCardTheme('paper'))
-const cardTextureId = ref<CardTextureId>(loadStoredCardTexture('none'))
+const internalThemeId = ref<CardThemeId>(loadStoredCardTheme('paper'))
+const internalTextureId = ref<CardTextureId>(loadStoredCardTexture('none'))
+
+const cardThemeId = computed<CardThemeId>({
+  get: () => props.themeId ?? internalThemeId.value,
+  set: (val) => {
+    internalThemeId.value = val
+    emit('update:themeId', val)
+  }
+})
+
+const cardTextureId = computed<CardTextureId>({
+  get: () => props.textureId ?? internalTextureId.value,
+  set: (val) => {
+    internalTextureId.value = val
+    emit('update:textureId', val)
+  }
+})
 
 const resolvedTheme = computed(() => resolveCardTheme(cardThemeId.value, props.card))
 const cardThemeVars = computed(() => buildCardThemeCssVars(resolvedTheme.value))
@@ -305,14 +325,15 @@ const handleClozeClick = (event: MouseEvent) => {
   border-radius: 999px;
 
   &.type {
-    background: var(--el-color-primary-light-9, #eef1ff);
-    color: var(--el-color-primary, #4f63f0);
+    background: var(--zen-surface-bg, var(--el-color-primary-light-9, #eef1ff));
+    color: var(--zen-text, var(--el-color-primary, #4f63f0));
+    border: 1px solid var(--zen-surface-border, transparent);
   }
 
   &.diff {
-    background: var(--el-fill-color-lighter, #f3f4f6);
-    color: var(--el-text-color-secondary, #6b7280);
-    border: 1px solid var(--el-border-color-lighter, #e5e7eb);
+    background: var(--zen-surface-bg, var(--el-fill-color-lighter, #f3f4f6));
+    color: var(--zen-muted, var(--el-text-color-secondary, #6b7280));
+    border: 1px solid var(--zen-surface-border, var(--el-border-color-lighter, #e5e7eb));
   }
 }
 
@@ -328,12 +349,13 @@ const handleClozeClick = (event: MouseEvent) => {
   gap: 4px;
   padding: 5px 11px;
   border-radius: 8px;
-  border: 1px solid var(--el-border-color-lighter, #e5e7eb);
-  background: var(--el-bg-color, #fff);
-  color: var(--el-text-color-regular, #4b5563);
+  border: 1px solid var(--zen-surface-border, var(--el-border-color-lighter, #e5e7eb));
+  background: var(--zen-surface-bg, var(--el-bg-color, #fff));
+  color: var(--zen-text, var(--el-text-color-regular, #4b5563));
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  backdrop-filter: blur(8px);
   transition: all 0.16s ease;
 
   &:hover {
@@ -356,20 +378,21 @@ const handleClozeClick = (event: MouseEvent) => {
   &.ai {
     color: #6d28d9;
     border-color: rgba(124, 58, 237, 0.28);
-    background: rgba(124, 58, 237, 0.06);
+    background: rgba(124, 58, 237, 0.08);
 
     &:hover {
-      background: rgba(124, 58, 237, 0.12);
+      background: rgba(124, 58, 237, 0.14);
     }
   }
 }
 
 .font-stepper {
   display: inline-flex;
-  border: 1px solid var(--el-border-color-lighter, #e5e7eb);
+  border: 1px solid var(--zen-surface-border, var(--el-border-color-lighter, #e5e7eb));
   border-radius: 8px;
   overflow: hidden;
-  background: var(--el-bg-color, #fff);
+  background: var(--zen-surface-bg, var(--el-bg-color, #fff));
+  backdrop-filter: blur(8px);
 
   .step-btn {
     border: none;
@@ -377,16 +400,16 @@ const handleClozeClick = (event: MouseEvent) => {
     padding: 5px 9px;
     font-size: 11.5px;
     font-weight: 600;
-    color: var(--el-text-color-regular, #4b5563);
+    color: var(--zen-text, var(--el-text-color-regular, #4b5563));
     cursor: pointer;
 
     &:hover {
-      background: var(--el-fill-color-lighter, #f3f4f6);
+      background: var(--zen-key-bg, var(--el-fill-color-lighter, #f3f4f6));
       color: var(--el-color-primary, #4f63f0);
     }
 
     & + .step-btn {
-      border-left: 1px solid var(--el-border-color-lighter, #e5e7eb);
+      border-left: 1px solid var(--zen-surface-border, var(--el-border-color-lighter, #e5e7eb));
     }
   }
 }

@@ -1,5 +1,9 @@
 <template>
-  <div class="deck-study-page" :class="{ 'zen-mode': zenMode }">
+  <div
+    class="deck-study-page"
+    :class="{ 'zen-mode': zenMode, 'zen-dark': zenMode && resolvedTheme.zenTone === 'dark' }"
+    :style="zenBackdropVars"
+  >
     <header v-show="!zenMode" class="study-nav">
       <el-button text @click="router.push('/learn/wrong-book')">
         <el-icon><ArrowLeft /></el-icon>返回卡组
@@ -62,12 +66,22 @@
     <div
       v-else-if="currentCard"
       class="stage"
-      :class="{ 'split-active': splitOpen }"
+      :class="{ 'split-active': splitOpen, 'split-resizing': splitResizing }"
       :style="splitOpen ? { '--split-grid-cols': splitGridTemplate } : undefined"
     >
       <div class="stage-main">
-        <div v-if="zenMode" class="zen-exit-bar">
-          <el-button size="small" round @click="zenMode = false">退出专注模式 (Esc)</el-button>
+        <div v-if="zenMode" class="zen-hud-bar">
+          <div class="zen-hud-left">
+            <span class="zen-dot"></span>
+            <span class="zen-label">专注模式</span>
+            <span class="zen-divider">·</span>
+            <span class="zen-subject">{{ deckName }}</span>
+            <span class="zen-timer">{{ currentIndex + 1 }} / {{ cards.length }}</span>
+          </div>
+          <div class="zen-hud-right">
+            <CardThemePicker v-model="cardThemeId" v-model:texture="cardTextureId" />
+            <button type="button" class="zen-hud-btn" @click="zenMode = false">退出专注 (Esc)</button>
+          </div>
         </div>
         <el-progress :percentage="progressPercent" :show-text="false" :stroke-width="6" style="margin-bottom: 18px" />
         <el-card
@@ -106,13 +120,21 @@
         />
       </div>
 
+      <SplitResizeHandle
+        v-if="splitOpen"
+        v-model="splitLeftPercent"
+        @dragging-change="splitResizing = $event"
+      />
+
       <ResourceSplitPane
         v-if="splitOpen"
         :card-id="currentCard.cardId"
         :resources="cardResources"
         :active-resource="activeSplitResource"
-        v-model:ratio="splitRatio"
+        :ratio="splitRatio"
+        :left-percent="splitLeftPercent"
         v-model:pinned="splitPinned"
+        @update:ratio="applySplitRatioPreset"
         @select="activeSplitResource = $event"
         @updated="handleSplitResourceUpdated"
         @reload="reloadCardResources"
@@ -135,10 +157,17 @@ import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 import { saveLastStudySession } from '@/utils/stageWorkspace'
 import { getCardResources } from '@/api/cardResource'
 import type { CardResourceVO } from '@/api/cardResource'
-import { SPLIT_RATIO_GRID_MAP } from '@/utils/cardResourceFormat'
+import {
+  SPLIT_RATIO_TO_PERCENT,
+  buildSplitGridTemplate,
+  loadStoredSplitPercent,
+  matchSplitRatioKey,
+  saveStoredSplitPercent
+} from '@/utils/cardResourceFormat'
 import type { SplitRatioKey } from '@/utils/cardResourceFormat'
 import {
   buildCardThemeCssVars,
+  buildZenBackdropCssVars,
   loadStoredCardTexture,
   loadStoredCardTheme,
   resolveCardTheme,
@@ -148,6 +177,7 @@ import {
 import CardResourceStrip from './components/CardResourceStrip.vue'
 import CardThemePicker from './components/CardThemePicker.vue'
 import ResourceSplitPane from './components/ResourceSplitPane.vue'
+import SplitResizeHandle from './components/SplitResizeHandle.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -157,6 +187,7 @@ const cardThemeId = ref<CardThemeId>(loadStoredCardTheme('paper'))
 const cardTextureId = ref<CardTextureId>(loadStoredCardTexture('none'))
 const resolvedTheme = computed(() => resolveCardTheme(cardThemeId.value, currentCard.value))
 const cardThemeVars = computed(() => buildCardThemeCssVars(resolvedTheme.value))
+const zenBackdropVars = computed(() => (zenMode.value ? buildZenBackdropCssVars(resolvedTheme.value) : undefined))
 
 const deckId = computed(() => Number(route.params.deckId))
 const deckName = computed(() => (typeof route.query.deckName === 'string' ? route.query.deckName : '卡组专项刷卡'))
@@ -173,10 +204,20 @@ const finished = ref(false)
 const zenMode = ref(false)
 const splitOpen = ref(false)
 const splitPinned = ref(false)
-const splitRatio = ref<SplitRatioKey>('50-50')
+const splitResizing = ref(false)
+const splitLeftPercent = ref<number>(loadStoredSplitPercent())
+const splitRatio = computed<SplitRatioKey | ''>(() => matchSplitRatioKey(splitLeftPercent.value))
 const cardResources = ref<CardResourceVO[]>([])
 const activeSplitResource = ref<CardResourceVO | null>(null)
-const splitGridTemplate = computed(() => SPLIT_RATIO_GRID_MAP[splitRatio.value])
+const splitGridTemplate = computed(() => buildSplitGridTemplate(splitLeftPercent.value))
+
+const applySplitRatioPreset = (preset: SplitRatioKey) => {
+  const target = SPLIT_RATIO_TO_PERCENT[preset]
+  if (target != null) {
+    splitLeftPercent.value = target
+    saveStoredSplitPercent(target)
+  }
+}
 
 const toggleSplitPane = () => {
   splitOpen.value = !splitOpen.value
@@ -360,9 +401,45 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 </script>
 
 <style scoped lang="scss">
-.deck-study-page { min-height: 100vh; background: var(--el-bg-color-page, #f5f7fb); padding-bottom: 48px; }
-.deck-study-page.zen-mode { background: #0f172a; padding-top: 24px; }
-.zen-exit-bar { display: flex; justify-content: center; margin-bottom: 12px; }
+.deck-study-page { min-height: 100vh; background: var(--el-bg-color-page, #f5f7fb); padding-bottom: 48px; transition: background 0.35s ease; }
+.deck-study-page.zen-mode {
+  background: var(--zen-page-bg, radial-gradient(circle at 50% 0%, #fcf7eb 0%, #f4ebda 58%, #ece0ca 100%));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px 0 40px;
+  box-sizing: border-box;
+}
+.zen-hud-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--zen-surface-bg, rgba(255, 255, 255, 0.85));
+  border: 1px solid var(--zen-surface-border, #e5e7eb);
+  backdrop-filter: blur(12px);
+}
+.zen-hud-left,
+.zen-hud-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.zen-dot { width: 8px; height: 8px; border-radius: 999px; background: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18); }
+.zen-label { font-size: 13px; font-weight: 700; color: var(--zen-text, #1f2937); }
+.zen-divider { color: var(--zen-muted, #94a3b8); }
+.zen-subject { font-size: 13px; color: var(--zen-muted, #64748b); }
+.zen-timer { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--zen-key-bg, rgba(15, 23, 42, 0.06)); color: var(--zen-text, #334155); }
+.zen-hud-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--zen-surface-border, #d1d5db);
+  background: var(--zen-key-bg, rgba(15, 23, 42, 0.05));
+  color: var(--zen-text, #334155);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
 .study-nav { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid #eef0f4; max-width: min(1680px, 94vw); margin: 0 auto 20px; padding: 14px 24px; border-radius: 0 0 14px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .nav-title { display: flex; align-items: baseline; gap: 12px; h2 { margin: 0; font-size: 20px; color: var(--el-text-color-primary, #1a1a2e); } }
 .nav-ops { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -371,9 +448,12 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 .stage.split-active {
   max-width: min(1920px, 98vw);
   display: grid;
-  grid-template-columns: var(--split-grid-cols, minmax(0, 1fr) minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: var(--split-grid-cols, minmax(0, 50fr) 12px minmax(0, 50fr));
+  gap: 8px;
   align-items: start;
+}
+.stage.split-resizing :deep(iframe) {
+  pointer-events: none !important;
 }
 .stage-main { min-width: 0; }
 .state-box { padding-top: 60px; text-align: center; color: var(--el-text-color-secondary, #606266); }

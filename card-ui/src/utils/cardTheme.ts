@@ -7,7 +7,17 @@ export interface CardThemeSpec {
   name: string
   desc: string
   tone: 'light' | 'dark'
+  /** 专注模式外围画布色调：仅暮光暗夜为 dark，其余主题使用柔和同色系护眼画布 */
+  zenTone: 'light' | 'dark'
   swatch: string
+  zenPageBg: string
+  zenSurfaceBg: string
+  zenSurfaceBorder: string
+  zenText: string
+  zenMuted: string
+  zenTrackBg: string
+  zenAccent: string
+  zenKeyBg: string
   frontBg: string
   frontBorder: string
   frontAccentBar: string
@@ -47,7 +57,16 @@ export const STATIC_CARD_THEMES: Record<StaticCardThemeId, CardThemeSpec> = {
     name: '柔光暖纸',
     desc: '米白纸张护眼质感，久刷不累',
     tone: 'light',
+    zenTone: 'light',
     swatch: 'linear-gradient(135deg, #fff8e7 0%, #f3dfb8 100%)',
+    zenPageBg: 'radial-gradient(circle at 50% 0%, #fcf7eb 0%, #f4ebda 58%, #ece0ca 100%)',
+    zenSurfaceBg: 'rgba(255, 253, 247, 0.88)',
+    zenSurfaceBorder: '#e5d6b8',
+    zenText: '#2c2215',
+    zenMuted: '#786348',
+    zenTrackBg: 'rgba(146, 64, 14, 0.14)',
+    zenAccent: 'linear-gradient(90deg, #d97706 0%, #f59e0b 100%)',
+    zenKeyBg: 'rgba(146, 64, 14, 0.09)',
     frontBg: 'linear-gradient(180deg, #fffefb 0%, #fffaf0 100%)',
     frontBorder: '#ede2ca',
     frontAccentBar: 'linear-gradient(90deg, #d97706 0%, #f59e0b 100%)',
@@ -75,7 +94,16 @@ export const STATIC_CARD_THEMES: Record<StaticCardThemeId, CardThemeSpec> = {
     name: '薄荷森氧',
     desc: '清凉淡绿舒缓视疲劳，适合背诵',
     tone: 'light',
+    zenTone: 'light',
     swatch: 'linear-gradient(135deg, #dcfce7 0%, #86efac 100%)',
+    zenPageBg: 'radial-gradient(circle at 50% 0%, #effaf4 0%, #e1f3e9 58%, #d4ebd8 100%)',
+    zenSurfaceBg: 'rgba(252, 255, 253, 0.88)',
+    zenSurfaceBorder: '#bfe3cf',
+    zenText: '#112e22',
+    zenMuted: '#3f6b58',
+    zenTrackBg: 'rgba(4, 120, 87, 0.14)',
+    zenAccent: 'linear-gradient(90deg, #059669 0%, #34d399 100%)',
+    zenKeyBg: 'rgba(4, 120, 87, 0.09)',
     frontBg: 'linear-gradient(180deg, #fcfffd 0%, #f2fbf6 100%)',
     frontBorder: '#cdebd9',
     frontAccentBar: 'linear-gradient(90deg, #059669 0%, #34d399 100%)',
@@ -103,7 +131,16 @@ export const STATIC_CARD_THEMES: Record<StaticCardThemeId, CardThemeSpec> = {
     name: '海盐晴空',
     desc: '通透冰蓝清爽理性，理工首选',
     tone: 'light',
+    zenTone: 'light',
     swatch: 'linear-gradient(135deg, #dbeafe 0%, #7dd3fc 100%)',
+    zenPageBg: 'radial-gradient(circle at 50% 0%, #eff7ff 0%, #e2eefc 58%, #d6e6fa 100%)',
+    zenSurfaceBg: 'rgba(255, 255, 255, 0.88)',
+    zenSurfaceBorder: '#c4dbf8',
+    zenText: '#122645',
+    zenMuted: '#44628c',
+    zenTrackBg: 'rgba(37, 99, 235, 0.14)',
+    zenAccent: 'linear-gradient(90deg, #2563eb 0%, #38bdf8 100%)',
+    zenKeyBg: 'rgba(37, 99, 235, 0.09)',
     frontBg: 'linear-gradient(180deg, #ffffff 0%, #f3f8ff 100%)',
     frontBorder: '#d2e4fb',
     frontAccentBar: 'linear-gradient(90deg, #2563eb 0%, #38bdf8 100%)',
@@ -131,7 +168,16 @@ export const STATIC_CARD_THEMES: Record<StaticCardThemeId, CardThemeSpec> = {
     name: '霞光琥珀',
     desc: '轻暖桃橙提神活力，拒绝犯困',
     tone: 'light',
+    zenTone: 'light',
     swatch: 'linear-gradient(135deg, #ffedd5 0%, #fda4af 100%)',
+    zenPageBg: 'radial-gradient(circle at 50% 0%, #fff5ee 0%, #fae8db 58%, #f4dccb 100%)',
+    zenSurfaceBg: 'rgba(255, 253, 251, 0.88)',
+    zenSurfaceBorder: '#f0cdb6',
+    zenText: '#331b12',
+    zenMuted: '#7d4c39',
+    zenTrackBg: 'rgba(234, 88, 12, 0.14)',
+    zenAccent: 'linear-gradient(90deg, #ea580c 0%, #fb7185 100%)',
+    zenKeyBg: 'rgba(234, 88, 12, 0.09)',
     frontBg: 'linear-gradient(180deg, #fffdfb 0%, #fff4ed 100%)',
     frontBorder: '#f6d8c5',
     frontAccentBar: 'linear-gradient(90deg, #ea580c 0%, #fb7185 100%)',
@@ -159,7 +205,16 @@ export const STATIC_CARD_THEMES: Record<StaticCardThemeId, CardThemeSpec> = {
     name: '暮光暗夜',
     desc: '深石板蓝黑护眼，夜间刷卡不刺眼',
     tone: 'dark',
+    zenTone: 'dark',
     swatch: 'linear-gradient(135deg, #334155 0%, #0f172a 100%)',
+    zenPageBg: 'radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 62%, #090f1d 100%)',
+    zenSurfaceBg: 'rgba(30, 41, 59, 0.78)',
+    zenSurfaceBorder: 'rgba(148, 163, 184, 0.24)',
+    zenText: '#f1f5f9',
+    zenMuted: '#94a3b8',
+    zenTrackBg: 'rgba(148, 163, 184, 0.22)',
+    zenAccent: 'linear-gradient(90deg, #38bdf8 0%, #818cf8 100%)',
+    zenKeyBg: 'rgba(148, 163, 184, 0.18)',
     frontBg: 'linear-gradient(160deg, #1e293b 0%, #162033 100%)',
     frontBorder: '#334155',
     frontAccentBar: 'linear-gradient(90deg, #38bdf8 0%, #818cf8 100%)',
@@ -187,7 +242,16 @@ export const STATIC_CARD_THEMES: Record<StaticCardThemeId, CardThemeSpec> = {
     name: '经典靛紫',
     desc: '柔和蓝紫渐变，延续经典质感',
     tone: 'dark',
+    zenTone: 'light',
     swatch: 'linear-gradient(135deg, #5b6ef5 0%, #764ba2 100%)',
+    zenPageBg: 'radial-gradient(circle at 50% 0%, #f2f4ff 0%, #e7ebfc 58%, #dde3f9 100%)',
+    zenSurfaceBg: 'rgba(255, 255, 255, 0.88)',
+    zenSurfaceBorder: '#d6ddf5',
+    zenText: '#1e2240',
+    zenMuted: '#5b6388',
+    zenTrackBg: 'rgba(79, 99, 240, 0.15)',
+    zenAccent: 'linear-gradient(90deg, #5b6ef5 0%, #8b5cf6 100%)',
+    zenKeyBg: 'rgba(79, 99, 240, 0.09)',
     frontBg: '#ffffff',
     frontBorder: '#e2e6f5',
     frontAccentBar: 'linear-gradient(90deg, #5b6ef5 0%, #8b5cf6 100%)',
@@ -330,6 +394,19 @@ export function buildCardThemeCssVars(spec: CardThemeSpec): Record<string, strin
     '--fc-back-code-color': spec.backCodeColor,
     '--fc-back-quote-bg': spec.backQuoteBg,
     '--fc-back-quote-border': spec.backQuoteBorder
+  }
+}
+
+export function buildZenBackdropCssVars(spec: CardThemeSpec): Record<string, string> {
+  return {
+    '--zen-page-bg': spec.zenPageBg,
+    '--zen-surface-bg': spec.zenSurfaceBg,
+    '--zen-surface-border': spec.zenSurfaceBorder,
+    '--zen-text': spec.zenText,
+    '--zen-muted': spec.zenMuted,
+    '--zen-track-bg': spec.zenTrackBg,
+    '--zen-accent': spec.zenAccent,
+    '--zen-key-bg': spec.zenKeyBg
   }
 }
 

@@ -80,8 +80,8 @@ const retentionPercent = computed(() => {
 }
 
 .action-btn {
-  background: var(--el-bg-color, #fff);
-  border: 1.5px solid var(--el-border-color-lighter, #e8ebf5);
+  background: var(--zen-surface-bg, var(--el-bg-color, #fff));
+  border: 1.5px solid var(--zen-surface-border, var(--el-border-color-lighter, #e8ebf5));
   border-radius: 16px;
   padding: 16px 12px;
   cursor: pointer;
@@ -91,7 +91,8 @@ const retentionPercent = computed(() => {
   align-items: center;
   gap: 5px;
   position: relative;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
 
   &:hover {
     transform: translateY(-2px);
@@ -111,12 +112,12 @@ const retentionPercent = computed(() => {
   .btn-label {
     font-size: 14px;
     font-weight: 700;
-    color: var(--el-text-color-primary, #1f2937);
+    color: var(--zen-text, var(--el-text-color-primary, #1f2937));
   }
 
   .btn-sub {
     font-size: 11px;
-    color: var(--el-text-color-secondary, #8c93a3);
+    color: var(--zen-muted, var(--el-text-color-secondary, #8c93a3));
   }
 
   .btn-interval {
@@ -133,8 +134,8 @@ const retentionPercent = computed(() => {
     top: 8px;
     right: 10px;
     font-size: 10px;
-    color: var(--el-text-color-secondary, #9ca3af);
-    background: var(--el-fill-color-lighter, #f3f4f6);
+    color: var(--zen-muted, var(--el-text-color-secondary, #9ca3af));
+    background: var(--zen-key-bg, var(--el-fill-color-lighter, #f3f4f6));
     width: 20px;
     height: 20px;
     border-radius: 6px;

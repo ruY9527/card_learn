@@ -63,6 +63,10 @@ class CardResourceAndOptimizeTest {
         assertTrue(CardResourceUrlUtil.buildEmbedUrl(bili, "BILIBILI", 135)
                 .startsWith("https://player.bilibili.com/player.html?bvid=BV1xx411c7mD"));
 
+        String biliPaged = "https://www.bilibili.com/video/BV1b7411N798?p=12&t=45";
+        assertEquals("https://player.bilibili.com/player.html?bvid=BV1b7411N798&high_quality=1&danmaku=0&autoplay=0&p=12&t=45",
+                CardResourceUrlUtil.buildEmbedUrl(biliPaged, "BILIBILI", 45));
+
         String yt = "https://youtu.be/dQw4w9WgXcQ";
         assertEquals("YOUTUBE", CardResourceUrlUtil.detectPlatform(yt));
         assertEquals("https://youtu.be/dQw4w9WgXcQ?t=90", CardResourceUrlUtil.buildJumpUrl(yt, "YOUTUBE", 90));

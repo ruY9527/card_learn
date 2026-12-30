@@ -5,6 +5,7 @@ import {
   CARD_TEXTURE_OPTIONS,
   STATIC_CARD_THEMES,
   buildCardThemeCssVars,
+  buildZenBackdropCssVars,
   isValidCardTextureId,
   isValidCardThemeId,
   resolveCardTheme
@@ -32,12 +33,22 @@ test('resolveCardTheme returns exact preset for static ids and rotates determini
   assert.equal(resolveCardTheme('auto', { cardId: 2 }).id, auto2.id)
 })
 
-test('buildCardThemeCssVars outputs full front and back CSS variables', () => {
+test('buildCardThemeCssVars and buildZenBackdropCssVars keep light themes harmonious and only midnight dark', () => {
   const vars = buildCardThemeCssVars(STATIC_CARD_THEMES.sky)
   assert.ok(vars['--fc-front-bg'])
   assert.ok(vars['--fc-back-bg'])
   assert.ok(vars['--fc-back-text'])
   assert.ok(vars['--fc-back-code-bg'])
+
+  assert.equal(STATIC_CARD_THEMES.paper.zenTone, 'light')
+  assert.equal(STATIC_CARD_THEMES.indigo.zenTone, 'light')
+  assert.equal(STATIC_CARD_THEMES.midnight.zenTone, 'dark')
+
+  const zenVars = buildZenBackdropCssVars(STATIC_CARD_THEMES.paper)
+  assert.ok(zenVars['--zen-page-bg'])
+  assert.ok(zenVars['--zen-surface-bg'])
+  assert.ok(zenVars['--zen-text'])
+  assert.ok(zenVars['--zen-track-bg'])
 })
 
 test('validators guard against invalid stored theme or texture ids', () => {

@@ -15,8 +15,16 @@ defineProps<{ currentIndex: number; total: number }>()
 </script>
 
 <style scoped lang="scss">
-.progress-section { width: 100%; margin: 0 auto; padding: 16px 0 6px; box-sizing: border-box; }
-.progress-text { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: #666; .progress-percent { color: #667eea; font-weight: 600; } }
-.progress-bar { height: 6px; background: #e8e8e8; border-radius: 3px; overflow: hidden; }
-.progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 3px; transition: width 0.4s ease; }
+.progress-section { width: 100%; margin: 0 auto; padding: 14px 0 8px; box-sizing: border-box; }
+.progress-text {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--zen-muted, #666);
+  .progress-percent { color: var(--zen-text, #4f63f0); font-weight: 700; }
+}
+.progress-bar { height: 6px; background: var(--zen-track-bg, #e8e8e8); border-radius: 999px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--zen-accent, linear-gradient(90deg, #667eea, #764ba2)); border-radius: 999px; transition: width 0.4s ease; }
 </style>

@@ -1,5 +1,9 @@
 <template>
-  <div class="study-page" :class="{ 'zen-mode': zenMode }">
+  <div
+    class="study-page"
+    :class="{ 'zen-mode': zenMode, 'zen-dark': zenMode && resolvedCardTheme.zenTone === 'dark' }"
+    :style="zenBackdropVars"
+  >
     <header v-show="!zenMode" class="study-nav">
       <div class="nav-inner">
         <div class="nav-left">
@@ -45,7 +49,11 @@
 
     <div
       class="study-workspace"
-      :class="{ 'zen-workspace': zenMode && !splitOpen, 'split-active': splitOpen }"
+      :class="{
+        'zen-workspace': zenMode && !splitOpen,
+        'split-active': splitOpen,
+        'split-resizing': splitResizing
+      }"
       :style="splitOpen ? { '--split-grid-cols': splitGridTemplate } : undefined"
       v-if="cards.length > 0"
     >
@@ -74,8 +82,33 @@
           </div>
         </el-alert>
 
-        <div v-if="zenMode" class="zen-exit-bar">
-          <el-button size="small" round @click="zenMode = false">退出专注模式 (Esc)</el-button>
+        <div v-if="zenMode" class="zen-hud-bar">
+          <div class="zen-hud-left">
+            <span class="zen-dot"></span>
+            <span class="zen-label">专注模式</span>
+            <span class="zen-divider">·</span>
+            <span class="zen-subject">{{ currentCard.subjectName || '全部科目' }}</span>
+            <span class="zen-timer">{{ formattedElapsed }}</span>
+          </div>
+          <div class="zen-hud-right">
+            <div class="zen-mini-stats">
+              <span class="mini-stat mastered">掌握 {{ sessionCounts.mastered }}</span>
+              <span class="mini-stat fuzzy">模糊 {{ sessionCounts.fuzzy }}</span>
+              <span class="mini-stat again">不熟 {{ sessionCounts.again }}</span>
+            </div>
+            <button
+              v-if="ratingHistory.length > 0"
+              type="button"
+              class="zen-hud-btn"
+              title="撤回上一张评分 (Z)"
+              @click="handleUndoRating"
+            >
+              撤回
+            </button>
+            <button type="button" class="zen-hud-btn exit" @click="zenMode = false">
+              退出专注 (Esc)
+            </button>
+          </div>
         </div>
 
         <StudyProgressHeader :current-index="currentIndex" :total="cards.length" />
@@ -91,6 +124,8 @@
           :ai-enabled="aiEnabled"
           :split-open="splitOpen"
           :resource-count="currentCardResources.length"
+          v-model:theme-id="cardThemeId"
+          v-model:texture-id="cardTextureId"
           @toggle-flip="flipped = !flipped"
           @favorite="handleFavorite"
           @deck="openDeckPicker"
@@ -128,13 +163,21 @@
         </div>
       </div>
 
+      <SplitResizeHandle
+        v-if="splitOpen"
+        v-model="splitLeftPercent"
+        @dragging-change="splitResizing = $event"
+      />
+
       <ResourceSplitPane
         v-if="splitOpen"
         :card-id="currentCard.cardId"
         :resources="currentCardResources"
         :active-resource="activeSplitResource"
-        v-model:ratio="splitRatio"
+        :ratio="splitRatio"
+        :left-percent="splitLeftPercent"
         v-model:pinned="splitPinned"
+        @update:ratio="applySplitRatioPreset"
         @select="activeSplitResource = $event"
         @updated="handleSplitResourceUpdated"
         @reload="reloadCurrentCardResources"
@@ -211,9 +254,16 @@ import StudySmartFilterDrawer from './components/StudySmartFilterDrawer.vue'
 import StudySidePanel from './components/StudySidePanel.vue'
 import CardResourceStrip from './components/CardResourceStrip.vue'
 import ResourceSplitPane from './components/ResourceSplitPane.vue'
+import SplitResizeHandle from './components/SplitResizeHandle.vue'
 import { getCardResources } from '@/api/cardResource'
 import type { CardResourceVO } from '@/api/cardResource'
-import { SPLIT_RATIO_GRID_MAP } from '@/utils/cardResourceFormat'
+import {
+  SPLIT_RATIO_TO_PERCENT,
+  buildSplitGridTemplate,
+  loadStoredSplitPercent,
+  matchSplitRatioKey,
+  saveStoredSplitPercent
+} from '@/utils/cardResourceFormat'
 import type { SplitRatioKey } from '@/utils/cardResourceFormat'
 import { useUserStore } from '@/store/user'
 import { useStudyShortcuts } from '@/composables/useStudyShortcuts'
@@ -224,6 +274,14 @@ import type { UserDeckVO, ChapterTreeVO } from '@/api/deepStudy'
 import { smartFilterCards } from '@/api/briefing'
 import type { SmartFilterParams } from '@/api/briefing'
 import { saveLastStudySession } from '@/utils/stageWorkspace'
+import {
+  buildZenBackdropCssVars,
+  loadStoredCardTexture,
+  loadStoredCardTheme,
+  resolveCardTheme,
+  type CardTextureId,
+  type CardThemeId
+} from '@/utils/cardTheme'
 
 const route = useRoute()
 const userStore = useUserStore()
@@ -257,12 +315,31 @@ const aiQuota = ref<AiQuotaVO | null>(null)
 const aiDrawerVisible = ref(false)
 const shortcutHelpVisible = ref(false)
 const zenMode = ref(false)
+const cardThemeId = ref<CardThemeId>(loadStoredCardTheme('paper'))
+const cardTextureId = ref<CardTextureId>(loadStoredCardTexture('none'))
+const resolvedCardTheme = computed(() => resolveCardTheme(cardThemeId.value, currentCard.value))
+const zenBackdropVars = computed(() => (zenMode.value ? buildZenBackdropCssVars(resolvedCardTheme.value) : undefined))
+const formattedElapsed = computed(() => {
+  const m = String(Math.floor(elapsedSeconds.value / 60)).padStart(2, '0')
+  const s = String(elapsedSeconds.value % 60).padStart(2, '0')
+  return `${m}:${s}`
+})
 const splitOpen = ref(false)
 const splitPinned = ref(false)
-const splitRatio = ref<SplitRatioKey>('50-50')
+const splitResizing = ref(false)
+const splitLeftPercent = ref<number>(loadStoredSplitPercent())
+const splitRatio = computed<SplitRatioKey | ''>(() => matchSplitRatioKey(splitLeftPercent.value))
 const currentCardResources = ref<CardResourceVO[]>([])
 const activeSplitResource = ref<CardResourceVO | null>(null)
-const splitGridTemplate = computed(() => SPLIT_RATIO_GRID_MAP[splitRatio.value])
+const splitGridTemplate = computed(() => buildSplitGridTemplate(splitLeftPercent.value))
+
+const applySplitRatioPreset = (preset: SplitRatioKey) => {
+  const target = SPLIT_RATIO_TO_PERCENT[preset]
+  if (target != null) {
+    splitLeftPercent.value = target
+    saveStoredSplitPercent(target)
+  }
+}
 
 const toggleSplitPane = () => {
   splitOpen.value = !splitOpen.value
@@ -596,9 +673,98 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped lang="scss">
-.study-page { min-height: 100vh; background: var(--el-bg-color-page, #f5f7fb); }
-.study-page.zen-mode { background: #0f172a; padding-top: 24px; }
-.zen-exit-bar { display: flex; justify-content: center; margin-bottom: 12px; }
+.study-page {
+  min-height: 100vh;
+  background: var(--el-bg-color-page, #f5f7fb);
+  transition: background 0.35s ease;
+}
+.study-page.zen-mode {
+  background: var(--zen-page-bg, radial-gradient(circle at 50% 0%, #fcf7eb 0%, #f4ebda 58%, #ece0ca 100%));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 0 32px;
+  box-sizing: border-box;
+}
+.zen-hud-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background: var(--zen-surface-bg, rgba(255, 255, 255, 0.85));
+  border: 1px solid var(--zen-surface-border, #e5e7eb);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+}
+.zen-hud-left,
+.zen-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.zen-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #10b981;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+}
+.zen-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--zen-text, #1f2937);
+}
+.zen-divider {
+  color: var(--zen-muted, #94a3b8);
+}
+.zen-subject {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--zen-muted, #64748b);
+}
+.zen-timer {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--zen-key-bg, rgba(15, 23, 42, 0.06));
+  color: var(--zen-text, #334155);
+}
+.zen-mini-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+
+  .mini-stat {
+    &.mastered { color: #10b981; }
+    &.fuzzy { color: #f59e0b; }
+    &.again { color: #ef4444; }
+  }
+}
+.zen-hud-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--zen-surface-border, #d1d5db);
+  background: var(--zen-key-bg, rgba(15, 23, 42, 0.05));
+  color: var(--zen-text, #334155);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+
+  &:hover {
+    filter: brightness(0.95);
+    transform: translateY(-1px);
+  }
+}
 .study-nav { background: var(--el-bg-color, #fff); border-bottom: 1px solid var(--el-border-color-lighter, #f0f0f0); position: sticky; top: 0; z-index: 50; }
 .nav-inner { width: 100%; max-width: min(1680px, 94vw); box-sizing: border-box; margin: 0 auto; padding: 0 24px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
 .nav-left, .nav-right { display: flex; align-items: center; gap: 12px; }
@@ -626,8 +792,12 @@ onBeforeUnmount(() => {
 
   &.split-active {
     max-width: min(1920px, 98vw);
-    grid-template-columns: var(--split-grid-cols, minmax(0, 1fr) minmax(0, 1fr));
-    gap: 20px;
+    grid-template-columns: var(--split-grid-cols, minmax(0, 50fr) 12px minmax(0, 50fr));
+    gap: 8px;
+  }
+
+  &.split-resizing :deep(iframe) {
+    pointer-events: none !important;
   }
 }
 .study-main-col {
@@ -635,7 +805,29 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
 }
-.bottom-nav { width: 100%; margin: 8px auto 0; display: flex; justify-content: space-between; .el-button { border-radius: 12px; font-weight: 500; } }
+.bottom-nav {
+  width: 100%;
+  margin: 8px auto 0;
+  display: flex;
+  justify-content: space-between;
+  .el-button {
+    border-radius: 12px;
+    font-weight: 500;
+    background: var(--zen-surface-bg, var(--el-bg-color, #fff));
+    border-color: var(--zen-surface-border, var(--el-border-color, #dcdfe6));
+    color: var(--zen-text, var(--el-text-color-regular, #606266));
+    backdrop-filter: blur(8px);
+
+    &:hover:not(.is-disabled) {
+      border-color: var(--el-color-primary, #4f63f0);
+      color: var(--el-color-primary, #4f63f0);
+    }
+
+    &.is-disabled {
+      opacity: 0.45;
+    }
+  }
+}
 @media (max-width: 1024px) {
   .study-workspace,
   .study-workspace.split-active {

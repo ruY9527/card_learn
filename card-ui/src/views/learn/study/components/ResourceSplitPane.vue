@@ -39,23 +39,79 @@
             <el-radio-button value="50-50">5:5</el-radio-button>
             <el-radio-button value="40-60">4:6</el-radio-button>
           </el-radio-group>
+          <span v-if="!ratio && leftPercent != null" class="custom-ratio-pill" title="已自定义拖拽分屏比例，双击中间分隔条可恢复 5:5">
+            {{ Math.round(leftPercent) }}:{{ Math.round(100 - leftPercent) }}
+          </span>
           <el-button size="small" text @click="emit('close')">关闭</el-button>
         </div>
       </div>
 
-      <!-- 多资料快切条 -->
-      <div v-if="resources.length > 0" class="resource-tabs">
-        <button
-          v-for="item in resources"
-          :key="item.resourceId"
-          type="button"
-          class="res-tab"
-          :class="{ active: item.resourceId === activeResource?.resourceId }"
-          @click="emit('select', item)"
+      <!-- 多资料下拉切换器 + 上下快切 -->
+      <div v-if="resources.length > 0" class="resource-switcher">
+        <el-tooltip content="上一条资料" placement="top" :show-after="400">
+          <button
+            type="button"
+            class="step-btn"
+            :disabled="resources.length <= 1"
+            aria-label="上一条资料"
+            @click="stepResource(-1)"
+          >
+            <el-icon><ArrowLeft /></el-icon>
+          </button>
+        </el-tooltip>
+
+        <el-select
+          :model-value="activeResource?.resourceId"
+          class="resource-select"
+          popper-class="resource-picker-popper"
+          placeholder="选择学习资料"
+          :fit-input-width="false"
+          @update:model-value="handleSelectById"
         >
-          <span class="tab-type">{{ resourceTypeLabel(item.resourceType) }}</span>
-          <span class="tab-name">{{ item.title }}</span>
-        </button>
+          <template #prefix>
+            <span class="select-index-pill">{{ activeResourceIndex + 1 }}/{{ resources.length }}</span>
+            <span
+              v-if="activeResource"
+              class="select-type-badge"
+              :class="'type-' + String(activeResource.resourceType || 'ARTICLE').toLowerCase()"
+            >
+              {{ resourceTypeLabel(activeResource.resourceType) }}
+            </span>
+          </template>
+          <el-option
+            v-for="(item, idx) in resources"
+            :key="item.resourceId"
+            :value="item.resourceId"
+            :label="item.title"
+          >
+            <div class="res-option-row">
+              <span class="opt-idx">{{ String(idx + 1).padStart(2, '0') }}</span>
+              <span
+                class="opt-type"
+                :class="'type-' + String(item.resourceType || 'ARTICLE').toLowerCase()"
+              >
+                {{ resourceTypeLabel(item.resourceType) }}
+              </span>
+              <span class="opt-title" :title="item.title">{{ item.title }}</span>
+              <span class="opt-platform">{{ platformLabel(item.platform) }}</span>
+              <span class="opt-mode" :class="optionModeClass(item)">
+                {{ optionModeLabel(item) }}
+              </span>
+            </div>
+          </el-option>
+        </el-select>
+
+        <el-tooltip content="下一条资料" placement="top" :show-after="400">
+          <button
+            type="button"
+            class="step-btn"
+            :disabled="resources.length <= 1"
+            aria-label="下一条资料"
+            @click="stepResource(1)"
+          >
+            <el-icon><ArrowRight /></el-icon>
+          </button>
+        </el-tooltip>
       </div>
 
       <!-- 视图模式栏（内嵌播放/阅读 vs 纯净伴读 vs 删除/外链） -->
@@ -116,24 +172,70 @@
           </div>
         </div>
         <div v-else class="web-embed-box">
-          <div class="iframe-hint-bar">
-            <span>若目标站点禁止内嵌导致空白，可一键切换</span>
+          <div class="iframe-hint-bar" :class="{ warn: iframeSlow }">
+            <span v-if="iframeSlow">
+              目标站点加载超时或限制内嵌，建议切换
+            </span>
+            <span v-else-if="iframeLoading">
+              正在加载目标网页，也可直接查看
+            </span>
+            <span v-else>
+              若目标站点禁止内嵌导致空白，可一键切换
+            </span>
             <el-button link type="primary" size="small" @click="viewMode = 'reader'">纯净伴读模式</el-button>
+            <span class="hint-sep">或</span>
+            <a
+              class="origin-link"
+              :href="activeResource.jumpUrl || activeResource.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              新标签直达 ↗
+            </a>
           </div>
-          <iframe
-            :key="activeResource.jumpUrl || activeResource.url"
-            :src="activeResource.jumpUrl || activeResource.url"
-            class="embed-frame web-frame"
-            referrerpolicy="no-referrer"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
-          />
+          <div class="web-frame-wrap">
+            <div v-if="iframeLoading" class="iframe-loading-bar">
+              <span class="loading-dot"></span>
+              <span>正在连接外部站点…</span>
+            </div>
+            <iframe
+              :key="activeResource.jumpUrl || activeResource.url"
+              :src="activeResource.jumpUrl || activeResource.url"
+              class="embed-frame web-frame"
+              referrerpolicy="no-referrer"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
+              @load="handleIframeLoad"
+            />
+          </div>
         </div>
       </template>
 
       <!-- 纯净伴读模式：零 X-Frame-Options 限制，直接左右对照 -->
       <div v-else class="reader-box">
-        <h3 class="reader-title">{{ activeResource.title }}</h3>
-        <div class="reader-url">{{ activeResource.jumpUrl || activeResource.url }}</div>
+        <div class="reader-hero">
+          <div class="reader-meta">
+            <el-tag size="small" :type="activeResource.resourceType === 'VIDEO' ? 'warning' : 'primary'">
+              {{ resourceTypeLabel(activeResource.resourceType) }}
+            </el-tag>
+            <el-tag size="small" type="info">{{ platformLabel(activeResource.platform) }}</el-tag>
+            <span class="reader-mode-tip">纯净伴读 · 无拦截秒开</span>
+          </div>
+          <h3 class="reader-title">{{ activeResource.title }}</h3>
+          <div class="reader-actions-row">
+            <a
+              class="reader-primary-link"
+              :href="activeResource.jumpUrl || activeResource.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              前往原站查看完整内容 ↗
+            </a>
+            <el-button size="small" plain @click="viewMode = 'embed'">
+              尝试页内嵌入
+            </el-button>
+          </div>
+          <div class="reader-url">{{ activeResource.jumpUrl || activeResource.url }}</div>
+        </div>
         <div v-if="activeResource.extractedSummary" class="reader-content">
           {{ activeResource.extractedSummary }}
         </div>
@@ -210,13 +312,15 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/store/user'
 import { addCardResource, deleteCardResource, fetchResourceSummary } from '@/api/cardResource'
 import type { CardResourceVO } from '@/api/cardResource'
 import {
   formatResourceTimestamp,
+  isIframeFriendlyUrl,
   platformLabel,
   resolveDefaultPaneMode,
   resourceTypeLabel
@@ -227,7 +331,8 @@ const props = defineProps<{
   cardId?: number
   resources: CardResourceVO[]
   activeResource: CardResourceVO | null
-  ratio: SplitRatioKey
+  ratio: SplitRatioKey | ''
+  leftPercent?: number
   pinned: boolean
 }>()
 
@@ -245,6 +350,69 @@ const viewMode = ref<SplitPaneMode>('embed')
 const refreshing = ref(false)
 const addVisible = ref(false)
 const saving = ref(false)
+const iframeLoading = ref(false)
+const iframeSlow = ref(false)
+let iframeSlowTimer: ReturnType<typeof setTimeout> | null = null
+
+const activeResourceIndex = computed(() => {
+  if (!props.activeResource || props.resources.length === 0) return 0
+  const idx = props.resources.findIndex((r) => r.resourceId === props.activeResource?.resourceId)
+  return idx >= 0 ? idx : 0
+})
+
+const handleSelectById = (resourceId: number) => {
+  const found = props.resources.find((r) => r.resourceId === resourceId)
+  if (found) emit('select', found)
+}
+
+const stepResource = (delta: number) => {
+  const len = props.resources.length
+  if (len <= 1) return
+  const nextIdx = (activeResourceIndex.value + delta + len) % len
+  emit('select', props.resources[nextIdx])
+}
+
+const optionModeLabel = (item: CardResourceVO): string => {
+  if (item.embedUrl) return '页内视频'
+  if (isIframeFriendlyUrl(item.jumpUrl || item.url)) return '页内直读'
+  return '纯净伴读'
+}
+
+const optionModeClass = (item: CardResourceVO): string => {
+  if (item.embedUrl) return 'mode-video'
+  if (isIframeFriendlyUrl(item.jumpUrl || item.url)) return 'mode-web'
+  return 'mode-reader'
+}
+
+const clearIframeTimer = () => {
+  if (iframeSlowTimer) {
+    clearTimeout(iframeSlowTimer)
+    iframeSlowTimer = null
+  }
+}
+
+const resetIframeState = () => {
+  clearIframeTimer()
+  const res = props.activeResource
+  if (viewMode.value === 'embed' && res && !res.embedUrl) {
+    iframeLoading.value = true
+    iframeSlow.value = false
+    iframeSlowTimer = setTimeout(() => {
+      if (iframeLoading.value) {
+        iframeSlow.value = true
+      }
+    }, 6000)
+  } else {
+    iframeLoading.value = false
+    iframeSlow.value = false
+  }
+}
+
+const handleIframeLoad = () => {
+  clearIframeTimer()
+  iframeLoading.value = false
+  iframeSlow.value = false
+}
 
 const newForm = reactive({
   url: '',
@@ -258,9 +426,18 @@ watch(
   () => props.activeResource?.resourceId,
   () => {
     viewMode.value = resolveDefaultPaneMode(props.activeResource)
+    resetIframeState()
   },
   { immediate: true }
 )
+
+watch(viewMode, () => {
+  resetIframeState()
+})
+
+onBeforeUnmount(() => {
+  clearIframeTimer()
+})
 
 const openAddDialog = () => {
   if (!userStore.token) {
@@ -369,44 +546,172 @@ const handleDeleteActive = async () => {
   gap: 6px;
 }
 
-.resource-tabs {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
+.custom-ratio-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4f63f0;
+  background: #eef1ff;
+  border: 1px solid #c7d2fe;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
 }
 
-.res-tab {
-  display: inline-flex;
+.resource-switcher {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  max-width: 220px;
-  padding: 4px 10px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.step-btn {
+  width: 30px;
+  height: 32px;
   border-radius: 8px;
   border: 1px solid var(--el-border-color);
   background: var(--el-bg-color);
   color: var(--el-text-color-regular);
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: all 0.15s ease;
 
-  &.active {
+  &:hover:not(:disabled) {
     border-color: var(--el-color-primary);
-    background: var(--el-color-primary-light-9);
     color: var(--el-color-primary);
-    font-weight: 600;
+    background: var(--el-color-primary-light-9);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
 }
 
-.tab-type {
-  font-size: 11px;
-  opacity: 0.8;
+.resource-select {
+  flex: 1;
+  min-width: 0;
+
+  :deep(.el-select__wrapper) {
+    border-radius: 9px;
+    min-height: 32px;
+    padding: 2px 10px;
+    box-shadow: 0 0 0 1px var(--el-border-color) inset;
+    background: var(--el-bg-color);
+  }
+
+  :deep(.el-select__prefix) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    margin-right: 4px;
+  }
+
+  :deep(.el-select__selected-item) {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+  }
 }
 
-.tab-name {
+.select-index-pill {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--el-fill-color);
+  color: var(--el-text-color-secondary);
+  white-space: nowrap;
+}
+
+.select-type-badge,
+.opt-type {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.5;
+
+  &.type-doc {
+    background: #eef2ff;
+    color: #4f46e5;
+  }
+
+  &.type-video {
+    background: #fff7ed;
+    color: #d97706;
+  }
+
+  &.type-article {
+    background: #ecfdf5;
+    color: #059669;
+  }
+}
+
+.res-option-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 560px;
+  min-width: 0;
+}
+
+.opt-idx {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--el-text-color-placeholder);
+  flex-shrink: 0;
+}
+
+.opt-title {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 13px;
+  color: var(--el-text-color-primary);
+}
+
+.opt-platform {
+  font-size: 11px;
+  color: var(--el-text-color-secondary);
+  background: var(--el-fill-color-light);
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.opt-mode {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  &.mode-video {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  &.mode-web {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &.mode-reader {
+    background: #f3f4f6;
+    color: #4b5563;
+  }
 }
 
 .mode-bar {
@@ -497,8 +802,58 @@ const handleDeleteActive = async () => {
   border-bottom: 1px solid var(--el-border-color-lighter);
   display: flex;
   align-items: center;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px;
   flex-shrink: 0;
+
+  &.warn {
+    background: #fffbeb;
+    color: #b45309;
+    border-bottom-color: #fde68a;
+  }
+}
+
+.hint-sep {
+  opacity: 0.7;
+}
+
+.web-frame-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+}
+
+.iframe-loading-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  font-size: 12px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
+  pointer-events: none;
+}
+
+.loading-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #60a5fa;
+  animation: pulseDot 1s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
 }
 
 .web-frame {
@@ -512,20 +867,65 @@ const handleDeleteActive = async () => {
   padding: 18px 20px;
 }
 
+.reader-hero {
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--el-fill-color-lighter);
+  border: 1px solid var(--el-border-color-lighter);
+}
+
+.reader-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.reader-mode-tip {
+  font-size: 12px;
+  color: var(--el-color-success);
+  font-weight: 500;
+}
+
 .reader-title {
-  margin: 0 0 6px;
+  margin: 0 0 10px;
   font-size: 16px;
   line-height: 1.45;
   color: var(--el-text-color-primary);
+}
+
+.reader-actions-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.reader-primary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: var(--el-color-primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: opacity 0.16s ease;
+
+  &:hover {
+    opacity: 0.9;
+  }
 }
 
 .reader-url {
   font-size: 12px;
   color: var(--el-text-color-secondary);
   word-break: break-all;
-  margin-bottom: 14px;
-  padding-bottom: 10px;
-  border-bottom: 1px dashed var(--el-border-color-lighter);
 }
 
 .reader-content {
@@ -533,6 +933,7 @@ const handleDeleteActive = async () => {
   line-height: 1.85;
   color: var(--el-text-color-primary);
   white-space: pre-wrap;
+  padding: 4px 2px;
 }
 
 .pane-empty {
@@ -550,6 +951,21 @@ const handleDeleteActive = async () => {
   }
   .ratio-group {
     display: none;
+  }
+}
+</style>
+
+<style lang="scss">
+.resource-picker-popper {
+  max-width: min(620px, 92vw);
+
+  .el-select-dropdown__item {
+    height: auto;
+    min-height: 38px;
+    line-height: 1.4;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
   }
 }
 </style>
