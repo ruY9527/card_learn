@@ -75,10 +75,21 @@ public class AiCompanionCacheSupport {
     public void recordUsage(Long userId, String scene, Long cardId, String modelName,
                             LlmChatResponse response, long latencyMs, boolean cacheHit,
                             boolean success, String errorMsg) {
+        recordUsage(userId, scene, cardId, null, false, modelName, response, latencyMs, cacheHit, success, errorMsg);
+    }
+
+    /**
+     * 记录 AI 调用日志（v7.0：支持记录命中的模型档案ID及是否发生主备故障转移）
+     */
+    public void recordUsage(Long userId, String scene, Long cardId, Long profileId, boolean fallbackUsed,
+                            String modelName, LlmChatResponse response, long latencyMs, boolean cacheHit,
+                            boolean success, String errorMsg) {
         AiUsageRecordDTO record = new AiUsageRecordDTO();
         record.setUserId(userId);
         record.setScene(scene);
         record.setCardId(cardId);
+        record.setProfileId(profileId);
+        record.setFallbackUsed(fallbackUsed);
         record.setModelName(modelName);
         if (response != null) {
             record.setPromptTokens(response.getPromptTokens());

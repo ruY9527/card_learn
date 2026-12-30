@@ -14,7 +14,8 @@ export const DEFAULT_LEARN_PLATFORM_CONFIG: LearnPlatformConfig = {
     { key: 'graph', path: '/learn/graph', icon: '🕸️', title: '知识关联图谱', desc: '前置依赖、易混对比与相似推荐', enabled: true, primary: false, sortOrder: 8 },
     { key: 'audio', path: '/learn/audio', icon: '🎧', title: '通勤语音听背', desc: 'TTS 顺序朗读，碎片时间磨耳朵', enabled: true, primary: false, sortOrder: 9 },
     { key: 'plaza', path: '/learn/plaza', icon: '👥', title: '卡组广场与自习室', desc: '订阅公开卡组、组队打卡周榜', enabled: true, primary: false, sortOrder: 10 },
-    { key: 'focus', path: '/learn/focus', icon: '🍅', title: '专注番茄钟', desc: '沉浸计时自习，有效时长奖励经验', enabled: true, primary: false, sortOrder: 11 }
+    { key: 'focus', path: '/learn/focus', icon: '🍅', title: '专注番茄钟', desc: '沉浸计时自习，有效时长奖励经验', enabled: true, primary: false, sortOrder: 11 },
+    { key: 'ai-hub', path: '/learn/ai-hub', icon: '🤖', title: '多模型 AI 工作台', desc: '私教深聊、多 AI 圆桌协同与双模型竞技场', enabled: true, primary: false, sortOrder: 12 }
   ],
   focus: {
     minAwardMinutes: 10,

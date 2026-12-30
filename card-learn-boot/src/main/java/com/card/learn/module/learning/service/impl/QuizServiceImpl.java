@@ -7,6 +7,7 @@ import com.card.learn.common.constant.CardType;
 import com.card.learn.common.constant.QuizMode;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.learning.converter.LearningViewConverter;
 import com.card.learn.module.learning.mapper.BizQuizItemMapper;
 import com.card.learn.module.learning.mapper.BizQuizSessionMapper;
 import com.card.learn.module.learning.model.dto.QuizAnswerDTO;
@@ -235,15 +236,7 @@ public class QuizServiceImpl implements IQuizService {
     }
 
     private QuizItemVO toItemVO(int seq, BizCard card) {
-        QuizItemVO vo = new QuizItemVO();
-        vo.setSeqNo(seq);
-        vo.setCardId(card.getCardId());
-        vo.setSubjectId(card.getSubjectId());
-        vo.setChapterId(card.getChapterId());
-        vo.setCardType(CardType.fromCode(card.getCardType()).getCode());
-        vo.setFrontContent(card.getFrontContent());
-        vo.setBackContent(card.getBackContent());
-        return vo;
+        return LearningViewConverter.INSTANCE.toQuizItemVO(card, seq);
     }
 
     private void requireUser(Long userId) {

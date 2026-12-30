@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.content.converter.ContentConverter;
 import com.card.learn.module.content.mapper.BizCardResourceMapper;
 import com.card.learn.module.content.model.dto.CardResourceDTO;
 import com.card.learn.module.content.model.entity.BizCard;
@@ -210,18 +211,7 @@ public class BizCardResourceServiceImpl extends ServiceImpl<BizCardResourceMappe
     @Override
     public UrlPreviewVO previewUrl(String url) {
         SafeUrlFetcher.FetchResult fetched = safeUrlFetcher.fetchContent(url);
-        UrlPreviewVO vo = new UrlPreviewVO();
-        vo.setUrl(fetched.getUrl());
-        vo.setPlatform(fetched.getPlatform());
-        vo.setResourceType(fetched.getResourceType());
-        vo.setStartSeconds(fetched.getStartSeconds());
-        vo.setTitle(fetched.getTitle());
-        vo.setExtractedSummary(fetched.getExtractedSummary());
-        vo.setJumpUrl(CardResourceUrlUtil.buildJumpUrl(fetched.getUrl(), fetched.getPlatform(), fetched.getStartSeconds()));
-        vo.setEmbedUrl(CardResourceUrlUtil.buildEmbedUrl(fetched.getUrl(), fetched.getPlatform(), fetched.getStartSeconds()));
-        vo.setFetchStatus(fetched.getStatus());
-        vo.setFetchMessage(fetched.getMessage());
-        return vo;
+        return ContentConverter.INSTANCE.toUrlPreviewVO(fetched);
     }
 
     @Override
@@ -434,27 +424,9 @@ public class BizCardResourceServiceImpl extends ServiceImpl<BizCardResourceMappe
     }
 
     private CardResourceVO toVO(BizCardResource entity, Long userId, boolean isAdmin) {
-        CardResourceVO vo = new CardResourceVO();
-        vo.setResourceId(entity.getResourceId());
-        vo.setCardId(entity.getCardId());
-        vo.setResourceType(entity.getResourceType());
-        vo.setTitle(entity.getTitle());
-        vo.setUrl(entity.getUrl());
-        vo.setPlatform(entity.getPlatform());
-        vo.setStartSeconds(entity.getStartSeconds());
-        vo.setJumpUrl(CardResourceUrlUtil.buildJumpUrl(entity.getUrl(), entity.getPlatform(), entity.getStartSeconds()));
-        vo.setEmbedUrl(CardResourceUrlUtil.buildEmbedUrl(entity.getUrl(), entity.getPlatform(), entity.getStartSeconds()));
-        vo.setExtractedSummary(entity.getExtractedSummary());
-        vo.setScope(entity.getScope());
-        vo.setCreateBy(entity.getCreateBy());
-        vo.setSortOrder(entity.getSortOrder());
-        vo.setLinkStatus(entity.getLinkStatus());
-        vo.setLastCheckedAt(entity.getLastCheckedAt());
-        vo.setCreateTime(entity.getCreateTime());
         boolean editable = isAdmin
                 || (CardResourceUrlUtil.SCOPE_PRIVATE.equals(entity.getScope())
                 && userId != null && userId.equals(entity.getCreateBy()));
-        vo.setEditable(editable);
-        return vo;
+        return ContentConverter.INSTANCE.toCardResourceVO(entity, editable);
     }
 }

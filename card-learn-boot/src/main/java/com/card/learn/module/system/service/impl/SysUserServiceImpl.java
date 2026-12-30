@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.card.learn.common.constant.AppConstants;
 import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.system.converter.SystemUserConverter;
 import com.card.learn.module.system.model.dto.UserQueryDTO;
 import com.card.learn.module.system.model.entity.SysRole;
 import com.card.learn.module.system.model.entity.SysUser;
@@ -175,21 +176,6 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     private UserVO toUserVO(SysUser user) {
-        if (user == null) {
-            return null;
-        }
-        UserVO vo = new UserVO();
-        vo.setUserId(user.getUserId());
-        vo.setUsername(user.getUsername());
-        vo.setNickname(user.getNickname());
-        vo.setEmail(user.getEmail());
-        vo.setAvatar(user.getAvatar());
-        vo.setStatus(user.getStatus());
-        vo.setSource(user.getSource());
-        vo.setCreateBy(user.getCreateBy());
-        vo.setCreateTime(user.getCreateTime());
-        vo.setUpdateBy(user.getUpdateBy());
-        vo.setUpdateTime(user.getUpdateTime());
-        return vo;
+        return SystemUserConverter.INSTANCE.toUserVO(user);
     }
 }

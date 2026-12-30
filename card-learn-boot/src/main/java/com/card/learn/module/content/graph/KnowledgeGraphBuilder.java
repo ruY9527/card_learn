@@ -1,5 +1,6 @@
 package com.card.learn.module.content.graph;
 
+import com.card.learn.module.content.converter.ContentConverter;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.model.entity.BizKnowledgeEdge;
 import com.card.learn.module.content.model.vo.KnowledgeGraphVO;
@@ -113,15 +114,7 @@ public final class KnowledgeGraphBuilder {
     }
 
     public static KnowledgeGraphVO.GraphEdgeVO toEdgeVO(BizKnowledgeEdge e) {
-        KnowledgeGraphVO.GraphEdgeVO evo = new KnowledgeGraphVO.GraphEdgeVO();
-        evo.setEdgeId(e.getEdgeId());
-        evo.setSourceCardId(e.getSourceCardId());
-        evo.setTargetCardId(e.getTargetCardId());
-        evo.setEdgeType(e.getEdgeType());
-        evo.setWeight(e.getWeight());
-        evo.setReason(e.getReason());
-        evo.setSourceType(e.getSourceType());
-        return evo;
+        return ContentConverter.INSTANCE.toGraphEdgeVO(e);
     }
 
     private static String truncateTitle(String front) {

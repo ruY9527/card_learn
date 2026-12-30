@@ -34,10 +34,10 @@ class LearnPlatformConfigServiceTest {
     }
 
     @Test
-    void defaultsCoverAllElevenShortcutsAndRules() {
+    void defaultsCoverAllTwelveShortcutsAndRules() {
         when(sysConfigService.getConfigValue("learn_platform_config")).thenReturn(null);
         LearnPlatformConfigDTO cfg = service.getConfig();
-        assertEquals(11, cfg.getShortcuts().size());
+        assertEquals(12, cfg.getShortcuts().size());
         assertEquals(10, cfg.getFocus().getMinAwardMinutes());
         assertEquals(4, cfg.getFocus().getDailyAwardLimit());
         assertEquals(20, cfg.getFocus().getAwardExp());

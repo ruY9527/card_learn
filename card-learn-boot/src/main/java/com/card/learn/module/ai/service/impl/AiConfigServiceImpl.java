@@ -7,6 +7,7 @@ import com.card.learn.infrastructure.ai.LlmChatResponse;
 import com.card.learn.infrastructure.ai.LlmRuntimeConfig;
 import com.card.learn.infrastructure.ai.OpenAiCompatibleClient;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.ai.converter.AiModuleConverter;
 import com.card.learn.module.ai.mapper.BizAiUsageLogMapper;
 import com.card.learn.module.ai.model.dto.AiConfigUpdateDTO;
 import com.card.learn.module.ai.model.entity.BizAiUsageLog;
@@ -211,16 +212,7 @@ public class AiConfigServiceImpl implements AiConfigService {
     }
 
     private AiConfigVO toConfigVO(LlmRuntimeConfig config) {
-        AiConfigVO vo = new AiConfigVO();
-        vo.setEnabled(config.isEnabled());
-        vo.setBaseUrl(config.getBaseUrl());
-        vo.setApiKey(config.getMaskedApiKey());
-        vo.setApiKeyConfigured(!isBlank(config.getApiKey()));
-        vo.setModel(config.getModel());
-        vo.setTimeoutSeconds(config.getTimeoutSeconds());
-        vo.setMaxTokens(config.getMaxTokens());
-        vo.setDailyUserQuota(config.getDailyUserQuota());
-        return vo;
+        return AiModuleConverter.INSTANCE.toConfigVO(config);
     }
 
     private void saveConfigValue(String key, String value) {

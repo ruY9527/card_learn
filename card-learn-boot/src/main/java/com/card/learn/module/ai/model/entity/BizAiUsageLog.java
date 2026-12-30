@@ -33,6 +33,12 @@ public class BizAiUsageLog implements Serializable {
     /** 模型名称 */
     private String modelName;
 
+    /** 命中的模型档案ID（v7.0） */
+    private Long profileId;
+
+    /** 是否触发主备降级（v7.0：0否 1是） */
+    private Integer fallbackUsed;
+
     /** 输入 Token */
     private Integer promptTokens;
 

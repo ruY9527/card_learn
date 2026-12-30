@@ -7,6 +7,7 @@ import com.card.learn.module.learning.backup.MemoryArchiveSupport.DeckItem;
 import com.card.learn.module.learning.backup.MemoryArchiveSupport.LearningProfileItem;
 import com.card.learn.module.learning.backup.MemoryArchiveSupport.MemoryArchivePayload;
 import com.card.learn.module.learning.backup.MemoryArchiveSupport.ProgressItem;
+import com.card.learn.module.learning.converter.BackupSyncConverter;
 import com.card.learn.module.learning.mapper.BizUserDeckCardMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckMapper;
 import com.card.learn.module.learning.mapper.BizUserFavoriteMapper;
@@ -109,19 +110,8 @@ public class MemoryBackupServiceImpl implements IMemoryBackupService {
         for (ProgressItem item : payload.getProgresses()) {
             BizUserProgress existing = progressMapper.selectByUserIdAndCardId(userId, item.getCardId());
             BizUserProgress target = existing == null ? new BizUserProgress() : existing;
+            BackupSyncConverter.INSTANCE.copyProgressFromBackup(item, target);
             target.setUserId(userId);
-            target.setCardId(item.getCardId());
-            target.setStatus(item.getStatus());
-            target.setEaseFactor(item.getEaseFactor());
-            target.setRepetitions(item.getRepetitions());
-            target.setIntervalDays(item.getIntervalDays());
-            target.setNextReviewTime(parseTs(item.getNextReviewTime()));
-            target.setFailStreak(item.getFailStreak());
-            target.setLastQuality(item.getLastQuality());
-            target.setFsrsStability(item.getFsrsStability());
-            target.setFsrsDifficulty(item.getFsrsDifficulty());
-            target.setFsrsState(item.getFsrsState());
-            target.setLastReviewTime(parseTs(item.getLastReviewTime()));
             if (existing == null) {
                 progressMapper.insert(target);
                 progressCreated++;
@@ -154,13 +144,8 @@ public class MemoryBackupServiceImpl implements IMemoryBackupService {
                             .eq(BizUserDeck::getUserId, userId)
                             .eq(BizUserDeck::getDeckName, item.getDeckName()));
             BizUserDeck deck = existing == null ? new BizUserDeck() : existing;
+            BackupSyncConverter.INSTANCE.copyDeckFromBackup(item, deck);
             deck.setUserId(userId);
-            deck.setDeckName(item.getDeckName());
-            deck.setDescription(item.getDescription());
-            deck.setCoverTheme(item.getCoverTheme());
-            deck.setIsPublic(item.getIsPublic());
-            deck.setSubjectId(item.getSubjectId());
-            deck.setDelFlag("0");
             if (existing == null) {
                 deckMapper.insert(deck);
                 deckCreated++;
@@ -208,16 +193,7 @@ public class MemoryBackupServiceImpl implements IMemoryBackupService {
             profile = new BizUserLearningProfile();
             profile.setUserId(userId);
         }
-        if (item.getSchedulerAlgorithm() != null) profile.setSchedulerAlgorithm(item.getSchedulerAlgorithm());
-        if (item.getDesiredRetention() != null) profile.setDesiredRetention(item.getDesiredRetention());
-        if (item.getDailyReviewCap() != null) profile.setDailyReviewCap(item.getDailyReviewCap());
-        if (item.getReminderEnabled() != null) profile.setReminderEnabled(item.getReminderEnabled());
-        if (item.getReminderHour() != null) profile.setReminderHour(item.getReminderHour());
-        if (item.getQuietHourStart() != null) profile.setQuietHourStart(item.getQuietHourStart());
-        if (item.getQuietHourEnd() != null) profile.setQuietHourEnd(item.getQuietHourEnd());
-        if (item.getEmailReminderEnabled() != null) profile.setEmailReminderEnabled(item.getEmailReminderEnabled());
-        if (item.getPushReminderEnabled() != null) profile.setPushReminderEnabled(item.getPushReminderEnabled());
-        if (item.getFsrsCustomWeightsJson() != null) profile.setFsrsCustomWeightsJson(item.getFsrsCustomWeightsJson());
+        BackupSyncConverter.INSTANCE.mergeProfileFromBackup(item, profile);
         if (profile.getId() == null) {
             profileMapper.insert(profile);
         } else {
@@ -226,47 +202,14 @@ public class MemoryBackupServiceImpl implements IMemoryBackupService {
     }
 
     private LearningProfileItem toProfileItem(BizUserLearningProfile p) {
-        LearningProfileItem item = new LearningProfileItem();
-        if (p == null) {
-            return item;
-        }
-        item.setSchedulerAlgorithm(p.getSchedulerAlgorithm());
-        item.setDesiredRetention(p.getDesiredRetention());
-        item.setDailyReviewCap(p.getDailyReviewCap());
-        item.setReminderEnabled(p.getReminderEnabled());
-        item.setReminderHour(p.getReminderHour());
-        item.setQuietHourStart(p.getQuietHourStart());
-        item.setQuietHourEnd(p.getQuietHourEnd());
-        item.setEmailReminderEnabled(p.getEmailReminderEnabled());
-        item.setPushReminderEnabled(p.getPushReminderEnabled());
-        item.setFsrsCustomWeightsJson(p.getFsrsCustomWeightsJson());
-        return item;
+        return p == null ? new LearningProfileItem() : BackupSyncConverter.INSTANCE.toProfileItem(p);
     }
 
     private ProgressItem toProgressItem(BizUserProgress p) {
-        ProgressItem item = new ProgressItem();
-        item.setCardId(p.getCardId());
-        item.setStatus(p.getStatus());
-        item.setEaseFactor(p.getEaseFactor());
-        item.setRepetitions(p.getRepetitions());
-        item.setIntervalDays(p.getIntervalDays());
-        item.setNextReviewTime(p.getNextReviewTime() == null ? null : p.getNextReviewTime().format(TS));
-        item.setFailStreak(p.getFailStreak());
-        item.setLastQuality(p.getLastQuality());
-        item.setFsrsStability(p.getFsrsStability());
-        item.setFsrsDifficulty(p.getFsrsDifficulty());
-        item.setFsrsState(p.getFsrsState());
-        item.setLastReviewTime(p.getLastReviewTime() == null ? null : p.getLastReviewTime().format(TS));
-        return item;
+        return BackupSyncConverter.INSTANCE.toProgressItem(p);
     }
 
     private DeckItem toDeckItem(BizUserDeck d) {
-        DeckItem item = new DeckItem();
-        item.setDeckName(d.getDeckName());
-        item.setDescription(d.getDescription());
-        item.setCoverTheme(d.getCoverTheme());
-        item.setIsPublic(d.getIsPublic());
-        item.setSubjectId(d.getSubjectId());
         List<BizUserDeckCard> links = deckCardMapper.selectList(
                 new LambdaQueryWrapper<BizUserDeckCard>().eq(BizUserDeckCard::getDeckId, d.getDeckId())
                         .orderByAsc(BizUserDeckCard::getSortOrder));
@@ -274,19 +217,7 @@ public class MemoryBackupServiceImpl implements IMemoryBackupService {
         for (BizUserDeckCard link : links) {
             cardIds.add(link.getCardId());
         }
-        item.setCardIds(cardIds);
-        return item;
-    }
-
-    private LocalDateTime parseTs(String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            return LocalDateTime.parse(value.trim(), TS);
-        } catch (Exception e) {
-            return null;
-        }
+        return BackupSyncConverter.INSTANCE.toDeckItem(d, cardIds);
     }
 
     private void requireUser(Long userId) {

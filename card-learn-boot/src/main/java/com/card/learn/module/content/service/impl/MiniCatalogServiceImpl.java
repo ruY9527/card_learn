@@ -3,6 +3,7 @@ package com.card.learn.module.content.service.impl;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.content.converter.ContentConverter;
 import com.card.learn.module.content.model.dto.MiniCardDTO;
 import com.card.learn.module.content.model.dto.MiniCardQueryDTO;
 import com.card.learn.module.content.model.dto.MiniMajorDTO;
@@ -97,14 +98,11 @@ public class MiniCatalogServiceImpl implements MiniCatalogService {
                     .list();
         }
         return majors.stream().map(m -> {
-            MiniMajorDTO dto = new MiniMajorDTO();
-            dto.setMajorId(m.getMajorId());
-            dto.setMajorName(m.getMajorName());
+            MiniMajorDTO dto = ContentConverter.INSTANCE.toMiniMajorDTO(m);
             LearningStage stage = LearningStage.fromCodeOrDefault(m.getStageCode());
             dto.setStageCode(stage.getCode());
             dto.setStageName(m.getStageName() != null && !m.getStageName().trim().isEmpty() ? m.getStageName() : stage.getLabel());
             dto.setSortOrder(m.getSortOrder() != null ? m.getSortOrder() : stage.getSortOrder());
-            dto.setDescription(m.getDescription());
             return dto;
         }).collect(Collectors.toList());
     }
@@ -119,15 +117,7 @@ public class MiniCatalogServiceImpl implements MiniCatalogService {
         } else {
             subjects = subjectService.list();
         }
-        return subjects.stream().map(s -> {
-            MiniSubjectDTO dto = new MiniSubjectDTO();
-            dto.setSubjectId(s.getSubjectId());
-            dto.setMajorId(s.getMajorId());
-            dto.setSubjectName(s.getSubjectName());
-            dto.setIcon(s.getIcon());
-            dto.setOrderNum(s.getOrderNum());
-            return dto;
-        }).collect(Collectors.toList());
+        return ContentConverter.INSTANCE.toMiniSubjectDTOList(subjects);
     }
 
     @Override
@@ -159,16 +149,8 @@ public class MiniCatalogServiceImpl implements MiniCatalogService {
         Map<Long, String> subjectNameMap = buildSubjectNameMap(page.getRecords());
 
         List<MiniCardDTO> cardDTOs = page.getRecords().stream().map(c -> {
-            MiniCardDTO dto = new MiniCardDTO();
-            dto.setCardId(c.getCardId());
-            dto.setSubjectId(c.getSubjectId());
-            dto.setSubjectName(subjectNameMap.get(c.getSubjectId()));
-            dto.setChapterId(c.getChapterId());
-            dto.setCardType(c.getCardType());
+            MiniCardDTO dto = ContentConverter.INSTANCE.toMiniCardDTO(c, subjectNameMap.get(c.getSubjectId()));
             dto.setClozeCount(com.card.learn.module.content.util.ClozeSyntaxUtil.countBlanks(c.getFrontContent()));
-            dto.setFrontContent(c.getFrontContent());
-            dto.setBackContent(c.getBackContent());
-            dto.setDifficultyLevel(c.getDifficultyLevel());
             dto.setTags(cardTagsMap.get(c.getCardId()));
             return dto;
         }).collect(Collectors.toList());
@@ -227,13 +209,7 @@ public class MiniCatalogServiceImpl implements MiniCatalogService {
                     .collect(Collectors.toList());
         }
 
-        MiniCardDTO dto = new MiniCardDTO();
-        dto.setCardId(card.getCardId());
-        dto.setSubjectId(card.getSubjectId());
-        dto.setSubjectName(subjectName);
-        dto.setFrontContent(card.getFrontContent());
-        dto.setBackContent(card.getBackContent());
-        dto.setDifficultyLevel(card.getDifficultyLevel());
+        MiniCardDTO dto = ContentConverter.INSTANCE.toMiniCardDTO(card, subjectName);
         dto.setTags(tagNames);
         return dto;
     }
@@ -280,14 +256,7 @@ public class MiniCatalogServiceImpl implements MiniCatalogService {
      * 构建推荐卡片 DTO
      */
     private MiniCardDTO toRecommendDTO(BizCard card, String subjectName) {
-        MiniCardDTO dto = new MiniCardDTO();
-        dto.setCardId(card.getCardId());
-        dto.setSubjectId(card.getSubjectId());
-        dto.setSubjectName(subjectName);
-        dto.setFrontContent(card.getFrontContent());
-        dto.setBackContent(card.getBackContent());
-        dto.setDifficultyLevel(card.getDifficultyLevel());
-        return dto;
+        return ContentConverter.INSTANCE.toMiniCardDTO(card, subjectName);
     }
 
     /**

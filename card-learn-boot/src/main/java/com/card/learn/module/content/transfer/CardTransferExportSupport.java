@@ -3,6 +3,8 @@ package com.card.learn.module.content.transfer;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.constant.AppConstants;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.content.converter.ContentConverter;
+import com.card.learn.module.content.converter.ContentTransferConverter;
 import com.card.learn.module.content.mapper.BizCardTagMapper;
 import com.card.learn.module.content.mapper.BizChapterMapper;
 import com.card.learn.module.content.mapper.BizSubjectMapper;
@@ -123,31 +125,13 @@ public class CardTransferExportSupport {
         List<ImportCardItem> result = new ArrayList<ImportCardItem>();
         int idx = 0;
         for (BizCard c : cards) {
-            ImportCardItem item = new ImportCardItem();
-            item.setIndex(idx++);
-            item.setFrontContent(c.getFrontContent());
-            item.setBackContent(c.getBackContent());
-            item.setCardType(c.getCardType() == null ? "QA" : c.getCardType());
-            item.setDifficultyLevel(c.getDifficultyLevel() == null ? 3 : c.getDifficultyLevel());
-            item.setChapterPath(c.getChapterId() == null ? null : chapterNameMap.get(c.getChapterId()));
-            item.setTags(cardTagsMap.containsKey(c.getCardId())
-                    ? cardTagsMap.get(c.getCardId()) : Collections.<String>emptyList());
+            String chapterPath = c.getChapterId() == null ? null : chapterNameMap.get(c.getChapterId());
+            List<String> tags = cardTagsMap.containsKey(c.getCardId())
+                    ? cardTagsMap.get(c.getCardId()) : Collections.<String>emptyList();
+            ImportCardItem item = ContentTransferConverter.INSTANCE.toImportCardItem(c, idx++, chapterPath, tags);
             List<BizCardResource> resEntities = cardResourcesMap.get(c.getCardId());
             if (resEntities != null && !resEntities.isEmpty()) {
-                List<CardResourceDTO> resDtos = new ArrayList<CardResourceDTO>();
-                for (BizCardResource r : resEntities) {
-                    CardResourceDTO rDto = new CardResourceDTO();
-                    rDto.setResourceType(r.getResourceType());
-                    rDto.setTitle(r.getTitle());
-                    rDto.setUrl(r.getUrl());
-                    rDto.setPlatform(r.getPlatform());
-                    rDto.setStartSeconds(r.getStartSeconds());
-                    rDto.setExtractedSummary(r.getExtractedSummary());
-                    rDto.setScope(r.getScope());
-                    rDto.setSortOrder(r.getSortOrder());
-                    resDtos.add(rDto);
-                }
-                item.setResources(resDtos);
+                item.setResources(ContentConverter.INSTANCE.toCardResourceDTOList(resEntities));
             }
             result.add(item);
         }
@@ -174,18 +158,8 @@ public class CardTransferExportSupport {
     /** 记录导入导出审计日志 */
     public void saveTransferLog(Long userId, String direction, String format, String scopeType,
                                 Long scopeId, String fileName, ImportSummaryVO summary) {
-        BizTransferLog logEntity = new BizTransferLog();
-        logEntity.setUserId(userId == null ? 0L : userId);
-        logEntity.setDirection(direction);
-        logEntity.setFormat(format);
-        logEntity.setScopeType(scopeType);
-        logEntity.setScopeId(scopeId);
-        logEntity.setFileName(fileName);
-        logEntity.setTotalCount(summary.getTotal());
-        logEntity.setInsertedCount(summary.getInserted());
-        logEntity.setUpdatedCount(summary.getUpdated());
-        logEntity.setSkippedCount(summary.getSkipped());
-        logEntity.setFailedCount(summary.getFailed());
+        BizTransferLog logEntity = ContentTransferConverter.INSTANCE.toTransferLog(
+                userId, direction, format, scopeType, scopeId, fileName, summary);
         transferLogMapper.insert(logEntity);
     }
 

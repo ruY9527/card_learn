@@ -44,4 +44,10 @@ public class AiUsageRecordDTO implements Serializable {
 
     /** 失败原因摘要 */
     private String errorMsg;
+
+    /** v7.0 命中的模型档案ID（可为空） */
+    private Long profileId;
+
+    /** v7.0 是否触发主备故障转移 */
+    private Boolean fallbackUsed;
 }

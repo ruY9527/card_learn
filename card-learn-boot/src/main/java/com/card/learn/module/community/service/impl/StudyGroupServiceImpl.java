@@ -3,6 +3,7 @@ package com.card.learn.module.community.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.constant.StudyGroupRole;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.community.converter.CommunityConverter;
 import com.card.learn.module.community.group.GroupCheckinRanker;
 import com.card.learn.module.community.mapper.BizStudyGroupCheckinMapper;
 import com.card.learn.module.community.mapper.BizStudyGroupMapper;
@@ -236,20 +237,7 @@ public class StudyGroupServiceImpl implements IStudyGroupService {
     }
 
     private StudyGroupVO toVO(BizStudyGroup g, boolean joined) {
-        StudyGroupVO vo = new StudyGroupVO();
-        vo.setGroupId(g.getGroupId());
-        vo.setGroupName(g.getGroupName());
-        vo.setDescription(g.getDescription());
-        vo.setSubjectId(g.getSubjectId());
-        vo.setInviteCode(g.getInviteCode());
-        vo.setOwnerId(g.getOwnerId());
-        vo.setMaxMembers(g.getMaxMembers());
-        vo.setMemberCount(g.getMemberCount());
-        vo.setDailyTargetCards(g.getDailyTargetCards());
-        vo.setIsPublic(g.getIsPublic());
-        vo.setJoined(joined);
-        vo.setCreateTime(g.getCreateTime());
-        return vo;
+        return CommunityConverter.INSTANCE.toStudyGroupVO(g, joined);
     }
 
     private void requireUser(Long userId) {

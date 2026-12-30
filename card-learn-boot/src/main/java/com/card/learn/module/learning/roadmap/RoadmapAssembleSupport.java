@@ -2,6 +2,7 @@ package com.card.learn.module.learning.roadmap;
 
 import com.card.learn.common.constant.MilestoneStatus;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.learning.converter.LearningViewConverter;
 import com.card.learn.module.learning.model.entity.BizRoadmapMilestone;
 import com.card.learn.module.learning.model.entity.BizStudyRoadmap;
 import com.card.learn.module.learning.model.vo.RoadmapDetailVO;
@@ -62,17 +63,9 @@ public final class RoadmapAssembleSupport {
         int behindCards = 0;
         boolean anyBehind = false;
 
-        RoadmapDetailVO vo = new RoadmapDetailVO();
-        vo.setRoadmapId(roadmap.getRoadmapId());
-        vo.setTitle(roadmap.getTitle());
-        vo.setTargetExamDate(roadmap.getTargetExamDate());
+        RoadmapDetailVO vo = LearningViewConverter.INSTANCE.toRoadmapDetailBase(roadmap);
         vo.setDaysToExam(Math.max(0L, ChronoUnit.DAYS.between(today, roadmap.getTargetExamDate())));
         vo.setSubjectIds(subjectIds);
-        vo.setDailyNewCards(roadmap.getDailyNewCards());
-        vo.setDailyMinutes(roadmap.getDailyMinutes());
-        vo.setSprintReserveDays(roadmap.getSprintReserveDays());
-        vo.setStatus(roadmap.getStatus());
-        vo.setLastReplannedAt(roadmap.getLastReplannedAt());
 
         for (BizRoadmapMilestone m : rows) {
             String bucketKey = m.getSubjectId() + "::" + (m.getChapterId() == null ? "NONE" : m.getChapterId());
@@ -87,19 +80,8 @@ public final class RoadmapAssembleSupport {
             totalTarget += target;
             totalCompleted += completed;
 
-            RoadmapDetailVO.MilestoneVO mvo = new RoadmapDetailVO.MilestoneVO();
-            mvo.setMilestoneId(m.getMilestoneId());
-            mvo.setWeekIndex(m.getWeekIndex());
-            mvo.setStartDate(m.getStartDate());
-            mvo.setEndDate(m.getEndDate());
-            mvo.setSubjectId(m.getSubjectId());
-            mvo.setSubjectName(subjectNames.get(m.getSubjectId()));
-            mvo.setChapterId(m.getChapterId());
-            mvo.setChapterName(m.getChapterName());
-            mvo.setTargetCards(target);
-            mvo.setCompletedCards(completed);
-            mvo.setStatus(ms.getCode());
-            vo.getMilestones().add(mvo);
+            vo.getMilestones().add(LearningViewConverter.INSTANCE.toMilestoneVO(
+                    m, subjectNames.get(m.getSubjectId()), target, completed, ms.getCode()));
         }
 
         vo.setTotalTargetCards(totalTarget);

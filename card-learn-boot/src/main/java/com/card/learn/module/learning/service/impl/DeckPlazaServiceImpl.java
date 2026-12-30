@@ -2,6 +2,7 @@ package com.card.learn.module.learning.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.learning.converter.LearningViewConverter;
 import com.card.learn.module.learning.mapper.BizDeckSubscriptionMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckMapper;
 import com.card.learn.module.learning.model.entity.BizDeckSubscription;
@@ -202,20 +203,8 @@ public class DeckPlazaServiceImpl implements IDeckPlazaService {
     }
 
     private PlazaDeckVO toVO(BizUserDeck d, BizDeckSubscription s) {
-        PlazaDeckVO vo = new PlazaDeckVO();
-        vo.setDeckId(d.getDeckId());
-        vo.setOwnerId(d.getUserId());
-        vo.setSubjectId(d.getSubjectId());
-        vo.setDeckName(d.getDeckName());
-        vo.setDescription(d.getDescription());
-        vo.setCoverTheme(d.getCoverTheme());
-        vo.setShareCode(d.getShareCode());
-        vo.setCloneCount(d.getCloneCount() == null ? 0 : d.getCloneCount());
-        vo.setSubscriberCount(d.getSubscriberCount() == null ? 0 : d.getSubscriberCount());
-        vo.setRatingAvg(d.getRatingAvg() == null ? BigDecimal.ZERO : d.getRatingAvg());
-        vo.setRatingCount(d.getRatingCount() == null ? 0 : d.getRatingCount());
-        int latest = d.getContentVersion() == null ? 1 : d.getContentVersion();
-        vo.setContentVersion(latest);
+        PlazaDeckVO vo = LearningViewConverter.INSTANCE.toPlazaDeckVO(d);
+        int latest = vo.getContentVersion() == null ? 1 : vo.getContentVersion();
         vo.setHotScore(DeckPlazaScorer.computeHotScore(
                 vo.getCloneCount(), vo.getSubscriberCount(), vo.getRatingAvg(), vo.getRatingCount()));
         vo.setSubscribed(s != null);
@@ -225,7 +214,6 @@ public class DeckPlazaServiceImpl implements IDeckPlazaService {
             vo.setMyRating(s.getRating());
             vo.setHasUpdate(latest > synced);
         }
-        vo.setUpdateTime(d.getUpdateTime());
         return vo;
     }
 

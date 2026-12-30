@@ -23,4 +23,7 @@ public class TutorSessionCreateDTO implements Serializable {
 
     /** 教学模式：SOCRATIC / QA / EXAMPLE */
     private String mode;
+
+    /** v7.0 可选绑定的模型档案ID */
+    private Long profileId;
 }

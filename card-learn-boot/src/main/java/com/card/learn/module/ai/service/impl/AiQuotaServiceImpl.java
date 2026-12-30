@@ -1,6 +1,7 @@
 package com.card.learn.module.ai.service.impl;
 
 import com.card.learn.infrastructure.ai.LlmRuntimeConfig;
+import com.card.learn.module.ai.converter.AiModuleConverter;
 import com.card.learn.module.ai.mapper.BizAiUsageLogMapper;
 import com.card.learn.module.ai.model.dto.AiUsageRecordDTO;
 import com.card.learn.module.ai.model.entity.BizAiUsageLog;
@@ -105,22 +106,7 @@ public class AiQuotaServiceImpl implements AiQuotaService {
             return;
         }
         try {
-            BizAiUsageLog entity = new BizAiUsageLog();
-            entity.setUserId(record.getUserId() == null ? 0L : record.getUserId());
-            entity.setScene(record.getScene() == null ? "UNKNOWN" : record.getScene());
-            entity.setCardId(record.getCardId());
-            entity.setModelName(record.getModelName());
-            entity.setPromptTokens(safeInt(record.getPromptTokens()));
-            entity.setCompletionTokens(safeInt(record.getCompletionTokens()));
-            entity.setTotalTokens(safeInt(record.getTotalTokens()));
-            entity.setLatencyMs(safeInt(record.getLatencyMs()));
-            entity.setCacheHit(Boolean.TRUE.equals(record.getCacheHit()) ? 1 : 0);
-            entity.setSuccess(record.getSuccess() == null || record.getSuccess() ? 1 : 0);
-            String errorMsg = record.getErrorMsg();
-            if (errorMsg != null) {
-                entity.setErrorMsg(errorMsg.length() > ERROR_MSG_MAX_LENGTH
-                        ? errorMsg.substring(0, ERROR_MSG_MAX_LENGTH) : errorMsg);
-            }
+            BizAiUsageLog entity = AiModuleConverter.INSTANCE.toUsageLog(record);
             entity.setCreateTime(LocalDateTime.now());
             usageLogMapper.insert(entity);
         } catch (Exception e) {

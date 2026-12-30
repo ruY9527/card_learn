@@ -7,6 +7,9 @@ export interface TutorSessionVO {
   subjectId: number | null
   title: string
   mode: string
+  profileId?: number | null
+  summaryText?: string | null
+  summaryUntilMsgId?: number | null
   messageCount: number
   lastActiveAt: string
   createTime: string
@@ -31,6 +34,10 @@ export interface TutorReplyVO {
   degradeReason: string
   remainingToday: number
   messageCount: number
+  profileId?: number | null
+  modelName?: string | null
+  fallbackUsed?: boolean
+  summaryText?: string | null
 }
 
 export const listTutorSessions = () => {
@@ -42,6 +49,7 @@ export const createTutorSession = (data: {
   subjectId?: number | null
   title?: string
   mode?: string
+  profileId?: number | null
 }) => {
   return request.post<any, { data: TutorSessionVO }>('/ai/tutor/sessions', data)
 }
@@ -50,12 +58,20 @@ export const listTutorMessages = (sessionId: number) => {
   return request.get<any, { data: TutorMessageVO[] }>(`/ai/tutor/sessions/${sessionId}/messages`)
 }
 
-export const sendTutorMessage = (sessionId: number, content: string, stageCode?: string) => {
-  return request.post<any, { data: TutorReplyVO }>(
-    `/ai/tutor/sessions/${sessionId}/messages`,
-    stageCode ? { content, stageCode } : { content },
-    { timeout: 120000 }
-  )
+export const sendTutorMessage = (
+  sessionId: number,
+  content: string,
+  stageCode?: string,
+  profileId?: number | null,
+  useRag?: boolean
+) => {
+  const payload: Record<string, any> = { content }
+  if (stageCode) payload.stageCode = stageCode
+  if (profileId) payload.profileId = profileId
+  if (typeof useRag === 'boolean') payload.useRag = useRag
+  return request.post<any, { data: TutorReplyVO }>(`/ai/tutor/sessions/${sessionId}/messages`, payload, {
+    timeout: 120000
+  })
 }
 
 export const deleteTutorSession = (sessionId: number) => {

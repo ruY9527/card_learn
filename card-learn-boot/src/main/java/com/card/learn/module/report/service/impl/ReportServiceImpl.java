@@ -48,10 +48,7 @@ public class ReportServiceImpl implements IReportService {
     @Override
     public ReportDetailVO getCurrentReport(Long userId, String reportType) {
         LocalDate[] period = getCurrentPeriod(reportType);
-        BizLearningReport existing = findExistingReport(userId, reportType, period[0], period[1]);
-        if (existing != null) {
-            return parseReport(existing);
-        }
+        // 当前进行中的周期直接实时聚合，避免读到旧快照导致新学习数据不刷新
         return buildReport(userId, reportType, period[0], period[1]);
     }
 

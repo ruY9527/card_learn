@@ -3,6 +3,7 @@ package com.card.learn.module.learning.exam;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.constant.ExamAttemptStatus;
 import com.card.learn.common.constant.ExamPaperStatus;
+import com.card.learn.module.learning.converter.ExamConverter;
 import com.card.learn.module.learning.mapper.BizExamAttemptMapper;
 import com.card.learn.module.learning.mapper.BizExamPaperMapper;
 import com.card.learn.module.learning.model.entity.BizExamAnswer;
@@ -85,53 +86,19 @@ public class ExamQuerySupport {
         Map<Long, String> titleMap = new HashMap<Long, String>();
         List<ExamAttemptSummaryVO> result = new ArrayList<ExamAttemptSummaryVO>(list.size());
         for (BizExamAttempt a : list) {
-            ExamAttemptSummaryVO vo = new ExamAttemptSummaryVO();
-            vo.setAttemptId(a.getAttemptId());
-            vo.setPaperId(a.getPaperId());
             String title = titleMap.computeIfAbsent(a.getPaperId(), id -> {
                 BizExamPaper p = paperMapper.selectById(id);
                 return p == null ? "" : p.getTitle();
             });
-            vo.setPaperTitle(title);
-            vo.setStatus(a.getStatus());
-            vo.setObtainedScore(a.getObtainedScore());
-            vo.setTotalScore(a.getTotalScore());
-            vo.setCorrectCount(a.getCorrectCount());
-            vo.setWrongCount(a.getWrongCount());
-            vo.setSpentSeconds(a.getSpentSeconds());
-            vo.setStartedAt(a.getStartedAt());
-            vo.setSubmittedAt(a.getSubmittedAt());
-            result.add(vo);
+            result.add(ExamConverter.INSTANCE.toAttemptSummaryVO(a, title));
         }
         return result;
     }
 
     /** 组装单题 VO，交卷后方才包含标准答案与解析 */
     public static ExamQuestionVO toQuestionVO(BizExamQuestion q, BizExamAnswer ans, boolean includeAnswers) {
-        ExamQuestionVO vo = new ExamQuestionVO();
-        vo.setQuestionId(q.getQuestionId());
-        vo.setPaperId(q.getPaperId());
-        vo.setSubjectId(q.getSubjectId());
-        vo.setChapterId(q.getChapterId());
-        vo.setRelatedCardId(q.getRelatedCardId());
-        vo.setQuestionNo(q.getQuestionNo());
-        vo.setQuestionType(q.getQuestionType());
-        vo.setStem(q.getStem());
-        vo.setOptionsJson(q.getOptionsJson());
-        vo.setScore(q.getScore());
-        vo.setDifficultyLevel(q.getDifficultyLevel());
-        if (ans != null) {
-            vo.setUserAnswer(ans.getUserAnswer());
-            vo.setConvertedCardId(ans.getConvertedCardId());
-        }
-        if (includeAnswers) {
-            vo.setAnswer(q.getAnswer());
-            vo.setAnalysis(q.getAnalysis());
-            if (ans != null) {
-                vo.setIsCorrect(ans.getIsCorrect());
-                vo.setScoreAwarded(ans.getScoreAwarded());
-            }
-        }
-        return vo;
+        return includeAnswers
+                ? ExamConverter.INSTANCE.toFullQuestionVO(q, ans)
+                : ExamConverter.INSTANCE.toSafeQuestionVO(q, ans);
     }
 }

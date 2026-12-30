@@ -1,5 +1,6 @@
 package com.card.learn.module.incentive.service.impl;
 
+import com.card.learn.module.incentive.converter.IncentiveConverter;
 import com.card.learn.module.incentive.mapper.BizLearningStreakMapper;
 import com.card.learn.module.incentive.model.dto.StreakInfoDTO;
 import com.card.learn.module.incentive.model.entity.BizLearningStreak;
@@ -21,15 +22,7 @@ public class StreakServiceImpl implements StreakService {
     @Override
     public StreakInfoDTO getStreak(Long userId) {
         BizLearningStreak streak = streakMapper.selectByUserId(userId);
-        if (streak == null) {
-            return null;
-        }
-        StreakInfoDTO dto = new StreakInfoDTO();
-        dto.setCurrentStreak(streak.getCurrentStreak());
-        dto.setLongestStreak(streak.getLongestStreak());
-        dto.setLastStudyDate(streak.getLastStudyDate());
-        dto.setTotalDays(streak.getTotalDays());
-        return dto;
+        return IncentiveConverter.INSTANCE.toStreakInfoDTO(streak);
     }
 
     @Override

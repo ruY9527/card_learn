@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.constant.ExamPaperStatus;
 import com.card.learn.common.constant.QuestionType;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.learning.converter.ExamConverter;
 import com.card.learn.module.learning.mapper.BizExamPaperMapper;
 import com.card.learn.module.learning.mapper.BizExamQuestionMapper;
 import com.card.learn.module.learning.model.dto.ExamPaperSaveDTO;
@@ -247,17 +248,6 @@ public class ExamPaperServiceImpl implements IExamPaperService {
     }
 
     public static ExamPaperVO toVO(BizExamPaper p) {
-        ExamPaperVO vo = new ExamPaperVO();
-        vo.setPaperId(p.getPaperId());
-        vo.setSubjectId(p.getSubjectId());
-        vo.setTitle(p.getTitle());
-        vo.setExamYear(p.getExamYear());
-        vo.setPaperType(p.getPaperType());
-        vo.setDurationMinutes(p.getDurationMinutes());
-        vo.setTotalScore(p.getTotalScore());
-        vo.setQuestionCount(p.getQuestionCount());
-        vo.setStatus(p.getStatus());
-        vo.setCreateTime(p.getCreateTime());
-        return vo;
+        return ExamConverter.INSTANCE.toPaperVO(p);
     }
 }

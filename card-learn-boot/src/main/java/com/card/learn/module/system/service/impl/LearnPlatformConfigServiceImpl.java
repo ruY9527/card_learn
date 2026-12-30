@@ -70,6 +70,7 @@ public class LearnPlatformConfigServiceImpl implements ILearnPlatformConfigServi
         shortcuts.add(shortcut("audio", "/learn/audio", "🎧", "通勤语音听背", "TTS 顺序朗读，碎片时间磨耳朵", true, false, 9));
         shortcuts.add(shortcut("plaza", "/learn/plaza", "👥", "卡组广场与自习室", "订阅公开卡组、组队打卡周榜", true, false, 10));
         shortcuts.add(shortcut("focus", "/learn/focus", "🍅", "专注番茄钟", "沉浸计时自习，有效时长奖励经验", true, false, 11));
+        shortcuts.add(shortcut("ai-hub", "/learn/ai-hub", "🤖", "多模型 AI 工作台", "私教深聊、多 AI 圆桌协同与双模型竞技场", true, false, 12));
         cfg.setShortcuts(shortcuts);
 
         LearnPlatformConfigDTO.FocusRule focus = new LearnPlatformConfigDTO.FocusRule();

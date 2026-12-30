@@ -7,6 +7,7 @@ import com.card.learn.common.exception.BusinessException;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.model.vo.ImportCardItem;
 import com.card.learn.module.content.service.IBizCardService;
+import com.card.learn.module.learning.converter.LearningViewConverter;
 import com.card.learn.module.learning.mapper.BizUserDeckCardMapper;
 import com.card.learn.module.learning.mapper.BizUserDeckMapper;
 import com.card.learn.module.learning.model.entity.BizUserDeck;
@@ -255,19 +256,7 @@ public class UserDeckPackSupport {
     }
 
     public UserDeckVO toVO(BizUserDeck deck, int cardCount) {
-        UserDeckVO vo = new UserDeckVO();
-        vo.setDeckId(deck.getDeckId());
-        vo.setUserId(deck.getUserId());
-        vo.setDeckName(deck.getDeckName());
-        vo.setDescription(deck.getDescription());
-        vo.setCoverTheme(deck.getCoverTheme());
-        vo.setIsPublic(deck.getIsPublic());
-        vo.setShareCode(deck.getShareCode());
-        vo.setCloneCount(deck.getCloneCount() == null ? 0 : deck.getCloneCount());
-        vo.setCardCount(cardCount);
-        vo.setMasteredCount(0);
-        vo.setCreateTime(deck.getCreateTime());
-        return vo;
+        return LearningViewConverter.INSTANCE.toUserDeckVO(deck, cardCount);
     }
 
     public String abbreviate(String value, int max) {

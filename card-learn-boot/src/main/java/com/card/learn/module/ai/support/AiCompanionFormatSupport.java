@@ -1,5 +1,6 @@
 package com.card.learn.module.ai.support;
 
+import com.card.learn.module.ai.converter.AiModuleConverter;
 import com.card.learn.module.ai.model.entity.BizAiFeynmanRecord;
 import com.card.learn.module.ai.model.vo.AiCompanionVO;
 import com.card.learn.module.ai.model.vo.FeynmanRecordVO;
@@ -95,17 +96,7 @@ public final class AiCompanionFormatSupport {
     }
 
     public static FeynmanRecordVO toFeynmanVO(BizAiFeynmanRecord record) {
-        FeynmanRecordVO vo = new FeynmanRecordVO();
-        vo.setId(record.getId());
-        vo.setCardId(record.getCardId());
-        vo.setUserAnswer(record.getUserAnswer());
-        vo.setScore(record.getScore());
-        vo.setAccuracyScore(record.getAccuracyScore());
-        vo.setCompletenessScore(record.getCompletenessScore());
-        vo.setFeedbackMarkdown(record.getFeedbackMarkdown());
-        vo.setSuggestedStatus(record.getSuggestedStatus());
-        vo.setCreateTime(record.getCreateTime());
-        return vo;
+        return AiModuleConverter.INSTANCE.toFeynmanVO(record);
     }
 
     private static String nullSafe(String value) {

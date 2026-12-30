@@ -72,6 +72,17 @@ public class TutorContextBuilder {
      */
     public List<LlmChatRequest.Message> buildRecentTurns(List<BizAiTutorMessage> historyAsc,
                                                          String currentUserContent) {
+        return buildRecentTurns(historyAsc, currentUserContent, MAX_TURNS);
+    }
+
+    /**
+     * v7.0 可配窗口轮次装配器：支持管理端动态调整 L1 热上下文窗口轮数（4-30 轮）
+     */
+    public List<LlmChatRequest.Message> buildRecentTurns(List<BizAiTutorMessage> historyAsc,
+                                                         String currentUserContent,
+                                                         int maxTurns) {
+        int safeTurns = Math.max(1, Math.min(30, maxTurns));
+        int maxMessages = safeTurns * 2 - 1;
         List<LlmChatRequest.Message> all = new ArrayList<LlmChatRequest.Message>();
         if (historyAsc != null) {
             for (BizAiTutorMessage m : historyAsc) {
@@ -88,7 +99,7 @@ public class TutorContextBuilder {
         if (currentUserContent != null && !currentUserContent.trim().isEmpty()) {
             all.add(LlmChatRequest.Message.user(currentUserContent));
         }
-        int from = Math.max(0, all.size() - MAX_MESSAGES);
+        int from = Math.max(0, all.size() - maxMessages);
         while (from < all.size() && !"user".equals(all.get(from).getRole())) {
             from++;
         }
@@ -96,20 +107,107 @@ public class TutorContextBuilder {
     }
 
     /**
-     * 构建完整 LLM 请求：system 提示 + 最近 10 轮上下文
+     * 构建完整 LLM 请求：system 提示 + 最近 10 轮上下文（保留旧签名兼容单测）
      */
     public LlmChatRequest buildRequest(LlmRuntimeConfig config, String systemPrompt,
                                        List<BizAiTutorMessage> historyAsc, String currentUserContent) {
+        return buildRequest(config, systemPrompt, null, historyAsc, currentUserContent, MAX_TURNS, null, Boolean.FALSE);
+    }
+
+    /**
+     * v7.0 三级上下文请求装配器：System(含L3学情/RAG) + L2 滚动压缩摘要 + L1 近期热窗口
+     */
+    public LlmChatRequest buildRequest(LlmRuntimeConfig config,
+                                       String systemPrompt,
+                                       String summaryText,
+                                       List<BizAiTutorMessage> historyAsc,
+                                       String currentUserContent,
+                                       int windowTurns,
+                                       Double temperature,
+                                       Boolean stream) {
         List<LlmChatRequest.Message> messages = new ArrayList<LlmChatRequest.Message>();
+        StringBuilder sys = new StringBuilder();
         if (systemPrompt != null && !systemPrompt.trim().isEmpty()) {
-            messages.add(LlmChatRequest.Message.system(systemPrompt));
+            sys.append(systemPrompt.trim());
         }
-        messages.addAll(buildRecentTurns(historyAsc, currentUserContent));
+        if (summaryText != null && !summaryText.trim().isEmpty()) {
+            if (sys.length() > 0) {
+                sys.append("\n\n");
+            }
+            sys.append("【此前多轮对话滚动记忆摘要（L2）】\n")
+                    .append(summaryText.trim())
+                    .append("\n请基于以上历史共识与已暴露的薄弱点继续辅导，不要重复已经讲清的基础铺垫。");
+        }
+        if (sys.length() > 0) {
+            messages.add(LlmChatRequest.Message.system(sys.toString()));
+        }
+        messages.addAll(buildRecentTurns(historyAsc, currentUserContent, windowTurns));
         return LlmChatRequest.builder()
                 .model(config.getModel())
                 .messages(messages)
+                .temperature(temperature)
                 .maxTokens(config.getMaxTokens())
-                .stream(Boolean.FALSE)
+                .stream(stream == null ? Boolean.FALSE : stream)
                 .build();
+    }
+
+    /**
+     * 提取尚未压缩且已滑出 L1 窗口的早期历史消息（供 L2 滚动摘要使用）
+     */
+    public List<BizAiTutorMessage> collectOverflowMessages(List<BizAiTutorMessage> historyAsc,
+                                                           Long summaryUntilMsgId,
+                                                           int keepRecentTurns) {
+        List<BizAiTutorMessage> overflow = new ArrayList<BizAiTutorMessage>();
+        if (historyAsc == null || historyAsc.isEmpty()) {
+            return overflow;
+        }
+        int keepMessages = Math.max(2, keepRecentTurns * 2);
+        int endExclusive = historyAsc.size() - keepMessages;
+        if (endExclusive <= 0) {
+            return overflow;
+        }
+        for (int i = 0; i < endExclusive; i++) {
+            BizAiTutorMessage m = historyAsc.get(i);
+            if (m == null || m.getContent() == null || m.getContent().trim().isEmpty()) {
+                continue;
+            }
+            if (summaryUntilMsgId != null && m.getMessageId() != null && m.getMessageId() <= summaryUntilMsgId) {
+                continue;
+            }
+            overflow.add(m);
+        }
+        return overflow;
+    }
+
+    /**
+     * 构造 L2 滚动摘要压缩请求消息列表
+     */
+    public List<LlmChatRequest.Message> buildSummaryMessages(String existingSummary,
+                                                             List<BizAiTutorMessage> newMessages) {
+        List<LlmChatRequest.Message> msgs = new ArrayList<LlmChatRequest.Message>();
+        msgs.add(LlmChatRequest.Message.system(
+                "你是学习对话记忆压缩助手。请将既有摘要与新增对话合并压缩为不超过 320 字的中文结构化要点，"
+                        + "保留 4 项关键信息：1) 已探讨的核心知识点；2) 学习者已经掌握的部分；"
+                        + "3) 暴露的困惑/易错点；4) 待继续深入的问题。直接输出精炼要点，不要寒暄。"));
+        StringBuilder userPrompt = new StringBuilder();
+        if (existingSummary != null && !existingSummary.trim().isEmpty()) {
+            userPrompt.append("【既有摘要】\n").append(existingSummary.trim()).append("\n\n");
+        }
+        userPrompt.append("【新增对话片段】\n");
+        if (newMessages != null) {
+            for (BizAiTutorMessage m : newMessages) {
+                if (m == null || m.getContent() == null) {
+                    continue;
+                }
+                String label = "user".equalsIgnoreCase(m.getRole()) ? "学习者" : "AI私教";
+                String snippet = m.getContent().trim();
+                if (snippet.length() > 400) {
+                    snippet = snippet.substring(0, 400) + "...";
+                }
+                userPrompt.append(label).append("：").append(snippet).append("\n");
+            }
+        }
+        msgs.add(LlmChatRequest.Message.user(userPrompt.toString()));
+        return msgs;
     }
 }

@@ -10,6 +10,7 @@ import com.card.learn.module.content.model.vo.ChapterTreeVO;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.service.IBizChapterService;
 import com.card.learn.module.content.service.IBizSubjectService;
+import com.card.learn.module.learning.converter.BackupSyncConverter;
 import com.card.learn.module.learning.mapper.BizOfflineSyncLogMapper;
 import com.card.learn.module.learning.mapper.BizUserProgressMapper;
 import com.card.learn.module.learning.model.dto.OfflineReviewEventDTO;
@@ -137,16 +138,7 @@ public class OfflineSyncServiceImpl implements IOfflineSyncService {
         Set<Long> cardIds = new HashSet<Long>();
         for (BizCard card : cards) {
             cardIds.add(card.getCardId());
-            OfflineSyncPackVO.OfflineCardItem item = new OfflineSyncPackVO.OfflineCardItem();
-            item.setCardId(card.getCardId());
-            item.setSubjectId(card.getSubjectId());
-            item.setChapterId(card.getChapterId());
-            item.setCardType(card.getCardType() == null ? "QA" : card.getCardType());
-            item.setFrontContent(card.getFrontContent());
-            item.setBackContent(card.getBackContent());
-            item.setDifficultyLevel(card.getDifficultyLevel() == null ? 3 : card.getDifficultyLevel());
-            item.setUpdateTime(card.getUpdateTime());
-            pack.getCards().add(item);
+            pack.getCards().add(BackupSyncConverter.INSTANCE.toOfflineCardItem(card));
         }
 
         if (!cardIds.isEmpty()) {
@@ -305,27 +297,12 @@ public class OfflineSyncServiceImpl implements IOfflineSyncService {
             return;
         }
         for (ChapterTreeVO node : nodes) {
-            OfflineSyncPackVO.OfflineChapterItem item = new OfflineSyncPackVO.OfflineChapterItem();
-            item.setChapterId(node.getChapterId());
-            item.setSubjectId(node.getSubjectId());
-            item.setParentId(node.getParentId());
-            item.setChapterName(node.getChapterName());
-            item.setOrderNum(node.getOrderNum());
-            out.add(item);
+            out.add(BackupSyncConverter.INSTANCE.toOfflineChapterItem(node));
             flattenChapters(node.getChildren(), out);
         }
     }
 
     private OfflineSyncPackVO.OfflineProgressItem toProgressItem(BizUserProgress p) {
-        OfflineSyncPackVO.OfflineProgressItem item = new OfflineSyncPackVO.OfflineProgressItem();
-        item.setCardId(p.getCardId());
-        item.setStatus(p.getStatus());
-        item.setEaseFactor(p.getEaseFactor());
-        item.setRepetitions(p.getRepetitions());
-        item.setIntervalDays(p.getIntervalDays());
-        item.setFailStreak(p.getFailStreak());
-        item.setNextReviewTime(p.getNextReviewTime());
-        item.setUpdateTime(p.getUpdateTime());
-        return item;
+        return BackupSyncConverter.INSTANCE.toOfflineProgressItem(p);
     }
 }

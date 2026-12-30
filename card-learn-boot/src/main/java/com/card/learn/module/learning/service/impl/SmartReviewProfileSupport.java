@@ -1,5 +1,6 @@
 package com.card.learn.module.learning.service.impl;
 
+import com.card.learn.module.learning.converter.LearningViewConverter;
 import com.card.learn.module.learning.mapper.BizUserLearningProfileMapper;
 import com.card.learn.module.learning.model.entity.BizUserLearningProfile;
 import com.card.learn.module.learning.model.vo.LearningProfileVO;
@@ -106,22 +107,7 @@ public class SmartReviewProfileSupport {
      * 实体转 VO
      */
     public LearningProfileVO toVO(BizUserLearningProfile profile) {
-        LearningProfileVO vo = new LearningProfileVO();
-        if (profile == null) {
-            return vo;
-        }
-        vo.setUserId(profile.getUserId());
-        vo.setActiveHourStart(profile.getActiveHourStart());
-        vo.setActiveHourEnd(profile.getActiveHourEnd());
-        vo.setDailyReviewCap(profile.getDailyReviewCap());
-        vo.setReminderEnabled(profile.getReminderEnabled());
-        vo.setReminderHour(profile.getReminderHour());
-        vo.setQuietHourStart(profile.getQuietHourStart());
-        vo.setQuietHourEnd(profile.getQuietHourEnd());
-        vo.setEmailReminderEnabled(profile.getEmailReminderEnabled());
-        vo.setPushReminderEnabled(profile.getPushReminderEnabled());
-        vo.setLastProfiledTime(profile.getLastProfiledTime());
-        return vo;
+        return profile == null ? new LearningProfileVO() : LearningViewConverter.INSTANCE.toLearningProfileVO(profile);
     }
 
     private BizUserLearningProfile buildDefaultProfile(Long userId) {

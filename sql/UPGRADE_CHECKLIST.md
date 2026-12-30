@@ -26,6 +26,7 @@ mysql -uroot -p card_learn < sql/card_learn_latest.sql
 > **v6.0 存量库增量迁移**：执行 `sql/migrations/V6.0_20261229_multi_stage_support.sql`（幂等，自动为 `biz_major` 新增 `stage_code` / `stage_name` / `sort_order` 并初始化示范学段方向）。
 > **v6.7 存量库增量迁移**：执行 `sql/migrations/V6.7_20261229_card_resources.sql`（幂等，新增卡片扩展资料表 `biz_card_resource`，支持文章/视频 URL、空降时间戳、摘要与死链巡检）。
 > **v6.8 存量库增量迁移**：执行 `sql/migrations/V6.8_20261230_admin_governance_and_learn_config.sql`（幂等，扩容 `sys_config.config_value` 为 `TEXT` 并补齐 10 个管理后台菜单及角色授权；后端启动器 `AdminMenuAndConfigInitializer` 亦提供自动兜底）。
+> **v7.0 存量库增量迁移**：执行 `sql/migrations/V7.0_20261230_multi_model_ai_and_discussion.sql`（幂等，新增 `biz_ai_model_profile`、`biz_ai_discussion_session`、`biz_ai_discussion_message`，并为 `biz_ai_tutor_session` 与 `biz_ai_usage_log` 增量加列；后端启动器 `AiV7SchemaInitializer` 亦自动兜底并无缝迁移旧版单模型 `ai.*` 配置）。
 
 ## 3. 上线后验证
 ```bash

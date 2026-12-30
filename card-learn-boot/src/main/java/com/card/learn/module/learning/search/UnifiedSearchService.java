@@ -9,6 +9,7 @@ import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.model.entity.BizChapter;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.service.IBizChapterService;
+import com.card.learn.module.learning.converter.LearningViewConverter;
 import com.card.learn.module.learning.mapper.BizExamPaperMapper;
 import com.card.learn.module.learning.mapper.BizExamQuestionMapper;
 import com.card.learn.module.learning.model.entity.BizExamPaper;
@@ -159,13 +160,7 @@ public class UnifiedSearchService {
             if (card == null || card.getCardId() == null) {
                 continue;
             }
-            UnifiedSearchVO.CardHit hit = new UnifiedSearchVO.CardHit();
-            hit.setCardId(card.getCardId());
-            hit.setSubjectId(card.getSubjectId());
-            hit.setChapterId(card.getChapterId());
-            hit.setCardType(card.getCardType());
-            hit.setFrontContent(card.getFrontContent());
-            hits.add(hit);
+            hits.add(LearningViewConverter.INSTANCE.toCardHit(card));
         }
         return hits;
     }
@@ -182,12 +177,7 @@ public class UnifiedSearchService {
             if (chapter == null || chapter.getChapterId() == null) {
                 continue;
             }
-            UnifiedSearchVO.ChapterHit hit = new UnifiedSearchVO.ChapterHit();
-            hit.setChapterId(chapter.getChapterId());
-            hit.setSubjectId(chapter.getSubjectId());
-            hit.setChapterName(chapter.getChapterName());
-            hit.setDescription(chapter.getDescription());
-            hits.add(hit);
+            hits.add(LearningViewConverter.INSTANCE.toChapterHit(chapter));
         }
         return hits;
     }
@@ -206,14 +196,8 @@ public class UnifiedSearchService {
             if (question == null || question.getQuestionId() == null) {
                 continue;
             }
-            UnifiedSearchVO.QuestionHit hit = new UnifiedSearchVO.QuestionHit();
-            hit.setQuestionId(question.getQuestionId());
-            hit.setPaperId(question.getPaperId());
-            hit.setPaperTitle(question.getPaperId() == null ? null : paperTitles.get(question.getPaperId()));
-            hit.setSubjectId(question.getSubjectId());
-            hit.setQuestionType(question.getQuestionType());
-            hit.setStem(question.getStem());
-            hits.add(hit);
+            String paperTitle = question.getPaperId() == null ? null : paperTitles.get(question.getPaperId());
+            hits.add(LearningViewConverter.INSTANCE.toSafeQuestionHit(question, paperTitle));
         }
         return hits;
     }

@@ -69,7 +69,7 @@
               <Fold v-if="!isCollapse" />
               <Expand v-else />
             </el-icon>
-            <span class="title">考研知识点学习卡片管理系统</span>
+            <span class="title">Card Learn 全学段智能闪卡管理后台</span>
           </div>
           <div class="header-actions">
             <el-tooltip :content="isDark ? '切换浅色模式' : '切换深色模式'" placement="bottom">

@@ -1,5 +1,6 @@
 package com.card.learn.module.content.support;
 
+import com.card.learn.module.content.converter.ContentConverter;
 import com.card.learn.module.content.model.entity.BizChapter;
 import com.card.learn.module.content.model.vo.ChapterStatVO;
 import com.card.learn.module.content.model.vo.ChapterTreeVO;
@@ -42,13 +43,7 @@ public final class ChapterTreeBuilder {
             if (chapter == null || chapter.getChapterId() == null) {
                 continue;
             }
-            ChapterTreeVO node = new ChapterTreeVO();
-            node.setChapterId(chapter.getChapterId());
-            node.setSubjectId(chapter.getSubjectId());
-            node.setParentId(chapter.getParentId() == null ? 0L : chapter.getParentId());
-            node.setChapterName(chapter.getChapterName());
-            node.setOrderNum(chapter.getOrderNum());
-            node.setDescription(chapter.getDescription());
+            ChapterTreeVO node = ContentConverter.INSTANCE.toChapterTreeNode(chapter);
             ChapterStatVO stat = statMap.get(chapter.getChapterId());
             if (stat != null) {
                 node.setTotalCards(stat.getTotalCards());

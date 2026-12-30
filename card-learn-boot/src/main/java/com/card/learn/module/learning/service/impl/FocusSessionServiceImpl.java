@@ -6,6 +6,7 @@ import com.card.learn.module.community.support.StudyGroupPresenceSupport;
 import com.card.learn.module.incentive.model.entity.BizExpLog;
 import com.card.learn.module.incentive.service.ExpLevelService;
 import com.card.learn.module.incentive.service.IBizExpLogService;
+import com.card.learn.module.learning.converter.LearningViewConverter;
 import com.card.learn.module.learning.mapper.BizFocusSessionMapper;
 import com.card.learn.module.learning.model.dto.FocusFinishDTO;
 import com.card.learn.module.learning.model.dto.FocusStartDTO;
@@ -283,24 +284,8 @@ public class FocusSessionServiceImpl implements IFocusSessionService {
                 return Long.compare(ib, ia);
             }
         });
-        List<FocusSummaryVO.SessionItem> recent = new ArrayList<FocusSummaryVO.SessionItem>();
         int limit = Math.min(RECENT_SESSION_LIMIT, sorted.size());
-        for (int i = 0; i < limit; i++) {
-            BizFocusSession s = sorted.get(i);
-            FocusSummaryVO.SessionItem item = new FocusSummaryVO.SessionItem();
-            item.setSessionId(s.getSessionId());
-            item.setSubjectId(s.getSubjectId());
-            item.setGroupId(s.getGroupId());
-            item.setMode(s.getMode());
-            item.setPlannedMinutes(s.getPlannedMinutes());
-            item.setActualMinutes(s.getActualMinutes());
-            item.setCompletedCards(s.getCompletedCards());
-            item.setStatus(s.getStatus());
-            item.setStartedAt(s.getStartedAt());
-            item.setFinishedAt(s.getFinishedAt());
-            recent.add(item);
-        }
-        vo.setRecentSessions(recent);
+        vo.setRecentSessions(LearningViewConverter.INSTANCE.toFocusSessionItemList(sorted.subList(0, limit)));
         return vo;
     }
 

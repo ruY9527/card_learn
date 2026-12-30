@@ -4,6 +4,7 @@ import com.card.learn.common.constant.AppConstants;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.common.util.Preconditions;
 import com.card.learn.module.ai.support.ContentHashUtil;
+import com.card.learn.module.content.converter.ContentTransferConverter;
 import com.card.learn.module.content.mapper.BizCardDraftMapper;
 import com.card.learn.module.content.mapper.BizCardMapper;
 import com.card.learn.module.content.mapper.BizCardTagMapper;
@@ -67,16 +68,9 @@ public class ObsidianSyncSupport {
 
         List<ObsidianMarkdownCodec.SourceCard> sources = new ArrayList<ObsidianMarkdownCodec.SourceCard>();
         for (BizCard c : cards) {
-            ObsidianMarkdownCodec.SourceCard source = new ObsidianMarkdownCodec.SourceCard();
-            source.setCardId(c.getCardId());
-            source.setSubjectId(c.getSubjectId());
-            source.setChapter(resolveChapter(c.getChapterId()));
-            source.setCardType(c.getCardType() == null ? "QA" : c.getCardType());
-            source.setTags(tagNamesMap.containsKey(c.getCardId())
-                    ? tagNamesMap.get(c.getCardId()) : new ArrayList<String>());
-            source.setFrontContent(c.getFrontContent());
-            source.setBackContent(c.getBackContent());
-            sources.add(source);
+            List<String> tags = tagNamesMap.containsKey(c.getCardId())
+                    ? tagNamesMap.get(c.getCardId()) : new ArrayList<String>();
+            sources.add(ContentTransferConverter.INSTANCE.toObsidianSourceCard(c, resolveChapter(c.getChapterId()), tags));
         }
         return ObsidianMarkdownCodec.exportMarkdown(sources);
     }
@@ -185,18 +179,13 @@ public class ObsidianSyncSupport {
     }
 
     private ObsidianSyncVO.Item toItemVO(ObsidianMarkdownCodec.ObsidianDocument doc, String action, String reason) {
-        ObsidianSyncVO.Item vo = new ObsidianSyncVO.Item();
-        if (doc != null) {
-            vo.setCardId(doc.getCardId());
-            vo.setSubjectId(doc.getSubjectId());
-            vo.setChapter(doc.getChapter());
-            vo.setCardType(doc.getCardType());
-            vo.setTags(doc.getTags() == null ? new ArrayList<String>() : doc.getTags());
-            vo.setContentHash(doc.getContentHash());
+        if (doc == null) {
+            ObsidianSyncVO.Item vo = new ObsidianSyncVO.Item();
+            vo.setAction(action);
+            vo.setReason(reason);
+            return vo;
         }
-        vo.setAction(action);
-        vo.setReason(reason);
-        return vo;
+        return ContentTransferConverter.INSTANCE.toObsidianSyncItem(doc, action, reason);
     }
 
     private Map<Long, List<String>> loadTagNames(List<Long> cardIds) {

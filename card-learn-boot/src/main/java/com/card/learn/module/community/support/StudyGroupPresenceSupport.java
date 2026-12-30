@@ -2,6 +2,7 @@ package com.card.learn.module.community.support;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.community.converter.CommunityConverter;
 import com.card.learn.module.community.mapper.BizStudyGroupMemberMapper;
 import com.card.learn.module.community.model.entity.BizStudyGroupMember;
 import com.card.learn.module.community.model.vo.GroupCheerVO;
@@ -158,23 +159,20 @@ public class StudyGroupPresenceSupport {
 
     private GroupPresenceVO.FocusMemberVO toMemberVO(PresenceRecord record, long now, Long groupId) {
         SysUser user = sysUserService.getById(record.getUserId());
-        GroupPresenceVO.FocusMemberVO member = new GroupPresenceVO.FocusMemberVO();
-        member.setUserId(record.getUserId());
-        member.setNickname(user == null || user.getNickname() == null ? "研友" : user.getNickname());
-        member.setAvatar(user == null ? null : user.getAvatar());
-        member.setSubjectId(record.getSubjectId());
-        member.setStatus(STATUS_FOCUSING);
+        String nickname = user == null || user.getNickname() == null ? "研友" : user.getNickname();
+        String avatar = user == null ? null : user.getAvatar();
         int planned = record.getPlannedMinutes() == null ? 25 : Math.max(1, record.getPlannedMinutes());
-        member.setPlannedMinutes(planned);
         long elapsedMinutes = record.getStartedAt() == null ? 0 : Math.max(0L, (now - record.getStartedAt()) / 60000L);
-        member.setRemainingMinutes((int) Math.max(0L, planned - elapsedMinutes));
+        int remaining = (int) Math.max(0L, planned - elapsedMinutes);
+        int cheerCount = 0;
         try {
             String count = stringRedisTemplate.opsForValue().get(cheerCountKey(groupId, record.getUserId()));
-            member.setCheerCount(count == null ? 0 : Math.max(0, Integer.parseInt(count)));
+            cheerCount = count == null ? 0 : Math.max(0, Integer.parseInt(count));
         } catch (Exception ignored) {
-            member.setCheerCount(0);
+            cheerCount = 0;
         }
-        return member;
+        return CommunityConverter.INSTANCE.toFocusMemberVO(
+                record, nickname, avatar, STATUS_FOCUSING, planned, remaining, cheerCount);
     }
 
     private void requireMember(Long userId, Long groupId) {

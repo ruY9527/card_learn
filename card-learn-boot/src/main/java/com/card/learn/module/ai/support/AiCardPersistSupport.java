@@ -1,5 +1,6 @@
 package com.card.learn.module.ai.support;
 
+import com.card.learn.module.ai.converter.AiModuleConverter;
 import com.card.learn.module.ai.model.dto.AiCardDTO;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.model.entity.BizCardDraft;
@@ -38,11 +39,7 @@ public class AiCardPersistSupport {
      */
     public void savePublishedCards(Long subjectId, List<AiCardDTO> cards, Map<String, Long> tagIdMap) {
         for (AiCardDTO cardDto : cards) {
-            BizCard card = new BizCard();
-            card.setSubjectId(subjectId);
-            card.setFrontContent(cardDto.getFrontContent());
-            card.setBackContent(cardDto.getBackContent());
-            card.setDifficultyLevel(cardDto.getDifficultyLevel());
+            BizCard card = AiModuleConverter.INSTANCE.toPublishedCard(cardDto, subjectId);
             cardService.save(card);
             saveCardTags(card.getCardId(), cardDto.getTags(), tagIdMap);
             if (cardDto.getResources() != null && !cardDto.getResources().isEmpty()) {
@@ -56,13 +53,7 @@ public class AiCardPersistSupport {
      */
     public void saveDraftCards(Long subjectId, Long createBy, List<AiCardDTO> cards, Map<String, Long> tagIdMap) {
         for (AiCardDTO cardDto : cards) {
-            BizCardDraft draft = new BizCardDraft();
-            draft.setSubjectId(subjectId);
-            draft.setFrontContent(cardDto.getFrontContent());
-            draft.setBackContent(cardDto.getBackContent());
-            draft.setDifficultyLevel(cardDto.getDifficultyLevel());
-            draft.setCreateBy(createBy);
-            draft.setAuditStatus("0");
+            BizCardDraft draft = AiModuleConverter.INSTANCE.toDraftCard(cardDto, subjectId, createBy);
             draft.setTagIds(buildTagIdsJson(cardDto.getTags(), tagIdMap));
             draft.setCreateTime(LocalDateTime.now());
             draftService.save(draft);

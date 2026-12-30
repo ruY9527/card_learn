@@ -3,6 +3,7 @@ package com.card.learn.module.learning.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.learning.converter.ExamConverter;
 import com.card.learn.module.learning.exam.ExamPaperFileCodec;
 import com.card.learn.module.learning.mapper.BizExamPaperMapper;
 import com.card.learn.module.learning.mapper.BizExamQuestionMapper;
@@ -131,13 +132,8 @@ public class ExamPaperImportServiceImpl implements IExamPaperImportService {
         }
 
         ExamPaperImportPreviewVO.PaperMeta meta = payload.getMeta();
-        ExamPaperSaveDTO paperDto = new ExamPaperSaveDTO();
-        paperDto.setTitle(meta.getTitle());
-        paperDto.setSubjectId(meta.getSubjectId());
-        paperDto.setExamYear(meta.getExamYear());
-        paperDto.setPaperType(meta.getPaperType());
-        paperDto.setDurationMinutes(meta.getDurationMinutes());
-        paperDto.setStatus(Boolean.TRUE.equals(dto.getPublishImmediately()) ? "PUBLISHED" : "DRAFT");
+        String targetStatus = Boolean.TRUE.equals(dto.getPublishImmediately()) ? "PUBLISHED" : "DRAFT";
+        ExamPaperSaveDTO paperDto = ExamConverter.INSTANCE.toPaperSaveDTO(meta, targetStatus);
         ExamPaperVO created = examPaperService.createPaper(operatorId, paperDto);
 
         int added = examPaperService.addQuestions(created.getPaperId(), payload.getQuestions());
@@ -175,29 +171,8 @@ public class ExamPaperImportServiceImpl implements IExamPaperImportService {
                         .eq(BizExamQuestion::getPaperId, paperId)
                         .orderByAsc(BizExamQuestion::getQuestionNo)
                         .orderByAsc(BizExamQuestion::getQuestionId));
-        List<ExamQuestionVO> questions = new ArrayList<ExamQuestionVO>(entities.size());
-        for (BizExamQuestion q : entities) {
-            ExamQuestionVO vo = new ExamQuestionVO();
-            vo.setQuestionNo(q.getQuestionNo());
-            vo.setQuestionType(q.getQuestionType());
-            vo.setStem(q.getStem());
-            vo.setOptionsJson(q.getOptionsJson());
-            vo.setAnswer(q.getAnswer());
-            vo.setAnalysis(q.getAnalysis());
-            vo.setScore(q.getScore());
-            vo.setDifficultyLevel(q.getDifficultyLevel());
-            questions.add(vo);
-        }
-        ExamPaperVO paperVO = new ExamPaperVO();
-        paperVO.setPaperId(paper.getPaperId());
-        paperVO.setSubjectId(paper.getSubjectId());
-        paperVO.setTitle(paper.getTitle());
-        paperVO.setExamYear(paper.getExamYear());
-        paperVO.setPaperType(paper.getPaperType());
-        paperVO.setDurationMinutes(paper.getDurationMinutes());
-        paperVO.setTotalScore(paper.getTotalScore());
-        paperVO.setQuestionCount(paper.getQuestionCount());
-        paperVO.setStatus(paper.getStatus());
+        List<ExamQuestionVO> questions = ExamConverter.INSTANCE.toExportQuestionVOList(entities);
+        ExamPaperVO paperVO = ExamConverter.INSTANCE.toPaperVO(paper);
 
         String content;
         String ext;

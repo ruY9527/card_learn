@@ -156,6 +156,12 @@ const routes: RouteRecordRaw[] = [
         name: 'LearnFocus',
         component: () => import('@/views/learn/focus/index.vue'),
         meta: { title: '专注番茄钟' }
+      },
+      {
+        path: 'ai-hub',
+        name: 'LearnAiHub',
+        component: () => import('@/views/learn/ai-hub/index.vue'),
+        meta: { title: '多模型 AI 协同工作台' }
       }
     ]
   },

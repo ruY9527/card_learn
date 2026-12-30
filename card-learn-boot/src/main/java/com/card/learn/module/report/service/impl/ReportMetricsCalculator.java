@@ -8,6 +8,7 @@ import com.card.learn.module.report.mapper.BizDailyStatsSnapshotMapper;
 import com.card.learn.module.learning.service.IBizStudyHistoryService;
 import com.card.learn.module.learning.service.IBizUserProgressService;
 import com.card.learn.module.learning.service.IWeakPointService;
+import com.card.learn.module.report.model.vo.ComparisonVO;
 import com.card.learn.module.report.model.vo.LearningHabitsVO;
 import com.card.learn.module.report.model.vo.MasteryTrendVO;
 import com.card.learn.module.report.model.vo.ReportDetailVO;
@@ -26,6 +27,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -106,7 +109,30 @@ public class ReportMetricsCalculator {
 
         overview.setStreakDays(calculateStreakDays(userId));
         overview.setStudyDuration(overview.getTotalCards() * AppConstants.MINUTES_PER_CARD);
+
+        // 环比上一等长周期
+        long periodDays = java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate) + 1;
+        LocalDate prevEnd = startDate.minusDays(1);
+        LocalDate prevStart = prevEnd.minusDays(Math.max(0L, periodDays - 1));
+        LocalDateTime pStart = prevStart.atStartOfDay();
+        LocalDateTime pEnd = prevEnd.atTime(LocalTime.MAX);
+        Long prevTotal = progressService.countByCondition(userId, null, null, pStart, pEnd);
+        Long prevMastered = progressService.countByCondition(userId, STATUS_MASTERED, STATUS_MASTERED, pStart, pEnd);
+        Long prevForgotten = progressService.countByCondition(userId, STATUS_FORGOTTEN, STATUS_FORGOTTEN, pStart, pEnd);
+        ComparisonVO cmp = new ComparisonVO();
+        cmp.setTotalCardsChange(formatDelta(overview.getTotalCards(), prevTotal == null ? 0 : prevTotal.intValue()));
+        cmp.setNewMasteredChange(formatDelta(overview.getNewMastered(), prevMastered == null ? 0 : prevMastered.intValue()));
+        cmp.setForgottenChange(formatDelta(overview.getForgotten(), prevForgotten == null ? 0 : prevForgotten.intValue()));
+        overview.setComparison(cmp);
         return overview;
+    }
+
+    private String formatDelta(int current, int previous) {
+        if (previous <= 0) {
+            return current > 0 ? ("+" + current) : "0";
+        }
+        int pct = (int) Math.round((current - previous) * 100.0 / previous);
+        return (pct >= 0 ? "+" : "") + pct + "%";
     }
 
     /**
@@ -164,14 +190,36 @@ public class ReportMetricsCalculator {
             SubjectAnalysisVO analysis = new SubjectAnalysisVO();
             analysis.setSubjectId(stat.getSubjectId() != null ? stat.getSubjectId().longValue() : null);
             analysis.setSubjectName(stat.getSubjectName());
-            analysis.setTotalCards(stat.getTotalCards() != null ? stat.getTotalCards().intValue() : 0);
-            analysis.setMastered(stat.getMasteredCount() != null ? stat.getMasteredCount().intValue() : 0);
+            analysis.setMajorName(stat.getMajorName());
+            int total = stat.getTotalCards() != null ? stat.getTotalCards().intValue() : 0;
+            int mastered = stat.getMasteredCount() != null ? stat.getMasteredCount().intValue() : 0;
+            int fuzzy = stat.getFuzzyCount() != null ? stat.getFuzzyCount().intValue() : 0;
+            int studied = mastered + fuzzy;
+            analysis.setTotalCards(total);
+            analysis.setMastered(mastered);
+            analysis.setFuzzy(fuzzy);
+            analysis.setStudied(studied);
             analysis.setWeakPoints(0);
 
-            int total = analysis.getTotalCards();
-            analysis.setMasteryRate(total > 0 ? analysis.getMastered() * 100 / total : 0);
+            analysis.setMasteryRate(total > 0 ? mastered * 100 / total : 0);
+            analysis.setLearnedMasteryRate(studied > 0 ? mastered * 100 / studied : 0);
             result.add(analysis);
         }
+        // 已开始学习的科目优先排在前面，按已学数与已掌握数降序
+        Collections.sort(result, new Comparator<SubjectAnalysisVO>() {
+            @Override
+            public int compare(SubjectAnalysisVO a, SubjectAnalysisVO b) {
+                int sa = a.getStudied() == null ? 0 : a.getStudied();
+                int sb = b.getStudied() == null ? 0 : b.getStudied();
+                int cmp = Integer.compare(sb, sa);
+                if (cmp != 0) {
+                    return cmp;
+                }
+                int ma = a.getMastered() == null ? 0 : a.getMastered();
+                int mb = b.getMastered() == null ? 0 : b.getMastered();
+                return Integer.compare(mb, ma);
+            }
+        });
         return result;
     }
 
@@ -254,23 +302,46 @@ public class ReportMetricsCalculator {
     public List<SuggestionVO> buildSuggestions(ReportDetailVO detail) {
         List<SuggestionVO> suggestions = new ArrayList<>();
 
+        // 仅对“已开始学习”的科目生成掌握率建议，避免未学跨专业科目 0% 刷屏告警，最多取 Top 3
         if (detail.getSubjectAnalysis() != null) {
+            List<SubjectAnalysisVO> startedSubjects = new ArrayList<SubjectAnalysisVO>();
             for (SubjectAnalysisVO subject : detail.getSubjectAnalysis()) {
-                Integer masteryRate = subject.getMasteryRate();
-                if (masteryRate == null) {
-                    continue;
+                int studied = subject.getStudied() == null ? 0 : subject.getStudied();
+                if (studied > 0) {
+                    startedSubjects.add(subject);
                 }
-                if (masteryRate < MASTERY_RATE_LOW) {
+            }
+            Collections.sort(startedSubjects, new Comparator<SubjectAnalysisVO>() {
+                @Override
+                public int compare(SubjectAnalysisVO a, SubjectAnalysisVO b) {
+                    int ra = a.getLearnedMasteryRate() != null ? a.getLearnedMasteryRate() : 0;
+                    int rb = b.getLearnedMasteryRate() != null ? b.getLearnedMasteryRate() : 0;
+                    return Integer.compare(ra, rb);
+                }
+            });
+            int subjectSuggestionCount = 0;
+            for (SubjectAnalysisVO subject : startedSubjects) {
+                if (subjectSuggestionCount >= 3) {
+                    break;
+                }
+                int rate = subject.getLearnedMasteryRate() != null ? subject.getLearnedMasteryRate()
+                        : (subject.getMasteryRate() == null ? 0 : subject.getMasteryRate());
+                if (rate < MASTERY_RATE_LOW) {
                     suggestions.add(new SuggestionVO(AppConstants.SUGGESTION_TYPE_SUBJECT,
                             AppConstants.PRIORITY_HIGH,
-                            subject.getSubjectName()
-                                    + String.format(AppMessages.SUGGESTION_MASTERY_LOW, masteryRate)));
-                } else if (masteryRate < MASTERY_RATE_MEDIUM) {
+                            subject.getSubjectName() + "已学卡片掌握率偏低(" + rate + "%)，建议优先巩固模糊/错题卡片"));
+                    subjectSuggestionCount++;
+                } else if (rate < MASTERY_RATE_MEDIUM) {
                     suggestions.add(new SuggestionVO(AppConstants.SUGGESTION_TYPE_SUBJECT,
                             AppConstants.PRIORITY_MEDIUM,
-                            subject.getSubjectName()
-                                    + String.format(AppMessages.SUGGESTION_MASTERY_MEDIUM, masteryRate)));
+                            subject.getSubjectName() + "已学卡片掌握率(" + rate + "%)有提升空间，建议结合间隔复习巩固"));
+                    subjectSuggestionCount++;
                 }
+            }
+            if (startedSubjects.isEmpty()) {
+                suggestions.add(new SuggestionVO(AppConstants.SUGGESTION_TYPE_SUBJECT,
+                        AppConstants.PRIORITY_LOW,
+                        "当前尚未有已学科目记录，建议先选择目标科目并开启每日刷卡计划"));
             }
         }
 

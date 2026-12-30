@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.card.learn.common.constant.ExamAttemptStatus;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.common.util.Preconditions;
+import com.card.learn.module.learning.converter.ExamConverter;
 import com.card.learn.module.learning.mapper.BizExamAnswerMapper;
 import com.card.learn.module.learning.mapper.BizExamAttemptMapper;
 import com.card.learn.module.learning.mapper.BizExamPaperMapper;
@@ -59,15 +60,8 @@ public class ExamAttemptResumeSupport {
                         .orderByDesc(BizExamAttempt::getStartedAt));
         List<ExamAttemptSummaryVO> result = new ArrayList<ExamAttemptSummaryVO>(attempts.size());
         for (BizExamAttempt attempt : attempts) {
-            ExamAttemptSummaryVO vo = new ExamAttemptSummaryVO();
-            vo.setAttemptId(attempt.getAttemptId());
-            vo.setPaperId(attempt.getPaperId());
             BizExamPaper paper = attempt.getPaperId() == null ? null : paperMapper.selectById(attempt.getPaperId());
-            vo.setPaperTitle(paper == null ? "" : paper.getTitle());
-            vo.setStatus(attempt.getStatus());
-            vo.setTotalScore(attempt.getTotalScore());
-            vo.setStartedAt(attempt.getStartedAt());
-            result.add(vo);
+            result.add(ExamConverter.INSTANCE.toAttemptSummaryVO(attempt, paper == null ? "" : paper.getTitle()));
         }
         return result;
     }
@@ -128,22 +122,6 @@ public class ExamAttemptResumeSupport {
 
     /** 进行中题目录出：答案、解析、判分结果一律不填充，防止作弊泄露 */
     public static ExamQuestionVO toSafeQuestionVO(BizExamQuestion q, BizExamAnswer ans) {
-        ExamQuestionVO vo = new ExamQuestionVO();
-        vo.setQuestionId(q.getQuestionId());
-        vo.setPaperId(q.getPaperId());
-        vo.setSubjectId(q.getSubjectId());
-        vo.setChapterId(q.getChapterId());
-        vo.setRelatedCardId(q.getRelatedCardId());
-        vo.setQuestionNo(q.getQuestionNo());
-        vo.setQuestionType(q.getQuestionType());
-        vo.setStem(q.getStem());
-        vo.setOptionsJson(q.getOptionsJson());
-        vo.setScore(q.getScore());
-        vo.setDifficultyLevel(q.getDifficultyLevel());
-        if (ans != null) {
-            vo.setUserAnswer(ans.getUserAnswer());
-            vo.setConvertedCardId(ans.getConvertedCardId());
-        }
-        return vo;
+        return ExamConverter.INSTANCE.toSafeQuestionVO(q, ans);
     }
 }

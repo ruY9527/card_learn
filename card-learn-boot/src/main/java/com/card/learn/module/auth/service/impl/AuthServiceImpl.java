@@ -2,6 +2,7 @@ package com.card.learn.module.auth.service.impl;
 
 import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.auth.converter.AuthConverter;
 import com.card.learn.module.auth.model.dto.DeleteAccountDTO;
 import com.card.learn.module.auth.model.dto.LoginDTO;
 import com.card.learn.module.auth.model.dto.UpdateProfileDTO;
@@ -86,10 +87,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         String token = jwtUtil.generateToken(user.getUsername());
-        LoginUserInfoVO userInfo = new LoginUserInfoVO();
-        userInfo.setUserId(user.getUserId());
-        userInfo.setNickname(user.getNickname() != null ? user.getNickname() : user.getUsername());
-        userInfo.setAvatar(user.getAvatar());
+        LoginUserInfoVO userInfo = AuthConverter.INSTANCE.toMiniLoginUserInfoVO(user);
 
         LoginVO loginVO = new LoginVO();
         loginVO.setToken(token);
@@ -156,12 +154,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private LoginUserInfoVO buildFullUserInfo(SysUser user) {
-        LoginUserInfoVO userInfo = new LoginUserInfoVO();
-        userInfo.setUserId(user.getUserId());
-        userInfo.setUsername(user.getUsername());
-        userInfo.setNickname(user.getNickname());
-        userInfo.setEmail(user.getEmail());
-        userInfo.setAvatar(user.getAvatar());
+        LoginUserInfoVO userInfo = AuthConverter.INSTANCE.toLoginUserInfoVO(user);
 
         List<SysRole> roles = roleService.selectRolesByUserId(user.getUserId());
         if (roles != null && !roles.isEmpty()) {

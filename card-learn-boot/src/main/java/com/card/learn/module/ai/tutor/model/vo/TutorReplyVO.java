@@ -29,4 +29,16 @@ public class TutorReplyVO implements Serializable {
 
     /** 当前会话累计消息数 */
     private Integer messageCount;
+
+    /** v7.0 实际命中的模型档案ID */
+    private Long profileId;
+
+    /** v7.0 实际响应模型名称 */
+    private String modelName;
+
+    /** v7.0 是否触发了主备自动故障转移 */
+    private Boolean fallbackUsed;
+
+    /** v7.0 当前会话的 L2 滚动压缩摘要（如有更新同步回传） */
+    private String summaryText;
 }

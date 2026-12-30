@@ -45,10 +45,14 @@ export interface TrendPoint {
 export interface SubjectAnalysis {
   subjectId: number
   subjectName: string
+  majorName?: string | null
   totalCards: number
+  studied?: number
+  fuzzy?: number
   mastered: number
   weakPoints: number
   masteryRate: number
+  learnedMasteryRate?: number
 }
 
 export interface LearningHabits {

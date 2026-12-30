@@ -1,6 +1,7 @@
 package com.card.learn.module.ai.tutor.support;
 
 import com.card.learn.module.ai.model.vo.AiCompanionVO;
+import com.card.learn.module.ai.tutor.converter.AiTutorConverter;
 import com.card.learn.module.ai.tutor.model.dto.TutorSessionCreateDTO;
 import com.card.learn.module.ai.tutor.model.entity.BizAiTutorMessage;
 import com.card.learn.module.ai.tutor.model.entity.BizAiTutorSession;
@@ -71,28 +72,10 @@ public final class TutorFormatSupport {
     }
 
     public static TutorSessionVO toSessionVO(BizAiTutorSession session) {
-        TutorSessionVO vo = new TutorSessionVO();
-        vo.setSessionId(session.getSessionId());
-        vo.setCardId(session.getCardId());
-        vo.setSubjectId(session.getSubjectId());
-        vo.setTitle(session.getTitle());
-        vo.setMode(session.getMode());
-        vo.setMessageCount(session.getMessageCount() == null ? 0 : session.getMessageCount());
-        vo.setLastActiveAt(session.getLastActiveAt());
-        vo.setCreateTime(session.getCreateTime());
-        return vo;
+        return AiTutorConverter.INSTANCE.toSessionVO(session);
     }
 
     public static TutorMessageVO toMessageVO(ObjectMapper objectMapper, BizAiTutorMessage message) {
-        TutorMessageVO vo = new TutorMessageVO();
-        vo.setMessageId(message.getMessageId());
-        vo.setSessionId(message.getSessionId());
-        vo.setRole(message.getRole());
-        vo.setContent(message.getContent());
-        vo.setRagSources(parseSources(objectMapper, message.getRagSourcesJson()));
-        vo.setModelName(message.getModelName());
-        vo.setTokenUsed(message.getTokenUsed() == null ? 0 : message.getTokenUsed());
-        vo.setCreateTime(message.getCreateTime());
-        return vo;
+        return AiTutorConverter.INSTANCE.toMessageVO(message, parseSources(objectMapper, message.getRagSourcesJson()));
     }
 }

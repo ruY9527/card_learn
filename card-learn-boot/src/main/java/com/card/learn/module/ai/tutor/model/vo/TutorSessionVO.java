@@ -23,6 +23,15 @@ public class TutorSessionVO implements Serializable {
 
     private String mode;
 
+    /** v7.0 会话当前绑定的模型档案ID */
+    private Long profileId;
+
+    /** v7.0 L2 滚动压缩摘要 */
+    private String summaryText;
+
+    /** v7.0 已摘要到的消息ID水位线 */
+    private Long summaryUntilMsgId;
+
     private Integer messageCount;
 
     private LocalDateTime lastActiveAt;

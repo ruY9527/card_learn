@@ -3,6 +3,7 @@ package com.card.learn.module.auth.support;
 import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.exception.BusinessException;
 import com.card.learn.infrastructure.security.JwtUtil;
+import com.card.learn.module.auth.converter.AuthConverter;
 import com.card.learn.module.auth.model.vo.LoginUserInfoVO;
 import com.card.learn.module.auth.model.vo.LoginVO;
 import com.card.learn.module.system.model.entity.SysUser;
@@ -102,12 +103,7 @@ public class EmailAuthCodeSupport {
      */
     public LoginVO buildLoginVO(SysUser user) {
         String token = jwtUtil.generateToken(user.getUsername());
-        LoginUserInfoVO userInfo = new LoginUserInfoVO();
-        userInfo.setUserId(user.getUserId());
-        userInfo.setUsername(user.getUsername());
-        userInfo.setNickname(user.getNickname());
-        userInfo.setEmail(user.getEmail());
-        userInfo.setAvatar(user.getAvatar());
+        LoginUserInfoVO userInfo = AuthConverter.INSTANCE.toLoginUserInfoVO(user);
         userInfo.setRoles(new ArrayList<String>());
 
         LoginVO loginVO = new LoginVO();
