@@ -26,7 +26,11 @@ const createDeepStudyApis = (request) => ({
   resetPassword: (data) => request({ url: '/auth/password/reset', method: 'POST', data }),
   pullOfflinePack: (params = {}) => request({ url: '/learning/sync/pack', data: params, needAuth: true }),
   pushOfflineEvents: (data) => request({ url: '/learning/sync/push', method: 'POST', data, needAuth: true }),
-  getOfflineSyncStatus: () => request({ url: '/learning/sync/status', needAuth: true })
+  getOfflineSyncStatus: () => request({ url: '/learning/sync/status', needAuth: true }),
+  getCardResources: (cardId) => request({ url: `/miniprogram/cards/${cardId}/resources`, showError: false }),
+  addCardResource: (cardId, data) => request({ url: `/card/${cardId}/resources`, method: 'POST', data, needAuth: true }),
+  deleteCardResource: (resourceId) => request({ url: `/card/resources/${resourceId}`, method: 'DELETE', needAuth: true }),
+  optimizeCardWithAi: (data) => request({ url: '/ai/optimize-card', method: 'POST', data, needAuth: true })
 })
 
 module.exports = { createDeepStudyApis }

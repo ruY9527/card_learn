@@ -37,16 +37,28 @@
           </el-col>
         </el-row>
 
-        <el-form-item label="知识内容" prop="content">
-          <el-input
-            v-model="formData.content"
-            type="textarea"
-            :rows="12"
-            maxlength="20000"
-            show-word-limit
-            placeholder="请粘贴大段 Markdown / 笔记 / 教材原文，AI 将先抽取不重复的原子考点，再生成结构化闪卡"
-          />
-        </el-form-item>
+        <el-tabs v-model="sourceTab" style="margin-bottom: 12px">
+          <el-tab-pane label="文本 / Markdown 抽卡" name="TEXT">
+            <el-form-item label="知识内容" prop="content">
+              <el-input
+                v-model="formData.content"
+                type="textarea"
+                :rows="10"
+                maxlength="20000"
+                show-word-limit
+                placeholder="请粘贴大段 Markdown / 笔记 / 教材原文，AI 将先抽取不重复的原子考点，再生成结构化闪卡"
+              />
+            </el-form-item>
+          </el-tab-pane>
+          <el-tab-pane label="文章 / 视频 URL 抽卡" name="URL">
+            <UrlConvertPanel
+              :subject-id="formData.subjectId"
+              :max-cards="formData.maxCards"
+              :mode="formData.mode"
+              @extracted="handleUrlExtracted"
+            />
+          </el-tab-pane>
+        </el-tabs>
 
         <el-form-item label="入库模式">
           <el-radio-group v-model="formData.saveTarget">
@@ -56,7 +68,7 @@
         </el-form-item>
 
         <el-form-item>
-          <el-button type="primary" :loading="loading" @click="handleConvert">智能解析</el-button>
+          <el-button v-if="sourceTab === 'TEXT'" type="primary" :loading="loading" @click="handleConvert">智能解析</el-button>
           <el-button type="success" :loading="saving" :disabled="previewData.length === 0" @click="handleBatchSave">
             批量保存（{{ previewData.length }} 张）
           </el-button>
@@ -129,6 +141,16 @@
                 <el-tag v-for="tag in parseTags(card.tagsText)" :key="tag" size="small" style="margin-right: 6px">
                   {{ tag }}
                 </el-tag>
+                <el-tag
+                  v-for="res in card.resources || []"
+                  :key="res.url"
+                  type="success"
+                  size="small"
+                  effect="plain"
+                  style="margin-right: 6px"
+                >
+                  溯源: {{ res.title || res.url }}
+                </el-tag>
               </span>
             </div>
           </div>
@@ -145,7 +167,9 @@ import type { FormInstance, FormRules } from 'element-plus'
 import request from '@/api/request'
 import { convertTextV2, batchSaveAiCards } from '@/api/ai'
 import type { AiCardDTO } from '@/api/ai'
+import type { CardResourceDTO } from '@/api/cardResource'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
+import UrlConvertPanel from './components/UrlConvertPanel.vue'
 
 interface Subject {
   subjectId: number
@@ -159,10 +183,12 @@ interface EditableCard {
   tagsText: string
   qualityScore?: number
   warnings?: string[]
+  resources?: CardResourceDTO[]
   editing: boolean
 }
 
 const formRef = ref<FormInstance>()
+const sourceTab = ref<'TEXT' | 'URL'>('TEXT')
 const loading = ref(false)
 const saving = ref(false)
 const subjectList = ref<Subject[]>([])
@@ -235,6 +261,7 @@ const handleConvert = async () => {
       tagsText: (card.tags || []).join(', '),
       qualityScore: card.qualityScore,
       warnings: card.warnings || [],
+      resources: card.resources || [],
       editing: false
     }))
     ElMessage.success(`解析成功，生成 ${previewData.value.length} 张卡片`)
@@ -243,6 +270,19 @@ const handleConvert = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const handleUrlExtracted = (payload: { cards: AiCardDTO[]; sourceResource: CardResourceDTO }) => {
+  previewData.value = (payload.cards || []).map((card: AiCardDTO) => ({
+    frontContent: card.frontContent || '',
+    backContent: card.backContent || '',
+    difficultyLevel: card.difficultyLevel || 3,
+    tagsText: (card.tags || []).join(', '),
+    qualityScore: card.qualityScore,
+    warnings: card.warnings || [],
+    resources: card.resources && card.resources.length ? card.resources : [payload.sourceResource],
+    editing: false
+  }))
 }
 
 const handleBatchSave = async () => {
@@ -269,7 +309,8 @@ const handleBatchSave = async () => {
       difficultyLevel: card.difficultyLevel,
       tags: parseTags(card.tagsText),
       qualityScore: card.qualityScore,
-      warnings: card.warnings || []
+      warnings: card.warnings || [],
+      resources: card.resources || []
     }))
     await batchSaveAiCards(formData.subjectId, cards, formData.saveTarget)
     ElMessage.success(

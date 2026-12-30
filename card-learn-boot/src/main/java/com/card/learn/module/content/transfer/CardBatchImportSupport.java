@@ -13,6 +13,7 @@ import com.card.learn.module.content.model.entity.BizTag;
 import com.card.learn.module.content.model.vo.ImportCardItem;
 import com.card.learn.module.content.model.vo.ImportSummaryVO;
 import com.card.learn.module.content.service.IBizCardDraftService;
+import com.card.learn.module.content.service.IBizCardResourceService;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.service.IBizCardTagService;
 import com.card.learn.module.content.service.IBizTagService;
@@ -47,6 +48,7 @@ public class CardBatchImportSupport {
 
     private final IBizCardService cardService;
     private final IBizCardDraftService draftService;
+    private final IBizCardResourceService cardResourceService;
     private final IBizTagService tagService;
     private final IBizCardTagService cardTagService;
     private final BizChapterMapper chapterMapper;
@@ -197,10 +199,16 @@ public class CardBatchImportSupport {
                     continue;
                 }
                 updateExistingCard(existingCardId, chapterId, cardType, back, difficulty, item.getTags(), tagIdMap);
+                if (item.getResources() != null && !item.getResources().isEmpty()) {
+                    cardResourceService.attachResourcesBatch(existingCardId, item.getResources(), operatorId);
+                }
                 summary.setUpdated(summary.getUpdated() + 1);
             } else {
                 Long newCardId = insertNewCard(subjectId, chapterId, cardType, front, back, difficulty,
                         item.getTags(), tagIdMap, operatorId);
+                if (item.getResources() != null && !item.getResources().isEmpty()) {
+                    cardResourceService.attachResourcesBatch(newCardId, item.getResources(), operatorId);
+                }
                 existingMap.put(fp, newCardId);
                 summary.setInserted(summary.getInserted() + 1);
             }

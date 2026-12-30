@@ -1,4 +1,5 @@
 import request from './request'
+import type { CardResourceDTO } from './cardResource'
 
 export interface AiConfigVO {
   enabled: boolean
@@ -36,6 +37,48 @@ export interface AiCardDTO {
   tags: string[]
   qualityScore?: number
   warnings?: string[]
+  resources?: CardResourceDTO[]
+}
+
+export interface AiUrlConvertDTO {
+  url: string
+  title?: string
+  resourceType?: string
+  startSeconds?: number | null
+  supplementText?: string
+  maxCards?: number
+  mode?: 'LLM' | 'RULE'
+}
+
+export interface AiUrlConvertVO {
+  sourceResource: CardResourceDTO
+  fetchStatus: string
+  fetchMessage: string
+  cards: AiCardDTO[]
+}
+
+export interface AiCardOptimizeDTO {
+  cardId?: number
+  frontContent?: string
+  backContent?: string
+  resourceIds?: number[]
+  extraUrls?: string[]
+  focusHint?: string
+}
+
+export interface AiCardOptimizeVO {
+  cardId?: number
+  originalFrontContent: string
+  originalBackContent: string
+  optimizedFrontContent: string
+  optimizedBackContent: string
+  optimizationNotes: string[]
+  suggestedTags: string[]
+  suggestedSubCards: AiCardDTO[]
+  usedResources: CardResourceDTO[]
+  modelName?: string
+  degraded?: boolean
+  degradeReason?: string
 }
 
 export interface AiConvertV2DTO {
@@ -87,6 +130,14 @@ export const testAiConnection = () => {
 
 export const convertTextV2 = (data: AiConvertV2DTO) => {
   return request.post<any, { data: AiCardDTO[] }>('/ai/convert/v2', data, { timeout: 180000 })
+}
+
+export const convertUrlToCards = (data: AiUrlConvertDTO) => {
+  return request.post<any, { data: AiUrlConvertVO }>('/ai/convert/url', data, { timeout: 180000 })
+}
+
+export const optimizeCardWithAi = (data: AiCardOptimizeDTO) => {
+  return request.post<any, { data: AiCardOptimizeVO }>('/ai/optimize-card', data, { timeout: 120000 })
 }
 
 export const batchSaveAiCards = (subjectId: number, cards: AiCardDTO[], saveTarget?: string) => {

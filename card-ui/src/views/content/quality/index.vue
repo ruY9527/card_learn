@@ -8,6 +8,9 @@
             <el-select v-model="subjectId" clearable placeholder="全部科目" style="width: 180px" @change="reloadAll">
               <el-option v-for="s in subjects" :key="s.subjectId" :label="s.subjectName" :value="s.subjectId" />
             </el-select>
+            <el-button type="warning" plain :loading="checkingLinks" @click="handleCheckLinks">
+              检测外链连通性
+            </el-button>
             <el-button type="primary" @click="reloadAll">重新扫描</el-button>
           </div>
         </div>
@@ -36,6 +39,7 @@
         <el-tab-pane :label="`重复卡 (${countOf('DUPLICATE_FRONT')})`" name="DUPLICATE_FRONT" />
         <el-tab-pane :label="`内容过短 (${countOf('CONTENT_TOO_SHORT')})`" name="CONTENT_TOO_SHORT" />
         <el-tab-pane :label="`未归章节 (${countOf('MISSING_CHAPTER')})`" name="MISSING_CHAPTER" />
+        <el-tab-pane :label="`失效外链 (${countOf('BROKEN_RESOURCE_LINK')})`" name="BROKEN_RESOURCE_LINK" />
         <el-tab-pane label="语义重复预警" name="SEMANTIC_DUPLICATE" />
       </el-tabs>
 
@@ -114,6 +118,7 @@ import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getSubjectList } from '@/api/content'
 import {
+  checkQualityResourceLinks,
   getQualityIssues, getQualityReport, getSemanticDuplicates, mergeDuplicateCards
 } from '@/api/contentPipeline'
 import type { CardPairSuggestion, CardQualityIssueVO, CardQualityReportVO } from '@/api/contentPipeline'
@@ -132,6 +137,21 @@ const total = ref(0)
 const minSimilarity = ref(0.85)
 const semanticPairs = ref<CardPairSuggestion[]>([])
 const semanticLoading = ref(false)
+const checkingLinks = ref(false)
+
+const handleCheckLinks = async () => {
+  checkingLinks.value = true
+  try {
+    const res = await checkQualityResourceLinks({ subjectId: subjectId.value, maxCheck: 100 })
+    const r = res.data
+    ElMessage.success(
+      `外链巡检完成：共检测 ${r.checkedCount} 条，正常 ${r.okCount} 条，失效 ${r.brokenCount} 条，受限 ${r.unknownCount} 条`
+    )
+    await reloadAll()
+  } finally {
+    checkingLinks.value = false
+  }
+}
 
 const countOf = (type: string) => report.value?.issueCounts?.[type] || 0
 
@@ -245,12 +265,12 @@ onMounted(async () => {
   gap: 12px;
   margin-bottom: 14px;
   padding: 12px 14px;
-  background: #f7f9fc;
+  background: var(--el-fill-color-lighter);
   border-radius: 8px;
 }
 .semantic-desc {
   font-size: 13px;
-  color: #606266;
+  color: var(--el-text-color-secondary);
 }
 .semantic-controls {
   display: flex;
@@ -259,12 +279,12 @@ onMounted(async () => {
 }
 .semantic-label {
   font-size: 13px;
-  color: #606266;
+  color: var(--el-text-color-secondary);
 }
 .semantic-value {
   font-size: 13px;
   font-weight: 600;
-  color: #4f63f0;
+  color: var(--el-color-primary);
   min-width: 36px;
 }
 </style>

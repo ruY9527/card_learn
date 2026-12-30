@@ -61,4 +61,12 @@ public class CardQualityController {
     public Result<Integer> mergeDuplicates(@RequestBody MergeDuplicateCardsDTO dto) {
         return Result.success(cardQualityService.mergeDuplicates(dto));
     }
+
+    @PostMapping("/check-links")
+    @ApiOperation("批量探测扩展资料外链连通性并刷新失效标记")
+    public Result<java.util.Map<String, Object>> checkResourceLinks(
+            @RequestParam(value = "subjectId", required = false) Long subjectId,
+            @RequestParam(value = "maxCheck", defaultValue = "100") Integer maxCheck) {
+        return Result.success(cardQualityService.checkResourceLinks(subjectId, maxCheck));
+    }
 }

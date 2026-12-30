@@ -6,6 +6,7 @@ import com.card.learn.module.content.model.entity.BizCardDraft;
 import com.card.learn.module.content.model.entity.BizCardTag;
 import com.card.learn.module.content.model.entity.BizTag;
 import com.card.learn.module.content.service.IBizCardDraftService;
+import com.card.learn.module.content.service.IBizCardResourceService;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.service.IBizCardTagService;
 import com.card.learn.module.content.service.IBizTagService;
@@ -30,6 +31,7 @@ public class AiCardPersistSupport {
     private final IBizTagService tagService;
     private final IBizCardTagService cardTagService;
     private final IBizCardDraftService draftService;
+    private final IBizCardResourceService cardResourceService;
 
     /**
      * 批量保存为已发布卡片并写入标签关联
@@ -43,6 +45,9 @@ public class AiCardPersistSupport {
             card.setDifficultyLevel(cardDto.getDifficultyLevel());
             cardService.save(card);
             saveCardTags(card.getCardId(), cardDto.getTags(), tagIdMap);
+            if (cardDto.getResources() != null && !cardDto.getResources().isEmpty()) {
+                cardResourceService.attachResourcesBatch(card.getCardId(), cardDto.getResources(), card.getCreateBy());
+            }
         }
     }
 

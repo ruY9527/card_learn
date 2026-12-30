@@ -26,6 +26,7 @@ import com.card.learn.module.ai.support.AiFeynmanResultParser;
 import com.card.learn.module.ai.support.ContentHashUtil;
 import com.card.learn.module.ai.support.RagContextRetriever;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.content.service.IBizCardResourceService;
 import com.card.learn.module.content.service.IBizCardService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,6 +63,8 @@ class AiCompanionServiceTest {
     @Mock
     private IBizCardService cardService;
     @Mock
+    private IBizCardResourceService cardResourceService;
+    @Mock
     private AiRelatedCardMapper relatedCardMapper;
     @Mock
     private BizAiFeynmanRecordMapper feynmanRecordMapper;
@@ -91,7 +94,7 @@ class AiCompanionServiceTest {
         AiFeynmanResultParser parser = new AiFeynmanResultParser(new ObjectMapper());
         org.mockito.Mockito.lenient().when(ragContextRetriever.retrieve(any(), any()))
                 .thenReturn(new RagContextRetriever.RagBundle("", java.util.Collections.emptyList()));
-        companionService = new AiCompanionServiceImpl(cardService, relatedCardMapper, feynmanRecordMapper,
+        companionService = new AiCompanionServiceImpl(cardService, cardResourceService, relatedCardMapper, feynmanRecordMapper,
                 aiConfigService, aiQuotaService, llmClient, parser, cacheSupport, ragContextRetriever, securityUtils);
 
         config = new LlmRuntimeConfig();

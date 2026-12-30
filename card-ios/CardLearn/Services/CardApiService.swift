@@ -187,4 +187,48 @@ final class CardApiService: BaseApiService {
         }
         throw APIError.serverError(response.message ?? "获取推荐卡片失败")
     }
+
+    // MARK: - v6.7 卡片扩展资料（文章/视频外链）
+
+    func getCardResources(cardId: Int, token: String? = nil) async throws -> [CardResourceVO] {
+        let path = token != nil ? "/card/\(cardId)/resources" : "/miniprogram/cards/\(cardId)/resources"
+        var request = URLRequest(url: URL(string: config.getApiUrl(path: path))!)
+        request.httpMethod = "GET"
+        if let token = token {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        let response: APIResponse<[CardResourceVO]> = try await post(url: request)
+        if response.code == 200, let items = response.data {
+            return items
+        }
+        throw APIError.serverError(response.message ?? "获取扩展资料失败")
+    }
+
+    func addCardResource(cardId: Int, url resourceUrl: String, title: String? = nil, resourceType: String? = nil, startSeconds: Int? = nil, extractedSummary: String? = nil, token: String) async throws -> CardResourceVO {
+        var request = URLRequest(url: URL(string: config.getApiUrl(path: "/card/\(cardId)/resources"))!)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        var payload: [String: Any] = ["url": resourceUrl, "scope": "PRIVATE", "autoFetchSummary": true]
+        if let title = title, !title.isEmpty { payload["title"] = title }
+        if let resourceType = resourceType, !resourceType.isEmpty { payload["resourceType"] = resourceType }
+        if let startSeconds = startSeconds, startSeconds > 0 { payload["startSeconds"] = startSeconds }
+        if let extractedSummary = extractedSummary, !extractedSummary.isEmpty { payload["extractedSummary"] = extractedSummary }
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        let response: APIResponse<CardResourceVO> = try await post(url: request)
+        if response.code == 200, let item = response.data {
+            return item
+        }
+        throw APIError.serverError(response.message ?? "添加扩展资料失败")
+    }
+
+    func deleteCardResource(resourceId: Int, token: String) async throws {
+        var request = URLRequest(url: URL(string: config.getApiUrl(path: "/card/resources/\(resourceId)"))!)
+        request.httpMethod = "DELETE"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let response: APIResponse<String> = try await post(url: request)
+        if response.code != 200 {
+            throw APIError.serverError(response.message ?? "删除扩展资料失败")
+        }
+    }
 }

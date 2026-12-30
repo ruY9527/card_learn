@@ -148,4 +148,24 @@ interface DeepStudyApiService {
         @Path("sessionId") sessionId: Long,
         @Header("Authorization") token: String
     ): APIResponse<QuizReportVO>
+
+    // ---------- v6.7 卡片扩展资料（文章/视频外链） ----------
+    @GET("miniprogram/cards/{cardId}/resources")
+    suspend fun cardResources(
+        @Path("cardId") cardId: Long,
+        @Header("Authorization") token: String? = null
+    ): APIResponse<List<CardResourceVO>>
+
+    @POST("card/{cardId}/resources")
+    suspend fun addCardResource(
+        @Path("cardId") cardId: Long,
+        @Body body: Map<String, @JvmSuppressWildcards Any>,
+        @Header("Authorization") token: String
+    ): APIResponse<CardResourceVO>
+
+    @DELETE("card/resources/{resourceId}")
+    suspend fun deleteCardResource(
+        @Path("resourceId") resourceId: Long,
+        @Header("Authorization") token: String
+    ): APIResponse<String>
 }

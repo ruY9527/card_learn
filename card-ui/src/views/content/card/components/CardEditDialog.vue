@@ -97,11 +97,33 @@
       <el-form-item label="难度等级" prop="difficultyLevel">
         <el-rate v-model="formData.difficultyLevel" :max="5" />
       </el-form-item>
+      <el-form-item label="扩展资料">
+        <CardResourceEditor
+          :card-id="formData.cardId"
+          @change="attachedResources = $event"
+        />
+      </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="emit('update:visible', false)">取消</el-button>
-      <el-button type="primary" :loading="loading" @click="onConfirm">确定</el-button>
+      <div class="dialog-footer-bar">
+        <el-button type="warning" plain @click="optimizeVisible = true">
+          AI 结合外链优化本卡
+        </el-button>
+        <div class="footer-right">
+          <el-button @click="emit('update:visible', false)">取消</el-button>
+          <el-button type="primary" :loading="loading" @click="onConfirm">确定</el-button>
+        </div>
+      </div>
     </template>
+
+    <CardOptimizeDialog
+      v-model:visible="optimizeVisible"
+      :card-id="formData.cardId"
+      :front-content="formData.frontContent || ''"
+      :back-content="formData.backContent || ''"
+      :attached-count="attachedResources.length"
+      @apply="handleApplyOptimize"
+    />
   </el-dialog>
 </template>
 
@@ -111,7 +133,10 @@ import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import type { Card, Subject, Tag } from '@/api/types'
 import type { ChapterTreeVO } from '@/api/deepStudy'
+import type { CardResourceVO } from '@/api/cardResource'
 import { renderClozeMarkdown } from '@/utils/safeMarkdown'
+import CardResourceEditor from './CardResourceEditor.vue'
+import CardOptimizeDialog from './CardOptimizeDialog.vue'
 
 export interface CardFormData extends Card {
   tagIds: number[]
@@ -138,6 +163,13 @@ const formRef = ref<FormInstance>()
 const frontInputRef = ref<any>(null)
 const clozeSyntaxHint = '{{c1::答案::提示}} 或 {{答案}}'
 const emptyRevealed = new Set<number>()
+const attachedResources = ref<CardResourceVO[]>([])
+const optimizeVisible = ref(false)
+
+const handleApplyOptimize = (payload: { frontContent: string; backContent: string }) => {
+  props.formData.frontContent = payload.frontContent
+  props.formData.backContent = payload.backContent
+}
 
 const rules: FormRules = {
   subjectId: [{ required: true, message: '请选择科目', trigger: 'change' }],
@@ -178,8 +210,21 @@ const onConfirm = async () => {
 
   .editor-hint {
     font-size: 12px;
-    color: #909399;
+    color: var(--el-text-color-secondary);
   }
+}
+
+.dialog-footer-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.footer-right {
+  display: flex;
+  gap: 8px;
 }
 
 .cloze-preview {
@@ -192,20 +237,20 @@ const onConfirm = async () => {
     flex: 1;
     min-width: 240px;
     padding: 12px;
-    border: 1px dashed #dcdfe6;
+    border: 1px dashed var(--el-border-color);
     border-radius: 8px;
-    background: #fafbff;
+    background: var(--el-fill-color-lighter);
     font-size: 13px;
 
     &.revealed {
-      background: #f0fbf4;
+      background: var(--el-color-success-light-9);
     }
   }
 
   .preview-legend {
     width: 100%;
     font-size: 12px;
-    color: #909399;
+    color: var(--el-text-color-secondary);
   }
 }
 </style>

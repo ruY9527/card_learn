@@ -24,6 +24,15 @@
           <button type="button" class="step-btn" title="放大字号" @click="changeFont(0.1)">A+</button>
         </div>
         <button
+          type="button"
+          class="tool-btn"
+          :class="{ active: splitOpen, 'has-res': (resourceCount || 0) > 0 && !splitOpen }"
+          title="左右分屏查看或补充文章/视频资料"
+          @click="emit('toggle-split')"
+        >
+          <span>{{ (resourceCount || 0) > 0 ? `资料 (${resourceCount})` : '资料' }}</span>
+        </button>
+        <button
           v-if="aiEnabled"
           type="button"
           class="tool-btn ai"
@@ -140,6 +149,8 @@ const props = defineProps<{
   fsrsEnabled: boolean
   favorited: boolean
   aiEnabled?: boolean
+  splitOpen?: boolean
+  resourceCount?: number
 }>()
 
 const emit = defineEmits<{
@@ -148,6 +159,7 @@ const emit = defineEmits<{
   (e: 'deck'): void
   (e: 'cloze-reset'): void
   (e: 'open-ai'): void
+  (e: 'toggle-split'): void
 }>()
 
 const revealedBlankIndexes = ref<Set<number>>(new Set<number>())
@@ -308,6 +320,12 @@ const handleClozeClick = (event: MouseEvent) => {
     background: var(--el-color-primary, #4f63f0);
     border-color: var(--el-color-primary, #4f63f0);
     color: #fff;
+  }
+
+  &.has-res {
+    color: var(--el-color-primary, #4f63f0);
+    border-color: var(--el-color-primary-light-5, #a5b4fc);
+    background: var(--el-color-primary-light-9, #eef1ff);
   }
 
   &.ai {

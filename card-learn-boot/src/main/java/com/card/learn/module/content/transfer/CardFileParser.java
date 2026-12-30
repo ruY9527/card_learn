@@ -3,6 +3,7 @@ package com.card.learn.module.content.transfer;
 import com.card.learn.common.constant.CardType;
 import com.card.learn.common.constant.TransferFormat;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.content.model.dto.CardResourceDTO;
 import com.card.learn.module.content.model.vo.ImportCardItem;
 import com.card.learn.module.content.util.ClozeSyntaxUtil;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -134,11 +135,38 @@ public class CardFileParser {
                 item.setCardType(readText(node, "cardType", "card_type", "type"));
                 item.setChapterPath(readText(node, "chapterPath", "chapter_path", "chapter", "chapterName"));
                 item.setTags(readStringList(node.path("tags")));
+                item.setResources(readResourceList(node.path("resources")));
                 result.getItems().add(item);
             }
         } catch (IOException e) {
             result.getErrors().add("JSON 解析失败: " + e.getMessage());
         }
+    }
+
+    private List<CardResourceDTO> readResourceList(JsonNode resNode) {
+        if (resNode == null || !resNode.isArray()) {
+            return null;
+        }
+        List<CardResourceDTO> list = new ArrayList<CardResourceDTO>();
+        for (JsonNode n : resNode) {
+            String url = readText(n, "url");
+            if (url.isEmpty()) {
+                continue;
+            }
+            CardResourceDTO dto = new CardResourceDTO();
+            dto.setUrl(url);
+            dto.setTitle(readText(n, "title"));
+            dto.setResourceType(readText(n, "resourceType", "resource_type", "type"));
+            dto.setPlatform(readText(n, "platform"));
+            dto.setExtractedSummary(readText(n, "extractedSummary", "extracted_summary", "summary"));
+            if (n.has("startSeconds") && !n.path("startSeconds").isNull()) {
+                dto.setStartSeconds(n.path("startSeconds").asInt(0));
+            } else if (n.has("start_seconds") && !n.path("start_seconds").isNull()) {
+                dto.setStartSeconds(n.path("start_seconds").asInt(0));
+            }
+            list.add(dto);
+        }
+        return list.isEmpty() ? null : list;
     }
 
     private void parseMarkdown(String text, ParseResult result) {

@@ -5,7 +5,10 @@ import com.card.learn.module.content.model.dto.MiniCardDTO;
 import com.card.learn.module.content.model.dto.MiniCardQueryDTO;
 import com.card.learn.module.content.model.dto.MiniMajorDTO;
 import com.card.learn.module.content.model.dto.MiniSubjectDTO;
+import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.content.model.vo.CardResourceVO;
 import com.card.learn.module.content.model.vo.LearningStageVO;
+import com.card.learn.module.content.service.IBizCardResourceService;
 import com.card.learn.module.system.model.dto.SprintConfigDTO;
 import com.card.learn.module.content.service.MiniCatalogService;
 import com.card.learn.common.model.PageResultVO;
@@ -30,6 +33,8 @@ import java.util.List;
 public class MiniCatalogController {
 
     private final MiniCatalogService miniCatalogService;
+    private final IBizCardResourceService cardResourceService;
+    private final SecurityUtils securityUtils;
 
     /**
      * 获取全学段列表（v6.0）
@@ -74,6 +79,16 @@ public class MiniCatalogController {
     @ApiOperation("获取卡片详情")
     public Result<MiniCardDTO> getCardById(@PathVariable Long id) {
         return Result.success(miniCatalogService.getCardDetail(id));
+    }
+
+    /**
+     * 获取卡片扩展资料列表（v6.7，游客可读公共资料，登录态同时返回个人补充）
+     */
+    @GetMapping("/cards/{id}/resources")
+    @ApiOperation("获取卡片扩展资料")
+    public Result<List<CardResourceVO>> getCardResources(@PathVariable Long id) {
+        return Result.success(cardResourceService.listVisibleResources(
+                id, securityUtils.getCurrentUserId(), securityUtils.isAdmin()));
     }
 
     /**

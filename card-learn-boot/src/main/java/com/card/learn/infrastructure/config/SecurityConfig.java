@@ -74,6 +74,7 @@ public class SecurityConfig {
                 "/ai/config",
                 "/ai/config/**",
                 "/ai/convert/v2",
+                "/ai/convert/url",
                 "/ai/usage/**",
                 "/content/pipeline/**",
                 "/content/transfer/**",
@@ -125,8 +126,8 @@ public class SecurityConfig {
             ).permitAll()
             // 小程序简易复习：小程序端未带token，临时保留公开（Phase4 客户端补 needAuth）
             .antMatchers("/learning/review/simple").permitAll()
-            // v1.6 章节树：游客可读，登录态由服务端按需聚合掌握率
-            .antMatchers(HttpMethod.GET, "/chapter/tree").permitAll()
+            // v1.6 章节树与 v6.7 卡片扩展资料只读查询：游客可读公共内容，登录态自动聚合个人数据
+            .antMatchers(HttpMethod.GET, "/chapter/tree", "/card/*/resources").permitAll()
             // 其他请求需要认证（含用户私有读写、学习/激励/看板接口）
             .anyRequest().authenticated()
             .and()

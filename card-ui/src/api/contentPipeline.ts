@@ -264,3 +264,24 @@ export const getSemanticDuplicates = (params: {
   minSimilarity?: number
   limit?: number
 }) => request.get<any, { data: CardPairSuggestion[] }>('/content/quality/semantic-duplicates', { params })
+
+export interface ResourceLinkCheckReportVO {
+  checkedCount: number
+  okCount: number
+  brokenCount: number
+  unknownCount: number
+  brokenItems: Array<{
+    resourceId: number
+    cardId: number
+    title: string
+    url: string
+    platform: string
+    reason: string
+  }>
+}
+
+export const checkQualityResourceLinks = (params?: { subjectId?: number; maxCheck?: number }) =>
+  request.post<any, { data: ResourceLinkCheckReportVO }>('/content/quality/check-links', {}, {
+    params,
+    timeout: 120000
+  })

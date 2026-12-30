@@ -8,7 +8,9 @@ import com.card.learn.module.content.mapper.BizChapterMapper;
 import com.card.learn.module.content.mapper.BizSubjectMapper;
 import com.card.learn.module.content.mapper.BizTagMapper;
 import com.card.learn.module.content.mapper.BizTransferLogMapper;
+import com.card.learn.module.content.model.dto.CardResourceDTO;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.content.model.entity.BizCardResource;
 import com.card.learn.module.content.model.entity.BizCardTag;
 import com.card.learn.module.content.model.entity.BizChapter;
 import com.card.learn.module.content.model.entity.BizSubject;
@@ -16,6 +18,7 @@ import com.card.learn.module.content.model.entity.BizTag;
 import com.card.learn.module.content.model.entity.BizTransferLog;
 import com.card.learn.module.content.model.vo.ImportCardItem;
 import com.card.learn.module.content.model.vo.ImportSummaryVO;
+import com.card.learn.module.content.service.IBizCardResourceService;
 import com.card.learn.module.content.service.IBizCardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -43,6 +46,7 @@ public class CardTransferExportSupport {
     private static final int DECK_DAILY_EXPORT_LIMIT = 10;
 
     private final IBizCardService cardService;
+    private final IBizCardResourceService cardResourceService;
     private final BizSubjectMapper subjectMapper;
     private final BizChapterMapper chapterMapper;
     private final BizCardTagMapper cardTagMapper;
@@ -114,6 +118,7 @@ public class CardTransferExportSupport {
         }
         Map<Long, List<String>> cardTagsMap = loadCardTagsMap(cardIds);
         Map<Long, String> chapterNameMap = loadChapterPathMap(chapterIds);
+        Map<Long, List<BizCardResource>> cardResourcesMap = cardResourceService.mapPublicResourcesByCardIds(cardIds);
 
         List<ImportCardItem> result = new ArrayList<ImportCardItem>();
         int idx = 0;
@@ -127,6 +132,23 @@ public class CardTransferExportSupport {
             item.setChapterPath(c.getChapterId() == null ? null : chapterNameMap.get(c.getChapterId()));
             item.setTags(cardTagsMap.containsKey(c.getCardId())
                     ? cardTagsMap.get(c.getCardId()) : Collections.<String>emptyList());
+            List<BizCardResource> resEntities = cardResourcesMap.get(c.getCardId());
+            if (resEntities != null && !resEntities.isEmpty()) {
+                List<CardResourceDTO> resDtos = new ArrayList<CardResourceDTO>();
+                for (BizCardResource r : resEntities) {
+                    CardResourceDTO rDto = new CardResourceDTO();
+                    rDto.setResourceType(r.getResourceType());
+                    rDto.setTitle(r.getTitle());
+                    rDto.setUrl(r.getUrl());
+                    rDto.setPlatform(r.getPlatform());
+                    rDto.setStartSeconds(r.getStartSeconds());
+                    rDto.setExtractedSummary(r.getExtractedSummary());
+                    rDto.setScope(r.getScope());
+                    rDto.setSortOrder(r.getSortOrder());
+                    resDtos.add(rDto);
+                }
+                item.setResources(resDtos);
+            }
             result.add(item);
         }
         return result;

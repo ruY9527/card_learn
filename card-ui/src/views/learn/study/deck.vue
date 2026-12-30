@@ -15,6 +15,15 @@
           {{ shuffled ? '已乱序' : '乱序' }}
         </el-button>
         <el-button plain size="small" :disabled="cards.length === 0" @click="goQuiz">快测</el-button>
+        <el-button
+          :type="splitOpen ? 'primary' : 'default'"
+          plain
+          size="small"
+          :disabled="!currentCard"
+          @click="toggleSplitPane"
+        >
+          {{ splitOpen ? '关闭分屏' : (cardResources.length > 0 ? `分屏伴读 (${cardResources.length})` : '分屏伴读') }}
+        </el-button>
         <el-button plain size="small" @click="zenMode = !zenMode">
           {{ zenMode ? '退出专注' : '专注模式 (F)' }}
         </el-button>
@@ -48,41 +57,67 @@
       </div>
     </el-card>
 
-    <!-- 刷卡舞台 -->
-    <div v-else-if="currentCard" class="stage">
-      <div v-if="zenMode" class="zen-exit-bar">
-        <el-button size="small" round @click="zenMode = false">退出专注模式 (Esc)</el-button>
-      </div>
-      <el-progress :percentage="progressPercent" :show-text="false" :stroke-width="6" style="margin-bottom: 18px" />
-      <el-card class="flashcard" shadow="hover" @click="toggleFlip">
-        <div class="card-meta">
-          <el-tag size="small" type="info">{{ currentCard.subjectName || '知识点' }}</el-tag>
-          <span class="hint-text">点击卡片或按 Space 翻转</span>
+    <!-- 刷卡舞台（支持左右分屏伴读/伴看视频） -->
+    <div
+      v-else-if="currentCard"
+      class="stage"
+      :class="{ 'split-active': splitOpen }"
+      :style="splitOpen ? { '--split-grid-cols': splitGridTemplate } : undefined"
+    >
+      <div class="stage-main">
+        <div v-if="zenMode" class="zen-exit-bar">
+          <el-button size="small" round @click="zenMode = false">退出专注模式 (Esc)</el-button>
         </div>
-        <div class="card-body markdown-body" v-html="renderSafeMarkdown(currentCard.frontContent)" />
-        <template v-if="flipped">
-          <el-divider />
-          <div class="answer-label">参考答案</div>
-          <div class="card-body answer-body markdown-body" v-html="renderSafeMarkdown(currentCard.backContent || '（暂无参考答案）')" />
-        </template>
-      </el-card>
+        <el-progress :percentage="progressPercent" :show-text="false" :stroke-width="6" style="margin-bottom: 18px" />
+        <el-card class="flashcard" shadow="hover" @click="toggleFlip">
+          <div class="card-meta">
+            <el-tag size="small" type="info">{{ currentCard.subjectName || '知识点' }}</el-tag>
+            <span class="hint-text">点击卡片或按 Space 翻转</span>
+          </div>
+          <div class="card-body markdown-body" v-html="renderSafeMarkdown(currentCard.frontContent)" />
+          <template v-if="flipped">
+            <el-divider />
+            <div class="answer-label">参考答案</div>
+            <div class="card-body answer-body markdown-body" v-html="renderSafeMarkdown(currentCard.backContent || '（暂无参考答案）')" />
+          </template>
+        </el-card>
 
-      <div class="rate-bar">
-        <template v-if="!flipped">
-          <el-button type="primary" size="large" @click="flipped = true">显示答案（Space）</el-button>
-        </template>
-        <template v-else>
-          <el-button type="danger" size="large" :loading="submitting" @click="rate(0)">不熟（1）</el-button>
-          <el-button type="warning" size="large" :loading="submitting" @click="rate(1)">模糊（2）</el-button>
-          <el-button type="success" size="large" :loading="submitting" @click="rate(2)">掌握（3）</el-button>
-        </template>
+        <div class="rate-bar">
+          <template v-if="!flipped">
+            <el-button type="primary" size="large" @click="flipped = true">显示答案（Space）</el-button>
+          </template>
+          <template v-else>
+            <el-button type="danger" size="large" :loading="submitting" @click="rate(0)">不熟（1）</el-button>
+            <el-button type="warning" size="large" :loading="submitting" @click="rate(1)">模糊（2）</el-button>
+            <el-button type="success" size="large" :loading="submitting" @click="rate(2)">掌握（3）</el-button>
+          </template>
+        </div>
+
+        <CardResourceStrip
+          v-if="!splitOpen && cardResources.length > 0"
+          :resources="cardResources"
+          @open-split="handleOpenSplitResource"
+        />
       </div>
+
+      <ResourceSplitPane
+        v-if="splitOpen"
+        :card-id="currentCard.cardId"
+        :resources="cardResources"
+        :active-resource="activeSplitResource"
+        v-model:ratio="splitRatio"
+        v-model:pinned="splitPinned"
+        @select="activeSplitResource = $event"
+        @updated="handleSplitResourceUpdated"
+        @reload="reloadCardResources"
+        @close="splitOpen = false"
+      />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -92,6 +127,12 @@ import { submitSimpleReview } from '@/api/learn'
 import { useUserStore } from '@/store/user'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 import { saveLastStudySession } from '@/utils/stageWorkspace'
+import { getCardResources } from '@/api/cardResource'
+import type { CardResourceVO } from '@/api/cardResource'
+import { SPLIT_RATIO_GRID_MAP } from '@/utils/cardResourceFormat'
+import type { SplitRatioKey } from '@/utils/cardResourceFormat'
+import CardResourceStrip from './components/CardResourceStrip.vue'
+import ResourceSplitPane from './components/ResourceSplitPane.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -110,9 +151,69 @@ const currentIndex = ref(0)
 const flipped = ref(false)
 const finished = ref(false)
 const zenMode = ref(false)
+const splitOpen = ref(false)
+const splitPinned = ref(false)
+const splitRatio = ref<SplitRatioKey>('50-50')
+const cardResources = ref<CardResourceVO[]>([])
+const activeSplitResource = ref<CardResourceVO | null>(null)
+const splitGridTemplate = computed(() => SPLIT_RATIO_GRID_MAP[splitRatio.value])
+
+const toggleSplitPane = () => {
+  splitOpen.value = !splitOpen.value
+  if (splitOpen.value && !activeSplitResource.value && cardResources.value.length > 0) {
+    activeSplitResource.value = cardResources.value[0]
+  }
+}
+
+const handleOpenSplitResource = (item: CardResourceVO) => {
+  activeSplitResource.value = item
+  splitOpen.value = true
+}
+
+const handleResourcesLoaded = (items: CardResourceVO[], preferred?: CardResourceVO) => {
+  cardResources.value = items
+  if (preferred) {
+    activeSplitResource.value = items.find((i) => i.resourceId === preferred.resourceId) || preferred
+    return
+  }
+  if (!splitPinned.value) {
+    if (items.length > 0) {
+      const stillExists = activeSplitResource.value && items.find((i) => i.resourceId === activeSplitResource.value?.resourceId)
+      activeSplitResource.value = stillExists || items[0]
+    } else {
+      activeSplitResource.value = null
+    }
+  }
+}
+
+const reloadCardResources = async (preferred?: CardResourceVO) => {
+  const cardId = currentCard.value?.cardId
+  if (!cardId) {
+    handleResourcesLoaded([])
+    return
+  }
+  try {
+    const res = await getCardResources(cardId)
+    handleResourcesLoaded(res.data || [], preferred)
+  } catch {
+    handleResourcesLoaded([])
+  }
+}
+
+const handleSplitResourceUpdated = (updated: CardResourceVO) => {
+  cardResources.value = cardResources.value.map((r) =>
+    r.resourceId === updated.resourceId ? updated : r
+  )
+  if (activeSplitResource.value?.resourceId === updated.resourceId) {
+    activeSplitResource.value = updated
+  }
+}
 const stats = reactive({ total: 0, mastered: 0, fuzzy: 0, again: 0 })
 
 const currentCard = computed(() => cards.value[currentIndex.value] || null)
+watch(() => currentCard.value?.cardId, () => {
+  reloadCardResources()
+}, { immediate: true })
 const progressPercent = computed(() =>
   cards.value.length === 0 ? 0 : Math.round((currentIndex.value / cards.value.length) * 100)
 )
@@ -247,6 +348,14 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 .nav-ops { display: flex; gap: 8px; flex-wrap: wrap; }
 .progress-text { font-size: 13px; color: var(--el-text-color-secondary, #606266); }
 .state-box, .stage, .summary-card { max-width: min(1160px, 92vw); margin: 0 auto; padding: 0 24px; }
+.stage.split-active {
+  max-width: min(1920px, 98vw);
+  display: grid;
+  grid-template-columns: var(--split-grid-cols, minmax(0, 1fr) minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.stage-main { min-width: 0; }
 .state-box { padding-top: 60px; text-align: center; color: var(--el-text-color-secondary, #606266); }
 .flashcard { min-height: 360px; cursor: pointer; border-radius: 16px; padding: 16px; }
 .card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
@@ -258,6 +367,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 .summary-card { text-align: center; padding: 28px; margin-top: 20px; h3 { margin: 0 0 20px; font-size: 20px; } }
 .summary-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .summary-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 1024px) {
+  .stage.split-active { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 768px) {
   .study-nav, .state-box, .stage, .summary-card { padding-left: 12px; padding-right: 12px; }
   .summary-stats { grid-template-columns: repeat(2, 1fr); }

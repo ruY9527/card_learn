@@ -25,6 +25,14 @@
           <el-button size="default" plain @click="smartFilterVisible = true">
             <el-icon><Filter /></el-icon><span>多维筛卡</span>
           </el-button>
+          <el-button
+            size="default"
+            :type="splitOpen ? 'primary' : 'default'"
+            plain
+            @click="toggleSplitPane"
+          >
+            <span>{{ splitOpen ? '关闭分屏' : (currentCardResources.length > 0 ? `分屏伴读 (${currentCardResources.length})` : '分屏伴读') }}</span>
+          </el-button>
           <el-button size="default" plain @click="zenMode = !zenMode">
             <span>{{ zenMode ? '退出专注' : '专注模式 (F)' }}</span>
           </el-button>
@@ -35,7 +43,12 @@
       </div>
     </header>
 
-    <div class="study-workspace" :class="{ 'zen-workspace': zenMode }" v-if="cards.length > 0">
+    <div
+      class="study-workspace"
+      :class="{ 'zen-workspace': zenMode && !splitOpen, 'split-active': splitOpen }"
+      :style="splitOpen ? { '--split-grid-cols': splitGridTemplate } : undefined"
+      v-if="cards.length > 0"
+    >
       <div class="study-main-col">
         <StudySmartReviewBanner
           v-show="!zenMode"
@@ -76,13 +89,23 @@
           :fsrs-enabled="fsrsEnabled"
           :favorited="!!favoritedIds[currentCard.cardId]"
           :ai-enabled="aiEnabled"
+          :split-open="splitOpen"
+          :resource-count="currentCardResources.length"
           @toggle-flip="flipped = !flipped"
           @favorite="handleFavorite"
           @deck="openDeckPicker"
           @open-ai="openAi('explain')"
+          @toggle-split="toggleSplitPane"
         />
 
         <RatingActionBar :submitting="submitting" :fsrs-preview="fsrsPreview" @rate="markStatus" />
+
+        <CardResourceStrip
+          v-if="!splitOpen && currentCardResources.length > 0"
+          :resources="currentCardResources"
+          :highlight-recommend="Boolean(currentRisk?.riskLevel === 'HIGH' || currentRisk?.riskLevel === 'CRITICAL' || currentCard?.status === 0)"
+          @open-split="handleOpenSplitResource"
+        />
 
         <AiCompanionDrawer
           v-model="aiDrawerVisible"
@@ -105,8 +128,21 @@
         </div>
       </div>
 
+      <ResourceSplitPane
+        v-if="splitOpen"
+        :card-id="currentCard.cardId"
+        :resources="currentCardResources"
+        :active-resource="activeSplitResource"
+        v-model:ratio="splitRatio"
+        v-model:pinned="splitPinned"
+        @select="activeSplitResource = $event"
+        @updated="handleSplitResourceUpdated"
+        @reload="reloadCurrentCardResources"
+        @close="splitOpen = false"
+      />
+
       <StudySidePanel
-        v-if="!zenMode"
+        v-else-if="!zenMode"
         :cards="cards"
         :current-index="currentIndex"
         :elapsed-seconds="elapsedSeconds"
@@ -173,6 +209,12 @@ import StudyProfileDialog from './components/StudyProfileDialog.vue'
 import StudyShortcutHelpDialog from './components/StudyShortcutHelpDialog.vue'
 import StudySmartFilterDrawer from './components/StudySmartFilterDrawer.vue'
 import StudySidePanel from './components/StudySidePanel.vue'
+import CardResourceStrip from './components/CardResourceStrip.vue'
+import ResourceSplitPane from './components/ResourceSplitPane.vue'
+import { getCardResources } from '@/api/cardResource'
+import type { CardResourceVO } from '@/api/cardResource'
+import { SPLIT_RATIO_GRID_MAP } from '@/utils/cardResourceFormat'
+import type { SplitRatioKey } from '@/utils/cardResourceFormat'
 import { useUserStore } from '@/store/user'
 import { useStudyShortcuts } from '@/composables/useStudyShortcuts'
 import { previewFsrsCard, getFsrsSettings } from '@/api/fsrsRoadmap'
@@ -215,12 +257,72 @@ const aiQuota = ref<AiQuotaVO | null>(null)
 const aiDrawerVisible = ref(false)
 const shortcutHelpVisible = ref(false)
 const zenMode = ref(false)
+const splitOpen = ref(false)
+const splitPinned = ref(false)
+const splitRatio = ref<SplitRatioKey>('50-50')
+const currentCardResources = ref<CardResourceVO[]>([])
+const activeSplitResource = ref<CardResourceVO | null>(null)
+const splitGridTemplate = computed(() => SPLIT_RATIO_GRID_MAP[splitRatio.value])
+
+const toggleSplitPane = () => {
+  splitOpen.value = !splitOpen.value
+  if (splitOpen.value && !activeSplitResource.value && currentCardResources.value.length > 0) {
+    activeSplitResource.value = currentCardResources.value[0]
+  }
+}
+
+const handleOpenSplitResource = (item: CardResourceVO) => {
+  activeSplitResource.value = item
+  splitOpen.value = true
+}
+
+const handleCardResourcesLoaded = (items: CardResourceVO[], preferred?: CardResourceVO) => {
+  currentCardResources.value = items
+  if (preferred) {
+    activeSplitResource.value = items.find((i) => i.resourceId === preferred.resourceId) || preferred
+    return
+  }
+  if (!splitPinned.value) {
+    if (items.length > 0) {
+      const stillExists = activeSplitResource.value && items.find((i) => i.resourceId === activeSplitResource.value?.resourceId)
+      activeSplitResource.value = stillExists || items[0]
+    } else {
+      activeSplitResource.value = null
+    }
+  }
+}
+
+const reloadCurrentCardResources = async (preferred?: CardResourceVO) => {
+  const cardId = currentCard.value?.cardId
+  if (!cardId) {
+    handleCardResourcesLoaded([])
+    return
+  }
+  try {
+    const res = await getCardResources(cardId)
+    handleCardResourcesLoaded(res.data || [], preferred)
+  } catch {
+    handleCardResourcesLoaded([])
+  }
+}
+
+const handleSplitResourceUpdated = (updated: CardResourceVO) => {
+  currentCardResources.value = currentCardResources.value.map((r) =>
+    r.resourceId === updated.resourceId ? updated : r
+  )
+  if (activeSplitResource.value?.resourceId === updated.resourceId) {
+    activeSplitResource.value = updated
+  }
+}
 const profileDialogVisible = ref(false)
 const smartFilterVisible = ref(false)
 const smartFilterLoading = ref(false)
 const aiAction = ref<'explain' | 'compare' | 'feynman' | 'tutor'>('explain')
 const aiEnabled = computed(() => !!aiQuota.value?.enabled)
 const currentCard = computed(() => cards.value[currentIndex.value] || {})
+watch(() => currentCard.value?.cardId, () => {
+  reloadCurrentCardResources()
+}, { immediate: true })
 
 const fsrsSettings = ref<FsrsSettingsVO | null>(null)
 const fsrsPreview = ref<FsrsCardPreviewVO | null>(null)
@@ -521,6 +623,12 @@ onBeforeUnmount(() => {
     max-width: min(980px, 92vw);
     grid-template-columns: minmax(0, 1fr);
   }
+
+  &.split-active {
+    max-width: min(1920px, 98vw);
+    grid-template-columns: var(--split-grid-cols, minmax(0, 1fr) minmax(0, 1fr));
+    gap: 20px;
+  }
 }
 .study-main-col {
   min-width: 0;
@@ -528,8 +636,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 .bottom-nav { width: 100%; margin: 8px auto 0; display: flex; justify-content: space-between; .el-button { border-radius: 12px; font-weight: 500; } }
-@media (max-width: 980px) {
-  .study-workspace {
+@media (max-width: 1024px) {
+  .study-workspace,
+  .study-workspace.split-active {
     grid-template-columns: minmax(0, 1fr);
     padding: 8px 16px 32px;
   }

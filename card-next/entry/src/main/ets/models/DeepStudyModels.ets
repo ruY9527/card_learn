@@ -190,3 +190,21 @@ export class QuizHistoryVO {
   startTime: string = ''
   finishTime: string = ''
 }
+
+
+// ---------- v6.7 卡片扩展资料（文章/视频外链） ----------
+export class CardResourceVO {
+  resourceId: number = 0
+  cardId: number = 0
+  resourceType: string = 'ARTICLE'
+  title: string = ''
+  url: string = ''
+  jumpUrl: string = ''
+  embedUrl: string = ''
+  platform: string = 'WEB'
+  startSeconds: number = 0
+  extractedSummary: string = ''
+  scope: string = 'PUBLIC'
+  linkStatus: string = 'UNKNOWN'
+  editable: boolean = false
+}

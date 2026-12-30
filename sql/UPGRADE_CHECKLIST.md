@@ -24,6 +24,7 @@ mysql -uroot -p card_learn < sql/card_learn_latest.sql
 
 > **v2.2 ~ v2.8、v3.1 ~ v5.5**：无新增数据库表或字段迁移。
 > **v6.0 存量库增量迁移**：执行 `sql/migrations/V6.0_20261229_multi_stage_support.sql`（幂等，自动为 `biz_major` 新增 `stage_code` / `stage_name` / `sort_order` 并初始化示范学段方向）。
+> **v6.7 存量库增量迁移**：执行 `sql/migrations/V6.7_20261229_card_resources.sql`（幂等，新增卡片扩展资料表 `biz_card_resource`，支持文章/视频 URL、空降时间戳、摘要与死链巡检）。
 
 ## 3. 上线后验证
 ```bash

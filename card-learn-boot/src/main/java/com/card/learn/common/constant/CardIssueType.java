@@ -11,7 +11,8 @@ public enum CardIssueType {
     BROKEN_LATEX("BROKEN_LATEX", "LaTeX公式定界符未闭合"),
     INVALID_CLOZE("INVALID_CLOZE", "挖空卡片语法无效"),
     DUPLICATE_FRONT("DUPLICATE_FRONT", "同科目正面标题重复"),
-    MISSING_CHAPTER("MISSING_CHAPTER", "尚未归属章节");
+    MISSING_CHAPTER("MISSING_CHAPTER", "尚未归属章节"),
+    BROKEN_RESOURCE_LINK("BROKEN_RESOURCE_LINK", "扩展资料外链失效");
 
     private final String code;
     private final String desc;

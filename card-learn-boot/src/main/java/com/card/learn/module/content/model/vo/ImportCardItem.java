@@ -1,5 +1,6 @@
 package com.card.learn.module.content.model.vo;
 
+import com.card.learn.module.content.model.dto.CardResourceDTO;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -42,4 +43,7 @@ public class ImportCardItem implements Serializable {
 
     /** 若重复，对应的存量卡片ID */
     private Long existingCardId;
+
+    /** 扩展资料外链列表（v6.7 导入导出携带） */
+    private List<CardResourceDTO> resources;
 }

@@ -42,4 +42,16 @@ public final class ContentHashUtil {
         String back = backContent == null ? "" : backContent;
         return sha256(front + "\n" + back);
     }
+
+    /**
+     * 计算包含扩展资料摘要的卡片内容哈希（无扩展资料时与 hashCard 保持完全一致，兼容旧缓存）
+     */
+    public static String hashCardWithResources(String frontContent, String backContent, String resourcesDigest) {
+        if (resourcesDigest == null || resourcesDigest.trim().isEmpty()) {
+            return hashCard(frontContent, backContent);
+        }
+        String front = frontContent == null ? "" : frontContent;
+        String back = backContent == null ? "" : backContent;
+        return sha256(front + "\n" + back + "\n[RES]\n" + resourcesDigest.trim());
+    }
 }

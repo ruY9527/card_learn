@@ -5,7 +5,7 @@ import { PageResponse } from '../models/Models'
 import {
   ChapterTreeVO, FavoriteToggleVO, FavoriteCheckVO, FavoriteCardVO,
   WrongBookSummaryVO, WrongCardVO, UserDeckVO, DeckCardVO, DeckShareVO,
-  QuizStartVO, QuizReportVO, QuizHistoryVO
+  QuizStartVO, QuizReportVO, QuizHistoryVO, CardResourceVO
 } from '../models/DeepStudyModels'
 
 // ---------- Phase 1 章节 ----------
@@ -131,5 +131,20 @@ export class DeepStudyApiService {
   static async quizReport(sessionId: number): Promise<QuizReportVO | null> {
     const res = await HttpService.get<QuizReportVO>(`/learning/quiz/${sessionId}/report`)
     return res.data
+  }
+
+  // ---------- v6.7 卡片扩展资料（文章/视频外链） ----------
+  static async cardResources(cardId: number): Promise<CardResourceVO[]> {
+    const res = await HttpService.get<CardResourceVO[]>(`/miniprogram/cards/${cardId}/resources`)
+    return res.data || []
+  }
+
+  static async addCardResource(cardId: number, dto: Record<string, string | number | boolean>): Promise<CardResourceVO | null> {
+    const res = await HttpService.post<CardResourceVO>(`/card/${cardId}/resources`, dto)
+    return res.data
+  }
+
+  static async deleteCardResource(resourceId: number): Promise<void> {
+    await HttpService.delete<void>(`/card/resources/${resourceId}`)
   }
 }

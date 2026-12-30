@@ -205,3 +205,21 @@ data class QuizHistoryVO(
     @SerializedName("startTime") val startTime: String?,
     @SerializedName("finishTime") val finishTime: String?
 )
+
+
+// ---------- v6.7 卡片扩展资料（文章/视频外链） ----------
+data class CardResourceVO(
+    @SerializedName("resourceId") val resourceId: Long,
+    @SerializedName("cardId") val cardId: Long,
+    @SerializedName("resourceType") val resourceType: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("url") val url: String,
+    @SerializedName("jumpUrl") val jumpUrl: String?,
+    @SerializedName("embedUrl") val embedUrl: String?,
+    @SerializedName("platform") val platform: String?,
+    @SerializedName("startSeconds") val startSeconds: Int?,
+    @SerializedName("extractedSummary") val extractedSummary: String?,
+    @SerializedName("scope") val scope: String?,
+    @SerializedName("linkStatus") val linkStatus: String?,
+    @SerializedName("editable") val editable: Boolean?
+)

@@ -1,5 +1,6 @@
 package com.card.learn.module.ai.model.dto;
 
+import com.card.learn.module.content.model.dto.CardResourceDTO;
 import lombok.Data;
 
 import java.util.List;
@@ -39,5 +40,10 @@ public class AiCardDTO {
      * 规则质检告警列表
      */
     private List<String> warnings;
+
+    /**
+     * 关联扩展资料列表（v6.7：URL 抽卡自动回填，批量保存时自动入库）
+     */
+    private List<CardResourceDTO> resources;
 
 }

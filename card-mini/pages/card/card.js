@@ -14,7 +14,8 @@ const {
   toggleFavorite,
   checkFavorite,
   getDeckList,
-  addDeckCards
+  addDeckCards,
+  getCardResources
 } = require('../../utils/request')
 
 Page({
@@ -75,7 +76,8 @@ Page({
     canSubmitFeynman: false,
     feynmanResult: null,
     feynmanStatusText: '',
-    feynmanHistory: []
+    feynmanHistory: [],
+    cardResources: []
   },
 
   onLoad(options) {
@@ -256,6 +258,7 @@ Page({
 
   // 检查当前卡片收藏状态（登录后）
   checkCurrentFavorite() {
+    this.loadCurrentCardResources()
     const card = this.data.currentCard
     if (!card || !card.cardId || !this.data.userId) return
     checkFavorite(String(card.cardId)).then(res => {
@@ -263,6 +266,52 @@ Page({
       const hit = list.find(x => x.cardId === card.cardId)
       this.setData({ isFavorited: !!(hit && hit.favorited) })
     }).catch(() => {})
+  },
+
+  // 加载当前卡片扩展资料（文章/视频外链）
+  loadCurrentCardResources() {
+    const card = this.data.currentCard
+    if (!card || !card.cardId) {
+      this.setData({ cardResources: [] })
+      return
+    }
+    const targetCardId = card.cardId
+    getCardResources(targetCardId).then(res => {
+      if (!this.data.currentCard || this.data.currentCard.cardId !== targetCardId) return
+      const rows = (res.data || []).map(item => {
+        const type = String(item.resourceType || 'ARTICLE').toUpperCase()
+        const typeLabel = type === 'VIDEO' ? '视频' : (type === 'DOC' ? '文档' : '文章')
+        let timeLabel = ''
+        if (item.startSeconds && item.startSeconds > 0) {
+          const total = Math.floor(item.startSeconds)
+          const m = Math.floor(total / 60)
+          const s = total % 60
+          timeLabel = (m < 10 ? '0' + m : '' + m) + ':' + (s < 10 ? '0' + s : '' + s)
+        }
+        return Object.assign({}, item, { typeLabel, timeLabel })
+      })
+      this.setData({ cardResources: rows })
+    }).catch(() => {
+      this.setData({ cardResources: [] })
+    })
+  },
+
+  // 阻止冒泡空函数
+  noop() {},
+
+  // 复制扩展资料链接（微信小程序受域名限制，复制后在浏览器打开）
+  copyResourceUrl(e) {
+    const url = e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.url : ''
+    if (!url) return
+    wx.setClipboardData({
+      data: url,
+      success: () => {
+        wx.showToast({
+          title: '链接已复制，可在浏览器打开',
+          icon: 'none'
+        })
+      }
+    })
   },
 
   // 切换收藏

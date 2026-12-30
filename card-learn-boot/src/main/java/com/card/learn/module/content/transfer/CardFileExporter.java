@@ -2,6 +2,7 @@ package com.card.learn.module.content.transfer;
 
 import com.card.learn.common.constant.TransferFormat;
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.content.model.dto.CardResourceDTO;
 import com.card.learn.module.content.model.vo.ImportCardItem;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -69,6 +70,9 @@ public class CardFileExporter {
                 m.put("difficultyLevel", item.getDifficultyLevel() == null ? 3 : item.getDifficultyLevel());
                 m.put("chapterPath", item.getChapterPath());
                 m.put("tags", item.getTags() == null ? new ArrayList<String>() : item.getTags());
+                if (item.getResources() != null && !item.getResources().isEmpty()) {
+                    m.put("resources", item.getResources());
+                }
                 out.add(m);
             }
             return pretty.writeValueAsBytes(out);
@@ -104,7 +108,16 @@ public class CardFileExporter {
                     sb.append(" | tags: ").append(joinList(card.getTags(), ", "));
                 }
                 sb.append(" -->\n\n");
-                sb.append(card.getBackContent()).append("\n\n---\n\n");
+                sb.append(card.getBackContent()).append("\n\n");
+                if (card.getResources() != null && !card.getResources().isEmpty()) {
+                    sb.append("**延伸资料**\n");
+                    for (CardResourceDTO res : card.getResources()) {
+                        sb.append("- [").append(res.getTitle() == null ? res.getUrl() : res.getTitle())
+                                .append("](").append(res.getUrl()).append(")\n");
+                    }
+                    sb.append("\n");
+                }
+                sb.append("---\n\n");
             }
         }
         return sb.toString().getBytes(StandardCharsets.UTF_8);

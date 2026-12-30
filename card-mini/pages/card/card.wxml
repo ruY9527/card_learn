@@ -115,6 +115,27 @@
           <scroll-view class="face-body" scroll-y="true" enhanced="true" show-scrollbar="false">
             <view class="face-inner">
               <markdown-render content="{{currentCard.backContent}}"></markdown-render>
+              <view class="resource-box" wx:if="{{cardResources.length > 0}}" catchtap="noop">
+                <view class="resource-box-head">
+                  <text class="resource-box-title">延伸资料（{{cardResources.length}}）</text>
+                  <text class="resource-box-tip">点击复制链接到浏览器打开</text>
+                </view>
+                <view
+                  class="resource-row"
+                  wx:for="{{cardResources}}"
+                  wx:key="resourceId"
+                  data-url="{{item.jumpUrl || item.url}}"
+                  catchtap="copyResourceUrl"
+                >
+                  <view class="resource-row-meta">
+                    <text class="resource-badge">{{item.typeLabel}}</text>
+                    <text class="resource-platform">{{item.platform || 'WEB'}}</text>
+                    <text class="resource-time" wx:if="{{item.timeLabel}}">{{item.timeLabel}}</text>
+                  </view>
+                  <text class="resource-row-title">{{item.title}}</text>
+                  <text class="resource-row-summary" wx:if="{{item.extractedSummary}}">{{item.extractedSummary}}</text>
+                </view>
+              </view>
             </view>
           </scroll-view>
 

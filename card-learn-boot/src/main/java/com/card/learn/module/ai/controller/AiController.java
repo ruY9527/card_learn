@@ -2,9 +2,14 @@ package com.card.learn.module.ai.controller;
 
 import com.card.learn.common.model.Result;
 import com.card.learn.module.ai.model.dto.AiCardDTO;
+import com.card.learn.module.ai.model.dto.AiCardOptimizeDTO;
 import com.card.learn.module.ai.model.dto.AiConvertDTO;
 import com.card.learn.module.ai.model.dto.AiConvertV2DTO;
+import com.card.learn.module.ai.model.dto.AiUrlConvertDTO;
+import com.card.learn.module.ai.model.vo.AiCardOptimizeVO;
+import com.card.learn.module.ai.model.vo.AiUrlConvertVO;
 import com.card.learn.module.ai.model.vo.AiUsageStatsVO;
+import com.card.learn.module.ai.service.AiCardOptimizeService;
 import com.card.learn.module.ai.service.AiCardService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -29,6 +34,7 @@ import java.util.List;
 public class AiController {
 
     private final AiCardService aiCardService;
+    private final AiCardOptimizeService aiCardOptimizeService;
 
     @PostMapping("/convert")
     @ApiOperation("AI文本转卡片（规则解析，兼容旧接口）")
@@ -40,6 +46,18 @@ public class AiController {
     @ApiOperation("AI两阶段智能抽卡（考点提纲 + 结构化卡片 + 质量校验）")
     public Result<List<AiCardDTO>> convertV2(@RequestBody @Valid AiConvertV2DTO dto) {
         return Result.success(aiCardService.convertTextV2(dto));
+    }
+
+    @PostMapping("/convert/url")
+    @ApiOperation("基于文章/视频 URL 智能抽卡（自动附带溯源扩展资料）")
+    public Result<AiUrlConvertVO> convertFromUrl(@RequestBody @Valid AiUrlConvertDTO dto) {
+        return Result.success(aiCardOptimizeService.convertFromUrl(dto));
+    }
+
+    @PostMapping("/optimize-card")
+    @ApiOperation("结合文章/视频扩展资料 AI 一键优化卡片")
+    public Result<AiCardOptimizeVO> optimizeCard(@RequestBody @Valid AiCardOptimizeDTO dto) {
+        return Result.success(aiCardOptimizeService.optimizeCard(dto));
     }
 
     @PostMapping("/batchSave")

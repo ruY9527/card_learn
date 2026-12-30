@@ -229,3 +229,23 @@ struct QuizHistoryVO: Codable {
     let startTime: String?
     let finishTime: String?
 }
+
+
+// MARK: - v6.7 卡片扩展资料（文章/视频外链）
+struct CardResourceVO: Codable, Identifiable {
+    let resourceId: Int
+    let cardId: Int
+    let resourceType: String
+    let title: String
+    let url: String
+    let jumpUrl: String?
+    let embedUrl: String?
+    let platform: String?
+    let startSeconds: Int?
+    let extractedSummary: String?
+    let scope: String?
+    let linkStatus: String?
+    let editable: Bool?
+
+    var id: Int { resourceId }
+}

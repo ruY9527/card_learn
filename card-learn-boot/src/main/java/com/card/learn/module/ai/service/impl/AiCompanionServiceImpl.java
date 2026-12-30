@@ -27,6 +27,8 @@ import com.card.learn.module.ai.support.AiPromptTemplates;
 import com.card.learn.module.ai.support.ContentHashUtil;
 import com.card.learn.module.ai.support.RagContextRetriever;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.content.model.entity.BizCardResource;
+import com.card.learn.module.content.service.IBizCardResourceService;
 import com.card.learn.module.content.service.IBizCardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -54,6 +56,7 @@ public class AiCompanionServiceImpl implements AiCompanionService {
     private static final int USER_ANSWER_MAX_LENGTH = 1000;
 
     private final IBizCardService cardService;
+    private final IBizCardResourceService cardResourceService;
     private final AiRelatedCardMapper relatedCardMapper;
     private final BizAiFeynmanRecordMapper feynmanRecordMapper;
     private final AiConfigService aiConfigService;
@@ -71,7 +74,8 @@ public class AiCompanionServiceImpl implements AiCompanionService {
             throw new BusinessException(AppMessages.CARD_NOT_FOUND);
         }
         BizCard card = loadCard(dto.getCardId());
-        String contentHash = ContentHashUtil.hashCard(card.getFrontContent(), card.getBackContent());
+        String contentHash = ContentHashUtil.hashCardWithResources(
+                card.getFrontContent(), card.getBackContent(), buildPublicResourcesDigest(card.getCardId()));
         boolean forceRefresh = Boolean.TRUE.equals(dto.getForceRefresh()) && securityUtils.isAdmin();
         if (!forceRefresh) {
             BizCardAiCache cached = cacheSupport.findValidCache(card.getCardId(), ACTION_EXPLAIN, contentHash);
@@ -116,7 +120,8 @@ public class AiCompanionServiceImpl implements AiCompanionService {
             throw new BusinessException(AppMessages.CARD_NOT_FOUND);
         }
         BizCard card = loadCard(dto.getCardId());
-        String contentHash = ContentHashUtil.hashCard(card.getFrontContent(), card.getBackContent());
+        String contentHash = ContentHashUtil.hashCardWithResources(
+                card.getFrontContent(), card.getBackContent(), buildPublicResourcesDigest(card.getCardId()));
         BizCardAiCache cached = cacheSupport.findValidCache(card.getCardId(), ACTION_COMPARE, contentHash);
         if (cached != null) {
             cacheSupport.recordUsage(userId, SCENE_COMPARE, card.getCardId(), cached.getModelName(),
@@ -213,6 +218,26 @@ public class AiCompanionServiceImpl implements AiCompanionService {
     @Override
     public AiQuotaVO quota() {
         return aiQuotaService.getQuotaInfo(requireUserId());
+    }
+
+    private String buildPublicResourcesDigest(Long cardId) {
+        if (cardId == null || cardResourceService == null) {
+            return "";
+        }
+        try {
+            List<BizCardResource> rows = cardResourceService.listVisibleEntities(cardId, null);
+            if (rows == null || rows.isEmpty()) {
+                return "";
+            }
+            StringBuilder sb = new StringBuilder();
+            for (BizCardResource r : rows) {
+                sb.append(r.getUrl() == null ? "" : r.getUrl()).append('|')
+                        .append(r.getExtractedSummary() == null ? "" : r.getExtractedSummary()).append('\n');
+            }
+            return sb.toString();
+        } catch (Exception ignored) {
+            return "";
+        }
     }
 
     private Long requireUserId() {

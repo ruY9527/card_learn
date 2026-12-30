@@ -9,11 +9,13 @@ import com.card.learn.module.content.mapper.BizCardTagMapper;
 import com.card.learn.module.content.mapper.BizSubjectMapper;
 import com.card.learn.module.content.model.dto.MergeDuplicateCardsDTO;
 import com.card.learn.module.content.model.entity.BizCard;
+import com.card.learn.module.content.model.entity.BizCardResource;
 import com.card.learn.module.content.model.entity.BizCardTag;
 import com.card.learn.module.content.model.entity.BizSubject;
 import com.card.learn.module.content.model.vo.CardQualityIssueVO;
 import com.card.learn.module.content.model.vo.CardQualityReportVO;
 import com.card.learn.module.content.quality.CardHealthScanner;
+import com.card.learn.module.content.service.IBizCardResourceService;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.service.ICardQualityService;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ import java.util.Set;
 public class CardQualityServiceImpl implements ICardQualityService {
 
     private final IBizCardService cardService;
+    private final IBizCardResourceService cardResourceService;
     private final BizCardTagMapper cardTagMapper;
     private final BizSubjectMapper subjectMapper;
 
@@ -42,6 +45,7 @@ public class CardQualityServiceImpl implements ICardQualityService {
     public CardQualityReportVO getHealthReport(Long subjectId) {
         List<BizCard> cards = loadApprovedCards(subjectId);
         CardHealthScanner.ScanSummary summary = CardHealthScanner.scan(cards);
+        appendBrokenResourceIssues(cards, summary);
 
         CardQualityReportVO vo = new CardQualityReportVO();
         vo.setSubjectId(subjectId);
@@ -57,6 +61,7 @@ public class CardQualityServiceImpl implements ICardQualityService {
         CardIssueType filterType = CardIssueType.fromCode(issueType);
         List<BizCard> cards = loadApprovedCards(subjectId);
         CardHealthScanner.ScanSummary summary = CardHealthScanner.scan(cards);
+        appendBrokenResourceIssues(cards, summary);
 
         List<CardHealthScanner.DetectedIssue> filtered = new ArrayList<CardHealthScanner.DetectedIssue>();
         for (CardHealthScanner.DetectedIssue issue : summary.getIssues()) {
@@ -137,8 +142,60 @@ public class CardQualityServiceImpl implements ICardQualityService {
             }
         }
 
+        cardResourceService.migrateResourcesToCard(dto.getKeepCardId(), validRemoveIds);
         cardService.removeByIds(validRemoveIds);
         return validRemoveIds.size();
+    }
+
+    @Override
+    public Map<String, Object> checkResourceLinks(Long subjectId, Integer maxCheck) {
+        List<Long> cardIds = null;
+        if (subjectId != null) {
+            List<BizCard> cards = loadApprovedCards(subjectId);
+            cardIds = new ArrayList<Long>();
+            for (BizCard c : cards) {
+                cardIds.add(c.getCardId());
+            }
+            if (cardIds.isEmpty()) {
+                Map<String, Object> empty = new HashMap<String, Object>();
+                empty.put("checkedCount", 0);
+                empty.put("okCount", 0);
+                empty.put("brokenCount", 0);
+                empty.put("unknownCount", 0);
+                empty.put("brokenItems", new ArrayList<Object>());
+                return empty;
+            }
+        }
+        return cardResourceService.checkLinksForCardIds(cardIds, maxCheck == null ? 100 : maxCheck);
+    }
+
+    private void appendBrokenResourceIssues(List<BizCard> cards, CardHealthScanner.ScanSummary summary) {
+        if (cards == null || cards.isEmpty()) {
+            return;
+        }
+        Map<Long, BizCard> cardMap = new HashMap<Long, BizCard>();
+        List<Long> cardIds = new ArrayList<Long>();
+        for (BizCard c : cards) {
+            cardMap.put(c.getCardId(), c);
+            cardIds.add(c.getCardId());
+        }
+        List<BizCardResource> broken = cardResourceService.listBrokenResourcesByCardIds(cardIds);
+        if (broken == null || broken.isEmpty()) {
+            return;
+        }
+        int added = 0;
+        for (BizCardResource res : broken) {
+            BizCard card = cardMap.get(res.getCardId());
+            if (card == null) {
+                continue;
+            }
+            String detail = "外链失效 [" + res.getTitle() + "] " + res.getUrl();
+            summary.getIssues().add(new CardHealthScanner.DetectedIssue(
+                    card, CardIssueType.BROKEN_RESOURCE_LINK, detail, null));
+            added++;
+        }
+        Integer prev = summary.getIssueCounts().get(CardIssueType.BROKEN_RESOURCE_LINK.getCode());
+        summary.getIssueCounts().put(CardIssueType.BROKEN_RESOURCE_LINK.getCode(), (prev == null ? 0 : prev) + added);
     }
 
     private List<BizCard> loadApprovedCards(Long subjectId) {
