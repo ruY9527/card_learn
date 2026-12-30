@@ -8,6 +8,7 @@ export interface StudyShortcutHandlers {
   onNext: () => void
   onToggleFavorite?: () => void
   onToggleAi?: () => void
+  onToggleNote?: () => void
   onToggleHelp: () => void
 }
 
@@ -77,6 +78,11 @@ export function useStudyShortcuts(handlers: StudyShortcutHandlers) {
     if ((key === 'a' || key === 'A') && handlers.onToggleAi) {
       event.preventDefault()
       handlers.onToggleAi()
+      return
+    }
+    if ((key === 'n' || key === 'N') && handlers.onToggleNote) {
+      event.preventDefault()
+      handlers.onToggleNote()
       return
     }
     if (key === '?' || (key === '/' && event.shiftKey)) {

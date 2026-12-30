@@ -13,6 +13,8 @@ import com.card.learn.module.community.service.IBizCardCommentService;
 import com.card.learn.infrastructure.security.SecurityUtils;
 import com.card.learn.module.community.model.vo.CommentVO;
 import com.card.learn.module.community.model.vo.NoteVO;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +42,7 @@ public class MiniCommentController {
 
     private final IBizCardCommentService commentService;
     private final SecurityUtils securityUtils;
+    private final ObjectMapper objectMapper;
 
     /**
      * 提交评论（可同时标记为笔记）
@@ -92,13 +95,17 @@ public class MiniCommentController {
     }
 
     /**
-     * 编辑笔记
+     * 编辑笔记（兼容纯文本 body 与 {"content":"..."} JSON body）
      */
     @PutMapping("/note/{noteId}")
     @ApiOperation("编辑笔记")
     public Result<Void> editNote(@PathVariable Long noteId,
                                  @RequestParam(required = false) Long userId,
-                                 @RequestBody String content) {
+                                 @RequestBody String rawBody) {
+        String content = extractNoteContent(rawBody);
+        if (content.isEmpty()) {
+            throw new BusinessException("笔记内容不能为空");
+        }
         commentService.editNote(noteId, requireLogin(AppMessages.PLEASE_LOGIN_FIRST), content);
         return Result.success();
     }
@@ -122,6 +129,34 @@ public class MiniCommentController {
     public Result<String> exportNotes(NoteQueryDTO queryDTO) {
         queryDTO.setUserId(requireLogin(AppMessages.PLEASE_LOGIN_FIRST));
         return Result.success(commentService.exportMyNotes(queryDTO));
+    }
+
+    /**
+     * 兼容纯文本与 JSON（{"content":"..."} 或 "..."）两种编辑请求体
+     */
+    private String extractNoteContent(String rawBody) {
+        if (rawBody == null) {
+            return "";
+        }
+        String trimmed = rawBody.trim();
+        if (trimmed.isEmpty()) {
+            return "";
+        }
+        if ((trimmed.startsWith("{") && trimmed.endsWith("}"))
+                || (trimmed.startsWith("\"") && trimmed.endsWith("\""))) {
+            try {
+                JsonNode node = objectMapper.readTree(trimmed);
+                if (node != null && node.isObject() && node.has("content")) {
+                    return node.path("content").asText("").trim();
+                }
+                if (node != null && node.isTextual()) {
+                    return node.asText("").trim();
+                }
+            } catch (Exception ignored) {
+                // 非合法 JSON 时按原始纯文本处理
+            }
+        }
+        return trimmed;
     }
 
     /**

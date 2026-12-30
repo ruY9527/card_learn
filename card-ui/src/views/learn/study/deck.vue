@@ -29,6 +29,15 @@
         >
           {{ splitOpen ? '关闭分屏' : (cardResources.length > 0 ? `分屏伴读 (${cardResources.length})` : '分屏伴读') }}
         </el-button>
+        <el-button
+          :type="currentCardNoteCount > 0 ? 'success' : 'default'"
+          plain
+          size="small"
+          :disabled="!currentCard"
+          @click="noteDrawerVisible = true"
+        >
+          {{ currentCardNoteCount > 0 ? `笔记 (${currentCardNoteCount})` : '笔记 (N)' }}
+        </el-button>
         <el-button plain size="small" @click="zenMode = !zenMode">
           {{ zenMode ? '退出专注' : '专注模式 (F)' }}
         </el-button>
@@ -141,6 +150,14 @@
         @close="splitOpen = false"
       />
     </div>
+
+    <CardNoteDrawer
+      v-model="noteDrawerVisible"
+      :card-id="currentCard?.cardId || null"
+      :card-front="currentCard?.frontContent"
+      :subject-name="currentCard?.subjectName"
+      @count-change="currentCardNoteCount = $event"
+    />
   </div>
 </template>
 
@@ -175,6 +192,7 @@ import {
   type CardThemeId
 } from '@/utils/cardTheme'
 import CardResourceStrip from './components/CardResourceStrip.vue'
+import CardNoteDrawer from './components/CardNoteDrawer.vue'
 import CardThemePicker from './components/CardThemePicker.vue'
 import ResourceSplitPane from './components/ResourceSplitPane.vue'
 import SplitResizeHandle from './components/SplitResizeHandle.vue'
@@ -202,6 +220,8 @@ const currentIndex = ref(0)
 const flipped = ref(false)
 const finished = ref(false)
 const zenMode = ref(false)
+const noteDrawerVisible = ref(false)
+const currentCardNoteCount = ref(0)
 const splitOpen = ref(false)
 const splitPinned = ref(false)
 const splitResizing = ref(false)
@@ -379,9 +399,11 @@ const goPrint = () => {
 const handleKeydown = (e: KeyboardEvent) => {
   const tag = (e.target as HTMLElement | null)?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+  if (noteDrawerVisible.value) return
   if (e.key === 'f' || e.key === 'F') { zenMode.value = !zenMode.value; return }
   if (e.key === 'Escape' && zenMode.value) { zenMode.value = false; return }
   if (finished.value || !currentCard.value || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); noteDrawerVisible.value = true; return }
   if (e.code === 'Space') { e.preventDefault(); toggleFlip() }
   else if (flipped.value && e.key === '1') rate(0)
   else if (flipped.value && e.key === '2') rate(1)

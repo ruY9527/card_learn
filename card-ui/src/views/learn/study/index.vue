@@ -124,12 +124,14 @@
           :ai-enabled="aiEnabled"
           :split-open="splitOpen"
           :resource-count="currentCardResources.length"
+          :note-count="currentCardNoteCount"
           v-model:theme-id="cardThemeId"
           v-model:texture-id="cardTextureId"
           @toggle-flip="flipped = !flipped"
           @favorite="handleFavorite"
           @deck="openDeckPicker"
           @open-ai="openAi('explain')"
+          @open-notes="openNoteDrawer"
           @toggle-split="toggleSplitPane"
         />
 
@@ -228,6 +230,14 @@
       :loading="smartFilterLoading"
       @apply="applySmartFilter"
     />
+
+    <CardNoteDrawer
+      v-model="noteDrawerVisible"
+      :card-id="currentCard.cardId || null"
+      :card-front="currentCard.frontContent"
+      :subject-name="currentCard.subjectName"
+      @count-change="currentCardNoteCount = $event"
+    />
   </div>
 </template>
 
@@ -253,6 +263,7 @@ import StudyShortcutHelpDialog from './components/StudyShortcutHelpDialog.vue'
 import StudySmartFilterDrawer from './components/StudySmartFilterDrawer.vue'
 import StudySidePanel from './components/StudySidePanel.vue'
 import CardResourceStrip from './components/CardResourceStrip.vue'
+import CardNoteDrawer from './components/CardNoteDrawer.vue'
 import ResourceSplitPane from './components/ResourceSplitPane.vue'
 import SplitResizeHandle from './components/SplitResizeHandle.vue'
 import { getCardResources } from '@/api/cardResource'
@@ -313,6 +324,12 @@ const targetDeckId = ref<number | undefined>(undefined)
 
 const aiQuota = ref<AiQuotaVO | null>(null)
 const aiDrawerVisible = ref(false)
+const noteDrawerVisible = ref(false)
+const currentCardNoteCount = ref(0)
+const openNoteDrawer = () => {
+  if (!currentCard.value?.cardId) return
+  noteDrawerVisible.value = true
+}
 const shortcutHelpVisible = ref(false)
 const zenMode = ref(false)
 const cardThemeId = ref<CardThemeId>(loadStoredCardTheme('paper'))
@@ -479,7 +496,9 @@ const loadCards = async () => {
     if (currentChapterId.value) params.chapterId = currentChapterId.value
     const res = await getCardList(params)
     cards.value = res.data?.records || res.data || []
-    currentIndex.value = 0
+    const targetCardId = route.query.cardId ? Number(route.query.cardId) : 0
+    const matchedIdx = targetCardId > 0 ? cards.value.findIndex((c) => Number(c.cardId) === targetCardId) : -1
+    currentIndex.value = matchedIdx >= 0 ? matchedIdx : 0
     flipped.value = false
     stageRef.value?.resetClozeState()
     loadFavoriteStates()
@@ -611,7 +630,7 @@ const markStatus = async (status: number) => {
 }
 
 useStudyShortcuts({
-  isDisabled: () => profileDialogVisible.value || deckPickerVisible.value || smartFilterVisible.value,
+  isDisabled: () => profileDialogVisible.value || deckPickerVisible.value || smartFilterVisible.value || noteDrawerVisible.value,
   onFlipOrReveal: () => {
     if (stageRef.value?.isClozeCard() && !stageRef.value?.revealAllBlanks) {
       stageRef.value?.revealAll()
@@ -631,6 +650,9 @@ useStudyShortcuts({
   },
   onToggleAi: () => {
     if (aiEnabled.value && currentCard.value.cardId) aiDrawerVisible.value = !aiDrawerVisible.value
+  },
+  onToggleNote: () => {
+    if (currentCard.value.cardId) noteDrawerVisible.value = !noteDrawerVisible.value
   },
   onToggleHelp: () => { shortcutHelpVisible.value = !shortcutHelpVisible.value }
 })

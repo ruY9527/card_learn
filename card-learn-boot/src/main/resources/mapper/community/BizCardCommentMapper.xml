@@ -123,7 +123,7 @@
         <if test="keyword != null and keyword != ''">
             AND (c.content LIKE CONCAT('%', #{keyword}, '%') OR card.front_content LIKE CONCAT('%', #{keyword}, '%'))
         </if>
-        ORDER BY c.comment_id ASC
+        ORDER BY COALESCE(c.update_time, c.create_time) DESC, c.comment_id DESC
     </select>
 
     <!-- 原子增减回复数（并发安全） -->
