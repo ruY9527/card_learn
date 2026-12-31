@@ -21,19 +21,15 @@ import com.card.learn.module.ai.discussion.model.vo.DiscussionSessionVO;
 import com.card.learn.module.ai.discussion.model.vo.DiscussionToCardsVO;
 import com.card.learn.module.ai.discussion.model.vo.DiscussionTurnResultVO;
 import com.card.learn.module.ai.discussion.service.IAiDiscussionService;
+import com.card.learn.module.ai.discussion.support.AiDiscussionParticipantSupport;
 import com.card.learn.module.ai.discussion.support.DiscussionPromptSupport;
 import com.card.learn.module.ai.model.dto.AiAdvancedPolicyDTO;
-import com.card.learn.module.ai.model.dto.AiCardDTO;
 import com.card.learn.module.ai.service.AiConfigService;
 import com.card.learn.module.ai.service.AiQuotaService;
 import com.card.learn.module.ai.service.IAiModelGatewayService;
-import com.card.learn.module.ai.support.AiCardJsonParser;
-import com.card.learn.module.ai.support.AiCardPersistSupport;
 import com.card.learn.module.ai.support.AiCompanionCacheSupport;
-import com.card.learn.module.ai.tutor.support.TutorContextBuilder;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.service.IBizCardService;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,12 +39,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.ThreadFactory;
 import java.util.function.Function;
 
 /**
@@ -60,9 +50,7 @@ import java.util.function.Function;
 public class AiDiscussionServiceImpl implements IAiDiscussionService {
 
     private static final String SCENE_MULTI_AGENT = "MULTI_AGENT";
-    private static final String SCENE_ARENA = "ARENA";
     private static final String SCENE_SUMMARY = "SUMMARY";
-    private static final String SCENE_CONVERT = "CONVERT";
 
     private static final String STATUS_IDLE = "IDLE";
     private static final String STATUS_RUNNING = "RUNNING";
@@ -78,19 +66,10 @@ public class AiDiscussionServiceImpl implements IAiDiscussionService {
     private final AiQuotaService aiQuotaService;
     private final AiCompanionCacheSupport cacheSupport;
     private final IBizCardService cardService;
-    private final AiCardJsonParser cardJsonParser;
-    private final AiCardPersistSupport cardPersistSupport;
     private final AiDiscussionConverter discussionConverter;
+    private final AiArenaCompareHelper arenaCompareHelper;
+    private final AiDiscussionCardExtractHelper cardExtractHelper;
     private final ObjectMapper objectMapper;
-
-    private final ExecutorService arenaExecutor = Executors.newFixedThreadPool(4, new ThreadFactory() {
-        @Override
-        public Thread newThread(Runnable r) {
-            Thread t = new Thread(r, "ai-arena-worker");
-            t.setDaemon(true);
-            return t;
-        }
-    });
 
     @Override
     public List<DiscussionSessionVO> listSessions(Long userId) {
@@ -123,7 +102,8 @@ public class AiDiscussionServiceImpl implements IAiDiscussionService {
 
         String scriptCode = (dto.getScriptCode() == null || dto.getScriptCode().trim().isEmpty())
                 ? "EXAM_TRIO" : dto.getScriptCode().trim().toUpperCase();
-        List<DiscussionParticipantDTO> participants = resolveParticipants(dto.getParticipants(), scriptCode, policy);
+        List<DiscussionParticipantDTO> participants = AiDiscussionParticipantSupport.resolveParticipants(
+                dto.getParticipants(), scriptCode, policy);
         if (participants.size() < 2) {
             throw new BusinessException("多 AI 协同对话至少需要 2 位 AI 参与席位");
         }
@@ -146,7 +126,7 @@ public class AiDiscussionServiceImpl implements IAiDiscussionService {
 
         String title = (dto.getTitle() != null && !dto.getTitle().trim().isEmpty())
                 ? dto.getTitle().trim()
-                : buildTitleFromTopic(topic);
+                : AiDiscussionParticipantSupport.buildTitleFromTopic(topic);
         if (title.length() > TITLE_MAX) {
             title = title.substring(0, TITLE_MAX);
         }
@@ -160,7 +140,7 @@ public class AiDiscussionServiceImpl implements IAiDiscussionService {
         session.setTopic(topic);
         session.setCardId(dto.getCardId());
         session.setSubjectId(subjectId);
-        session.setParticipantsJson(serializeParticipants(participants));
+        session.setParticipantsJson(AiDiscussionParticipantSupport.serializeParticipants(objectMapper, participants));
         session.setMaxRounds(maxRounds);
         session.setCurrentRound(0);
         session.setNextSpeakerIndex(0);
@@ -192,7 +172,8 @@ public class AiDiscussionServiceImpl implements IAiDiscussionService {
         AiAdvancedPolicyDTO.DiscussionPolicy policy = requireDiscussionEnabled();
         final BizAiDiscussionSession session = requireOwnedSession(userId, discussionId);
 
-        List<DiscussionParticipantDTO> participants = parseParticipants(session.getParticipantsJson());
+        List<DiscussionParticipantDTO> participants = AiDiscussionParticipantSupport.parseParticipants(
+                objectMapper, session.getParticipantsJson());
         if (participants.isEmpty()) {
             throw new BusinessException("当前圆桌未配置有效 AI 席位");
         }
@@ -236,7 +217,7 @@ public class AiDiscussionServiceImpl implements IAiDiscussionService {
         final DiscussionParticipantDTO speaker = participants.get(speakerIdx);
         final int roundNo = currentRound + 1;
         final List<BizAiDiscussionMessage> history = loadMessages(session.getDiscussionId());
-        final String cardContext = loadCardContext(session.getCardId());
+        final String cardContext = AiDiscussionParticipantSupport.loadCardContext(cardService, session.getCardId());
         final List<LlmChatRequest.Message> promptMessages = DiscussionPromptSupport.buildSpeakerMessages(
                 session, participants, speaker, history, cardContext, roundNo);
 
@@ -441,69 +422,7 @@ public class AiDiscussionServiceImpl implements IAiDiscussionService {
     public DiscussionToCardsVO extractCards(Long userId, Long discussionId, DiscussionToCardsDTO dto) {
         requireAiGlobalEnabled();
         BizAiDiscussionSession session = requireOwnedSession(userId, discussionId);
-        List<BizAiDiscussionMessage> history = loadMessages(session.getDiscussionId());
-        if (history.isEmpty()) {
-            throw new BusinessException("当前圆桌尚无发言记录，请先开展讨论后再提炼闪卡");
-        }
-        if (!aiQuotaService.tryConsume(userId)) {
-            throw new BusinessException("今日 AI 配额已用完，暂时无法提炼闪卡");
-        }
-        int maxCards = (dto != null && dto.getMaxCards() != null) ? dto.getMaxCards() : 3;
-        final List<LlmChatRequest.Message> messages = DiscussionPromptSupport.buildExtractCardsMessages(
-                session, history, maxCards);
-        long start = System.currentTimeMillis();
-        try {
-            IAiModelGatewayService.RoutedChatResult routed = gatewayService.executeWithFallback(
-                    SCENE_CONVERT, null, false,
-                    new Function<IAiModelGatewayService.ResolvedModelCandidate, LlmChatRequest>() {
-                        @Override
-                        public LlmChatRequest apply(IAiModelGatewayService.ResolvedModelCandidate cand) {
-                            return LlmChatRequest.builder()
-                                    .model(cand.getRuntimeConfig().getModel())
-                                    .messages(messages)
-                                    .temperature(0.2)
-                                    .maxTokens(2048)
-                                    .stream(Boolean.FALSE)
-                                    .build();
-                        }
-                    });
-            LlmChatResponse resp = routed.getResponse();
-            cacheSupport.recordUsage(userId, SCENE_CONVERT, session.getCardId(), routed.getProfileId(),
-                    routed.isFallbackUsed(), routed.getModelName(), resp, routed.getLatencyMs(), false, true, null);
-
-            List<AiCardDTO> cards = cardJsonParser.parseCards(resp == null ? "" : resp.getContent());
-            if (cards.isEmpty()) {
-                throw new BusinessException("未能从讨论内容中解析出有效闪卡");
-            }
-            for (AiCardDTO card : cards) {
-                if (card.getDifficultyLevel() == null || card.getDifficultyLevel() < 1 || card.getDifficultyLevel() > 3) {
-                    card.setDifficultyLevel(2);
-                }
-            }
-
-            Long targetSubjectId = (dto != null && dto.getSubjectId() != null)
-                    ? dto.getSubjectId() : session.getSubjectId();
-            boolean shouldSaveDraft = dto == null || !Boolean.FALSE.equals(dto.getSaveAsDraft());
-            boolean saved = false;
-            if (shouldSaveDraft && targetSubjectId != null) {
-                Map<String, Long> tagIdMap = cardPersistSupport.resolveTagIds(cards);
-                cardPersistSupport.saveDraftCards(targetSubjectId, userId, cards, tagIdMap);
-                saved = true;
-            }
-
-            DiscussionToCardsVO vo = new DiscussionToCardsVO();
-            vo.setDiscussionId(session.getDiscussionId());
-            vo.setSubjectId(targetSubjectId);
-            vo.setSavedToDraft(saved);
-            vo.setCardCount(cards.size());
-            vo.setCards(cards);
-            return vo;
-        } catch (RuntimeException e) {
-            aiQuotaService.refund(userId);
-            cacheSupport.recordUsage(userId, SCENE_CONVERT, session.getCardId(), null, false,
-                    null, null, System.currentTimeMillis() - start, false, false, e.getMessage());
-            throw e;
-        }
+        return cardExtractHelper.extractCards(userId, session, loadMessages(session.getDiscussionId()), dto);
     }
 
     @Override
@@ -520,181 +439,7 @@ public class AiDiscussionServiceImpl implements IAiDiscussionService {
         requireUser(userId);
         requireAiGlobalEnabled();
         requireDiscussionEnabled();
-        if (dto == null || dto.getPrompt() == null || dto.getPrompt().trim().isEmpty()) {
-            throw new BusinessException("请输入需要双模型同题对比的问题");
-        }
-        final String prompt = dto.getPrompt().trim();
-        if (prompt.length() > TOPIC_MAX) {
-            throw new BusinessException("问题内容不能超过 " + TOPIC_MAX + " 字");
-        }
-        int consumed = consumeQuotaUnits(userId, 2);
-        if (consumed < 2) {
-            refundQuotaUnits(userId, consumed);
-            throw new BusinessException("双模型竞技场需消耗 2 次今日配额，当前配额不足");
-        }
-
-        final String cardContext = loadCardContext(dto.getCardId());
-        final String stageInstruction = TutorContextBuilder.buildStageInstruction(dto.getStageCode());
-        final List<LlmChatRequest.Message> messages = new ArrayList<LlmChatRequest.Message>();
-        StringBuilder sys = new StringBuilder("你是专业的学习辅导导师，请针对学习者的问题给出清晰、准确、直击考点的结构化解答。");
-        if (stageInstruction != null && !stageInstruction.isEmpty()) {
-            sys.append("\n").append(stageInstruction);
-        }
-        if (cardContext != null && !cardContext.isEmpty()) {
-            sys.append("\n\n【关联知识点卡片】\n").append(cardContext);
-        }
-        messages.add(LlmChatRequest.Message.system(sys.toString()));
-        messages.add(LlmChatRequest.Message.user(prompt));
-
-        Future<ArenaCompareVO.SideResult> leftFuture = arenaExecutor.submit(new Callable<ArenaCompareVO.SideResult>() {
-            @Override
-            public ArenaCompareVO.SideResult call() {
-                return runArenaSide(userId, dto.getCardId(), dto.getLeftProfileId(), messages);
-            }
-        });
-        Future<ArenaCompareVO.SideResult> rightFuture = arenaExecutor.submit(new Callable<ArenaCompareVO.SideResult>() {
-            @Override
-            public ArenaCompareVO.SideResult call() {
-                return runArenaSide(userId, dto.getCardId(), dto.getRightProfileId(), messages);
-            }
-        });
-
-        ArenaCompareVO.SideResult left = awaitSide(leftFuture);
-        ArenaCompareVO.SideResult right = awaitSide(rightFuture);
-        if (!Boolean.TRUE.equals(left.getSuccess())) {
-            aiQuotaService.refund(userId);
-        }
-        if (!Boolean.TRUE.equals(right.getSuccess())) {
-            aiQuotaService.refund(userId);
-        }
-
-        ArenaCompareVO vo = new ArenaCompareVO();
-        vo.setPrompt(prompt);
-        vo.setLeft(left);
-        vo.setRight(right);
-        vo.setRemainingToday(aiQuotaService.getQuotaInfo(userId).getRemainingToday());
-        return vo;
-    }
-
-    private ArenaCompareVO.SideResult runArenaSide(Long userId, Long cardId, Long profileId,
-                                                   final List<LlmChatRequest.Message> messages) {
-        ArenaCompareVO.SideResult side = new ArenaCompareVO.SideResult();
-        side.setProfileId(profileId);
-        long start = System.currentTimeMillis();
-        try {
-            IAiModelGatewayService.RoutedChatResult routed = gatewayService.executeWithFallback(
-                    SCENE_ARENA, profileId, false,
-                    new Function<IAiModelGatewayService.ResolvedModelCandidate, LlmChatRequest>() {
-                        @Override
-                        public LlmChatRequest apply(IAiModelGatewayService.ResolvedModelCandidate cand) {
-                            return LlmChatRequest.builder()
-                                    .model(cand.getRuntimeConfig().getModel())
-                                    .messages(messages)
-                                    .temperature(cand.getSceneTemperature())
-                                    .maxTokens(cand.getSceneMaxTokens())
-                                    .stream(Boolean.FALSE)
-                                    .build();
-                        }
-                    });
-            LlmChatResponse resp = routed.getResponse();
-            cacheSupport.recordUsage(userId, SCENE_ARENA, cardId, routed.getProfileId(), routed.isFallbackUsed(),
-                    routed.getModelName(), resp, routed.getLatencyMs(), false, true, null);
-            side.setProfileId(routed.getProfileId());
-            side.setProfileName(routed.getProfileName());
-            side.setModelName(routed.getModelName());
-            side.setContent(resp == null ? "" : resp.getContent());
-            side.setTotalTokens(resp == null ? 0 : Math.max(0, resp.getTotalTokens()));
-            side.setLatencyMs(routed.getLatencyMs());
-            side.setFallbackUsed(routed.isFallbackUsed());
-            side.setSuccess(Boolean.TRUE);
-        } catch (Exception e) {
-            long costMs = System.currentTimeMillis() - start;
-            cacheSupport.recordUsage(userId, SCENE_ARENA, cardId, profileId, false,
-                    null, null, costMs, false, false, e.getMessage());
-            side.setSuccess(Boolean.FALSE);
-            side.setLatencyMs(costMs);
-            side.setTotalTokens(0);
-            side.setErrorMsg(e.getMessage() == null ? "模型调用失败" : e.getMessage());
-        }
-        return side;
-    }
-
-    private ArenaCompareVO.SideResult awaitSide(Future<ArenaCompareVO.SideResult> future) {
-        try {
-            return future.get();
-        } catch (Exception e) {
-            ArenaCompareVO.SideResult err = new ArenaCompareVO.SideResult();
-            err.setSuccess(Boolean.FALSE);
-            err.setErrorMsg("并发调用中断: " + e.getMessage());
-            err.setTotalTokens(0);
-            err.setLatencyMs(0L);
-            return err;
-        }
-    }
-
-    private List<DiscussionParticipantDTO> resolveParticipants(
-            List<DiscussionParticipantDTO> requested,
-            String scriptCode,
-            AiAdvancedPolicyDTO.DiscussionPolicy policy) {
-        List<DiscussionParticipantDTO> result = new ArrayList<DiscussionParticipantDTO>();
-        if (requested != null && !requested.isEmpty()) {
-            for (DiscussionParticipantDTO p : requested) {
-                if (p == null || p.getName() == null || p.getName().trim().isEmpty()) {
-                    continue;
-                }
-                DiscussionParticipantDTO copy = new DiscussionParticipantDTO();
-                copy.setName(p.getName().trim());
-                copy.setRoleKey(p.getRoleKey() == null ? "AGENT" : p.getRoleKey().trim());
-                copy.setPersonaPrompt(p.getPersonaPrompt() == null ? "" : p.getPersonaPrompt().trim());
-                copy.setProfileId(p.getProfileId());
-                copy.setModelLabel(p.getModelLabel());
-                result.add(copy);
-            }
-            if (!result.isEmpty()) {
-                return result;
-            }
-        }
-        if (policy.getScripts() != null) {
-            AiAdvancedPolicyDTO.DiscussionScriptItem matched = null;
-            for (AiAdvancedPolicyDTO.DiscussionScriptItem s : policy.getScripts()) {
-                if (s != null && scriptCode.equalsIgnoreCase(s.getCode())) {
-                    matched = s;
-                    break;
-                }
-            }
-            if (matched == null && !policy.getScripts().isEmpty()) {
-                matched = policy.getScripts().get(0);
-            }
-            if (matched != null && matched.getRoles() != null) {
-                for (AiAdvancedPolicyDTO.DiscussionRoleTemplate r : matched.getRoles()) {
-                    DiscussionParticipantDTO dto = new DiscussionParticipantDTO();
-                    dto.setName(r.getName());
-                    dto.setRoleKey(r.getRoleKey());
-                    dto.setPersonaPrompt(r.getPersonaPrompt());
-                    dto.setProfileId(r.getDefaultProfileId());
-                    result.add(dto);
-                }
-            }
-        }
-        return result;
-    }
-
-    private String loadCardContext(Long cardId) {
-        if (cardId == null) {
-            return "";
-        }
-        BizCard card = cardService.getById(cardId);
-        if (card == null) {
-            return "";
-        }
-        StringBuilder sb = new StringBuilder();
-        if (card.getFrontContent() != null && !card.getFrontContent().trim().isEmpty()) {
-            sb.append("正面问题：").append(card.getFrontContent().trim()).append("\n");
-        }
-        if (card.getBackContent() != null && !card.getBackContent().trim().isEmpty()) {
-            sb.append("参考答案：").append(card.getBackContent().trim());
-        }
-        return sb.toString();
+        return arenaCompareHelper.compareArena(userId, dto);
     }
 
     private void requireUser(Long userId) {
@@ -762,34 +507,9 @@ public class AiDiscussionServiceImpl implements IAiDiscussionService {
         }
     }
 
-    private String serializeParticipants(List<DiscussionParticipantDTO> list) {
-        try {
-            return objectMapper.writeValueAsString(list);
-        } catch (Exception e) {
-            return "[]";
-        }
-    }
-
-    private List<DiscussionParticipantDTO> parseParticipants(String json) {
-        if (json == null || json.trim().isEmpty()) {
-            return new ArrayList<DiscussionParticipantDTO>();
-        }
-        try {
-            List<DiscussionParticipantDTO> list = objectMapper.readValue(
-                    json, new TypeReference<List<DiscussionParticipantDTO>>() {});
-            return list == null ? new ArrayList<DiscussionParticipantDTO>() : list;
-        } catch (Exception e) {
-            return new ArrayList<DiscussionParticipantDTO>();
-        }
-    }
-
-    private String buildTitleFromTopic(String topic) {
-        String singleLine = topic.replaceAll("[\\r\\n]+", " ").trim();
-        return singleLine.length() > 36 ? singleLine.substring(0, 36) + "..." : singleLine;
-    }
-
     private DiscussionSessionVO toSessionVO(BizAiDiscussionSession entity) {
-        return discussionConverter.toSessionVO(entity, parseParticipants(entity.getParticipantsJson()));
+        return discussionConverter.toSessionVO(
+                entity, AiDiscussionParticipantSupport.parseParticipants(objectMapper, entity.getParticipantsJson()));
     }
 
     private DiscussionMessageVO toMessageVO(BizAiDiscussionMessage entity) {

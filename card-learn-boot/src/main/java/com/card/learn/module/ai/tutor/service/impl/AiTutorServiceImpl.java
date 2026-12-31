@@ -11,7 +11,6 @@ import com.card.learn.module.ai.service.AiConfigService;
 import com.card.learn.module.ai.service.AiQuotaService;
 import com.card.learn.module.ai.service.IAiModelGatewayService;
 import com.card.learn.module.ai.support.AiCompanionCacheSupport;
-import com.card.learn.module.ai.support.AiPromptTemplates;
 import com.card.learn.module.ai.support.RagContextRetriever;
 import com.card.learn.module.ai.tutor.mapper.BizAiTutorMessageMapper;
 import com.card.learn.module.ai.tutor.mapper.BizAiTutorSessionMapper;
@@ -26,13 +25,13 @@ import com.card.learn.module.ai.tutor.model.vo.TutorSessionVO;
 import com.card.learn.module.ai.tutor.service.IAiTutorService;
 import com.card.learn.module.ai.tutor.support.TutorContextBuilder;
 import com.card.learn.module.ai.tutor.support.TutorFormatSupport;
+import com.card.learn.module.ai.tutor.support.TutorSummarySupport;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.service.IBizCardService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -61,7 +60,6 @@ public class AiTutorServiceImpl implements IAiTutorService {
     private static final String ROLE_USER = "user";
     private static final String ROLE_ASSISTANT = "assistant";
     private static final String TUTOR_SCENE = "TUTOR";
-    private static final String SUMMARY_SCENE = "SUMMARY";
     private static final int CONTENT_MIN = 1;
     private static final int CONTENT_MAX = 2000;
     private static final int TITLE_MAX = 128;
@@ -172,15 +170,16 @@ public class AiTutorServiceImpl implements IAiTutorService {
                     TutorReplyVO reply = executeTurn(userId, sessionId, dto, true, new Consumer<String>() {
                         @Override
                         public void accept(String delta) {
-                            sendSseEvent(emitter, "delta", buildDeltaPayload(delta));
+                            TutorSummarySupport.sendSseEvent(emitter, objectMapper, "delta",
+                                    TutorSummarySupport.buildDeltaPayload(delta));
                         }
                     });
-                    sendSseEvent(emitter, "done", reply);
+                    TutorSummarySupport.sendSseEvent(emitter, objectMapper, "done", reply);
                     emitter.complete();
                 } catch (Exception e) {
                     Map<String, Object> err = new HashMap<String, Object>();
                     err.put("message", e.getMessage() == null ? "流式对话失败" : e.getMessage());
-                    sendSseEvent(emitter, "error", err);
+                    TutorSummarySupport.sendSseEvent(emitter, objectMapper, "error", err);
                     emitter.complete();
                 }
             }
@@ -284,7 +283,7 @@ public class AiTutorServiceImpl implements IAiTutorService {
         boolean quotaConsumed = false;
         LlmChatResponse response = null;
 
-        AiAdvancedPolicyDTO.ContextPolicy ctxPolicy = resolveContextPolicy();
+        AiAdvancedPolicyDTO.ContextPolicy ctxPolicy = TutorSummarySupport.resolveContextPolicy(gatewayService);
         final int windowTurns = ctxPolicy.getWindowTurns() > 0 ? ctxPolicy.getWindowTurns() : TutorContextBuilder.MAX_TURNS;
         final boolean useRag = dto == null || dto.getUseRag() == null || Boolean.TRUE.equals(dto.getUseRag());
         final boolean streamEnabled = preferStream && ctxPolicy.isStreamEnabled();
@@ -458,75 +457,9 @@ public class AiTutorServiceImpl implements IAiTutorService {
 
     private String runSummaryCompression(Long userId, final BizAiTutorSession session,
                                          final List<BizAiTutorMessage> messagesToCompress) {
-        if (messagesToCompress == null || messagesToCompress.isEmpty()) {
-            return session.getSummaryText();
-        }
-        final List<LlmChatRequest.Message> summaryMsgs = contextBuilder.buildSummaryMessages(
-                session.getSummaryText(), messagesToCompress);
-        long start = System.currentTimeMillis();
-        if (gatewayService != null) {
-            IAiModelGatewayService.RoutedChatResult res = gatewayService.executeWithFallback(
-                    SUMMARY_SCENE, null, true,
-                    new Function<IAiModelGatewayService.ResolvedModelCandidate, LlmChatRequest>() {
-                        @Override
-                        public LlmChatRequest apply(IAiModelGatewayService.ResolvedModelCandidate cand) {
-                            return LlmChatRequest.builder()
-                                    .model(cand.getRuntimeConfig().getModel())
-                                    .messages(summaryMsgs)
-                                    .temperature(0.2)
-                                    .maxTokens(512)
-                                    .stream(Boolean.FALSE)
-                                    .build();
-                        }
-                    });
-            LlmChatResponse resp = res.getResponse();
-            cacheSupport.recordUsage(userId, SUMMARY_SCENE, session.getCardId(), res.getProfileId(), res.isFallbackUsed(),
-                    res.getModelName(), resp, System.currentTimeMillis() - start, false, true, null);
-            return resp == null ? null : resp.getContent();
-        }
-        LlmRuntimeConfig cfg = aiConfigService.getRequiredRuntimeConfig();
-        LlmChatRequest req = LlmChatRequest.builder()
-                .model(cfg.getModel())
-                .messages(summaryMsgs)
-                .temperature(0.2)
-                .maxTokens(512)
-                .stream(Boolean.FALSE)
-                .build();
-        LlmChatResponse resp = llmClient.chat(cfg, req);
-        cacheSupport.recordUsage(userId, SUMMARY_SCENE, session.getCardId(),
-                resp.getModel() != null ? resp.getModel() : cfg.getModel(),
-                resp, System.currentTimeMillis() - start, false, true, null);
-        return resp.getContent();
-    }
-
-    private AiAdvancedPolicyDTO.ContextPolicy resolveContextPolicy() {
-        if (gatewayService != null) {
-            try {
-                AiAdvancedPolicyDTO policy = gatewayService.getPolicy();
-                if (policy != null && policy.getContextPolicy() != null) {
-                    return policy.getContextPolicy();
-                }
-            } catch (Exception ignored) {
-                // 使用默认策略兜底
-            }
-        }
-        return new AiAdvancedPolicyDTO().getContextPolicy();
-    }
-
-    private Map<String, Object> buildDeltaPayload(String delta) {
-        Map<String, Object> payload = new HashMap<String, Object>();
-        payload.put("text", delta == null ? "" : delta);
-        return payload;
-    }
-
-    private void sendSseEvent(SseEmitter emitter, String eventName, Object data) {
-        try {
-            emitter.send(SseEmitter.event()
-                    .name(eventName)
-                    .data(objectMapper.writeValueAsString(data), MediaType.APPLICATION_JSON));
-        } catch (Exception ignored) {
-            // 客户端断开连接时静默忽略
-        }
+        return TutorSummarySupport.runSummaryCompression(
+                userId, session, messagesToCompress, contextBuilder,
+                gatewayService, aiConfigService, llmClient, cacheSupport);
     }
 
     private Long requireUser(Long userId) {
@@ -571,28 +504,6 @@ public class AiTutorServiceImpl implements IAiTutorService {
     }
 
     private String buildSystemPrompt(BizAiTutorSession session, RagContextRetriever.RagBundle rag, String stageCode) {
-        String front = null;
-        String back = null;
-        if (session.getCardId() != null) {
-            BizCard card = cardService.getById(session.getCardId());
-            if (card != null) {
-                front = card.getFrontContent();
-                back = card.getBackContent();
-            }
-        }
-        String basePrompt = AiPromptTemplates.tutorSystemPrompt(session.getMode(), front, back,
-                rag == null ? "" : rag.getContextText());
-        String stageInstruction = TutorContextBuilder.buildStageInstruction(resolveStageCode(session, stageCode));
-        return basePrompt + "\n\n" + stageInstruction;
-    }
-
-    /**
-     * 解析当前会话学段编码（v6.4）：优先使用前端透传学段，未传入时安全回退 POSTGRAD。
-     */
-    private String resolveStageCode(BizAiTutorSession session, String stageCode) {
-        if (stageCode != null && !stageCode.trim().isEmpty()) {
-            return stageCode.trim().toUpperCase();
-        }
-        return "POSTGRAD";
+        return TutorSummarySupport.buildSystemPrompt(cardService, session, rag, stageCode);
     }
 }

@@ -23,6 +23,10 @@ import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
 import com.card.learn.module.question.service.impl.QuestionAiBridgeServiceImpl;
 import com.card.learn.module.question.service.impl.QuestionBankServiceImpl;
+import com.card.learn.module.question.service.impl.QuestionDrillHelper;
+import com.card.learn.module.question.service.impl.QuestionImportAndLinkHelper;
+import com.card.learn.module.question.service.impl.QuestionSourceMaterialHelper;
+import com.card.learn.module.question.support.QuestionHydrationSupport;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -82,20 +86,25 @@ class QuestionBankServiceTest {
 
     @BeforeEach
     void setUp() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        QuestionHydrationSupport hydrationSupport = new QuestionHydrationSupport(
+                sourceMapper, materialMapper, questionMapper, cardRelMapper, userStatMapper,
+                questionConverter, cardService, subjectService, userProgressService, objectMapper
+        );
+        QuestionSourceMaterialHelper sourceMaterialHelper = new QuestionSourceMaterialHelper(
+                sourceMapper, materialMapper, questionMapper, questionConverter, subjectService, hydrationSupport
+        );
+        QuestionDrillHelper drillHelper = new QuestionDrillHelper(
+                sourceMapper, questionMapper, cardRelMapper, attemptMapper, userStatMapper,
+                questionConverter, cardService, userProgressService, hydrationSupport
+        );
+        QuestionImportAndLinkHelper importAndLinkHelper = new QuestionImportAndLinkHelper(
+                questionMapper, cardRelMapper, paperQuestionMapper, cardService, examPaperService,
+                hydrationSupport, objectMapper
+        );
         service = new QuestionBankServiceImpl(
-                sourceMapper,
-                materialMapper,
-                questionMapper,
-                cardRelMapper,
-                attemptMapper,
-                userStatMapper,
-                paperQuestionMapper,
-                questionConverter,
-                cardService,
-                subjectService,
-                userProgressService,
-                examPaperService,
-                new ObjectMapper()
+                sourceMapper, questionMapper, cardRelMapper,
+                hydrationSupport, sourceMaterialHelper, drillHelper, importAndLinkHelper
         );
     }
 
