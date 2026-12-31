@@ -8,17 +8,22 @@ import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.model.entity.BizSubject;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.service.IBizSubjectService;
+import com.card.learn.module.learning.model.dto.ExamQuestionSaveDTO;
 import com.card.learn.module.learning.model.entity.BizUserProgress;
 import com.card.learn.module.learning.service.IBizUserProgressService;
+import com.card.learn.module.learning.service.IExamPaperService;
 import com.card.learn.module.question.converter.QuestionConverter;
+import com.card.learn.module.question.mapper.BizExamPaperQuestionMapper;
 import com.card.learn.module.question.mapper.BizQuestionAttemptMapper;
 import com.card.learn.module.question.mapper.BizQuestionCardRelMapper;
 import com.card.learn.module.question.mapper.BizQuestionMapper;
 import com.card.learn.module.question.mapper.BizQuestionMaterialMapper;
 import com.card.learn.module.question.mapper.BizQuestionSourceMapper;
 import com.card.learn.module.question.mapper.BizUserQuestionStatMapper;
+import com.card.learn.module.question.model.dto.PaperImportFromBankDTO;
 import com.card.learn.module.question.model.dto.QuestionAttemptDTO;
 import com.card.learn.module.question.model.dto.QuestionCardRelDTO;
+import com.card.learn.module.question.model.dto.QuestionImportDTO;
 import com.card.learn.module.question.model.dto.QuestionMaterialSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionOptionDTO;
 import com.card.learn.module.question.model.dto.QuestionQueryDTO;
@@ -26,17 +31,21 @@ import com.card.learn.module.question.model.dto.QuestionRelAuditBatchDTO;
 import com.card.learn.module.question.model.dto.QuestionSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionSourceSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionStatUpdateDTO;
+import com.card.learn.module.question.model.entity.BizExamPaperQuestion;
 import com.card.learn.module.question.model.entity.BizQuestion;
 import com.card.learn.module.question.model.entity.BizQuestionAttempt;
 import com.card.learn.module.question.model.entity.BizQuestionCardRel;
 import com.card.learn.module.question.model.entity.BizQuestionMaterial;
 import com.card.learn.module.question.model.entity.BizQuestionSource;
 import com.card.learn.module.question.model.entity.BizUserQuestionStat;
+import com.card.learn.module.question.model.vo.CardExamMetaVO;
 import com.card.learn.module.question.model.vo.CardQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
+import com.card.learn.module.question.model.vo.QuestionImportPreviewVO;
 import com.card.learn.module.question.model.vo.QuestionMaterialVO;
+import com.card.learn.module.question.model.vo.QuestionMistakeStatsVO;
 import com.card.learn.module.question.model.vo.QuestionSourceVO;
 import com.card.learn.module.question.model.vo.QuestionUserStatVO;
 import com.card.learn.module.question.model.vo.QuestionVO;
@@ -104,10 +113,12 @@ public class QuestionBankServiceImpl implements IQuestionBankService {
     private final BizQuestionCardRelMapper cardRelMapper;
     private final BizQuestionAttemptMapper attemptMapper;
     private final BizUserQuestionStatMapper userStatMapper;
+    private final BizExamPaperQuestionMapper paperQuestionMapper;
     private final QuestionConverter questionConverter;
     private final IBizCardService cardService;
     private final IBizSubjectService subjectService;
     private final IBizUserProgressService userProgressService;
+    private final IExamPaperService examPaperService;
     private final ObjectMapper objectMapper;
 
     // ================= 题源管理 =================
@@ -213,6 +224,7 @@ public class QuestionBankServiceImpl implements IQuestionBankService {
         }
         Map<Long, String> subjectMap = loadSubjectNameMap();
         Map<Long, BizQuestionSource> sourceMap = loadSourcesByIds(extractMaterialSourceIds(list));
+        Map<Long, Integer> materialCounts = loadMaterialQuestionCounts();
         List<QuestionMaterialVO> result = new ArrayList<QuestionMaterialVO>(list.size());
         for (BizQuestionMaterial item : list) {
             QuestionMaterialVO vo = questionConverter.toMaterialVO(item);
@@ -222,6 +234,7 @@ public class QuestionBankServiceImpl implements IQuestionBankService {
             if (item.getSourceId() != null && sourceMap.containsKey(item.getSourceId())) {
                 vo.setSourceName(sourceMap.get(item.getSourceId()).getSourceName());
             }
+            vo.setQuestionCount(materialCounts.getOrDefault(item.getMaterialId(), 0));
             result.add(vo);
         }
         return result;
@@ -840,6 +853,585 @@ public class QuestionBankServiceImpl implements IQuestionBankService {
         return vo;
     }
 
+    // ================= v7.3 增强扩展实现 =================
+
+    @Override
+    public Map<Long, CardExamMetaVO> getCardExamMetaMap(List<Long> cardIds) {
+        if (cardIds == null || cardIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<Map<String, Object>> rows = questionMapper.selectCardExamMetaRows(cardIds);
+        if (rows == null || rows.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<Long, Set<Long>> cardTotalQs = new HashMap<Long, Set<Long>>();
+        Map<Long, Set<Long>> cardRealExamQs = new HashMap<Long, Set<Long>>();
+        Map<Long, TreeSet<Integer>> cardYears = new HashMap<Long, TreeSet<Integer>>();
+
+        for (Map<String, Object> row : rows) {
+            Object cidObj = row.get("cardId");
+            Object qidObj = row.get("questionId");
+            if (cidObj == null || qidObj == null) {
+                continue;
+            }
+            Long cid = Long.valueOf(cidObj.toString());
+            Long qid = Long.valueOf(qidObj.toString());
+            String sourceType = row.get("sourceType") == null ? null : row.get("sourceType").toString();
+            Integer examYear = row.get("examYear") == null ? null : Integer.valueOf(row.get("examYear").toString());
+
+            Set<Long> totalSet = cardTotalQs.get(cid);
+            if (totalSet == null) {
+                totalSet = new HashSet<Long>();
+                cardTotalQs.put(cid, totalSet);
+            }
+            totalSet.add(qid);
+
+            if (sourceType != null && REAL_EXAM_SOURCE_TYPES.contains(sourceType)) {
+                Set<Long> examSet = cardRealExamQs.get(cid);
+                if (examSet == null) {
+                    examSet = new HashSet<Long>();
+                    cardRealExamQs.put(cid, examSet);
+                }
+                examSet.add(qid);
+                if (examYear != null) {
+                    TreeSet<Integer> years = cardYears.get(cid);
+                    if (years == null) {
+                        years = new TreeSet<Integer>(Collections.reverseOrder());
+                        cardYears.put(cid, years);
+                    }
+                    years.add(examYear);
+                }
+            }
+        }
+
+        Map<Long, CardExamMetaVO> result = new HashMap<Long, CardExamMetaVO>();
+        for (Map.Entry<Long, Set<Long>> entry : cardTotalQs.entrySet()) {
+            Long cid = entry.getKey();
+            CardExamMetaVO meta = new CardExamMetaVO();
+            meta.setCardId(cid);
+            meta.setTotalCount(entry.getValue().size());
+            Set<Long> realSet = cardRealExamQs.get(cid);
+            meta.setRealExamCount(realSet == null ? 0 : realSet.size());
+            TreeSet<Integer> years = cardYears.get(cid);
+            if (years != null && !years.isEmpty()) {
+                meta.setExamYears(new ArrayList<Integer>(years));
+                meta.setLatestExamYear(years.first());
+            } else {
+                meta.setExamYears(Collections.<Integer>emptyList());
+            }
+            result.put(cid, meta);
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void demoteCardForReview(Long cardId, Long userId) {
+        if (userId == null) {
+            throw new BusinessException("请先登录");
+        }
+        if (cardId == null || cardService.getById(cardId) == null) {
+            throw new BusinessException("知识卡片不存在");
+        }
+        BizUserProgress existing = userProgressService.getByUserIdAndCardId(userId, cardId);
+        BizUserProgress progress = existing != null ? existing : new BizUserProgress();
+        progress.setUserId(userId);
+        progress.setCardId(cardId);
+        progress.setStatus(0);
+        progress.setLastQuality(1);
+        progress.setFailStreak((existing != null && existing.getFailStreak() != null ? existing.getFailStreak() : 0) + 1);
+        progress.setNextReviewTime(LocalDateTime.now());
+        progress.setIntervalDays(1);
+        userProgressService.updateProgress(progress);
+    }
+
+    @Override
+    public List<QuestionVO> getRelatedQuestions(Long questionId, Long userId, int limit) {
+        BizQuestion current = questionMapper.selectById(questionId);
+        if (current == null) {
+            throw new BusinessException("题目不存在");
+        }
+        int safeLimit = limit <= 0 ? 5 : Math.min(limit, 15);
+        LinkedHashMap<Long, BizQuestion> collected = new LinkedHashMap<Long, BizQuestion>();
+
+        // 1. 优先同母题/变式家族
+        Long familyRootId = current.getParentQuestionId() != null ? current.getParentQuestionId() : current.getQuestionId();
+        List<BizQuestion> family = questionMapper.selectList(new LambdaQueryWrapper<BizQuestion>()
+                .eq(BizQuestion::getStatus, "0")
+                .and(w -> w.eq(BizQuestion::getParentQuestionId, familyRootId)
+                        .or().eq(BizQuestion::getQuestionId, familyRootId))
+                .ne(BizQuestion::getQuestionId, questionId)
+                .last("LIMIT " + safeLimit));
+        if (family != null) {
+            for (BizQuestion q : family) {
+                collected.put(q.getQuestionId(), q);
+            }
+        }
+
+        // 2. 不足时补充共享同一核心知识卡片的题目
+        if (collected.size() < safeLimit) {
+            List<BizQuestionCardRel> myRels = cardRelMapper.selectByQuestionIds(Collections.singletonList(questionId), true);
+            Set<Long> primaryCardIds = new LinkedHashSet<Long>();
+            for (BizQuestionCardRel r : myRels) {
+                if ("PRIMARY".equals(r.getRelationRole())) {
+                    primaryCardIds.add(r.getCardId());
+                }
+            }
+            if (primaryCardIds.isEmpty()) {
+                for (BizQuestionCardRel r : myRels) {
+                    primaryCardIds.add(r.getCardId());
+                }
+            }
+            for (Long cid : primaryCardIds) {
+                if (collected.size() >= safeLimit) {
+                    break;
+                }
+                List<BizQuestion> sameCardQs = questionMapper.selectQuestionsByCardId(cid);
+                if (sameCardQs != null) {
+                    for (BizQuestion q : sameCardQs) {
+                        if (!q.getQuestionId().equals(questionId) && !collected.containsKey(q.getQuestionId())) {
+                            collected.put(q.getQuestionId(), q);
+                            if (collected.size() >= safeLimit) {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return hydrateQuestions(new ArrayList<BizQuestion>(collected.values()), userId, false);
+    }
+
+    @Override
+    public QuestionMistakeStatsVO getMistakeStats(Long userId) {
+        QuestionMistakeStatsVO vo = new QuestionMistakeStatsVO();
+        vo.setTotalWrong(0);
+        vo.setByReason(Collections.<QuestionMistakeStatsVO.MistakeBucketVO>emptyList());
+        vo.setBySubject(Collections.<QuestionMistakeStatsVO.MistakeBucketVO>emptyList());
+        if (userId == null) {
+            return vo;
+        }
+        List<BizUserQuestionStat> wrongStats = userStatMapper.selectList(
+                new LambdaQueryWrapper<BizUserQuestionStat>()
+                        .eq(BizUserQuestionStat::getUserId, userId)
+                        .eq(BizUserQuestionStat::getLastIsCorrect, 0));
+        if (wrongStats == null || wrongStats.isEmpty()) {
+            return vo;
+        }
+        vo.setTotalWrong(wrongStats.size());
+
+        Map<String, String> reasonLabels = new LinkedHashMap<String, String>();
+        reasonLabels.put("CONCEPT_BLUR", "概念模糊");
+        reasonLabels.put("TRAP_OPTION", "误入干扰项");
+        reasonLabels.put("CALC_ERROR", "计算/推导失误");
+        reasonLabels.put("FORGOT", "公式/细节遗忘");
+        reasonLabels.put("CARELESS", "审题粗心");
+        reasonLabels.put("UNCLASSIFIED", "未归类错因");
+
+        Map<String, Integer> reasonCounts = new LinkedHashMap<String, Integer>();
+        for (String key : reasonLabels.keySet()) {
+            reasonCounts.put(key, 0);
+        }
+
+        Set<Long> qIds = new HashSet<Long>();
+        for (BizUserQuestionStat s : wrongStats) {
+            qIds.add(s.getQuestionId());
+            String r = StringUtils.hasText(s.getLastMistakeReason())
+                    ? s.getLastMistakeReason().trim().toUpperCase(Locale.ROOT) : "UNCLASSIFIED";
+            if (!reasonCounts.containsKey(r)) {
+                r = "UNCLASSIFIED";
+            }
+            reasonCounts.put(r, reasonCounts.get(r) + 1);
+        }
+
+        List<QuestionMistakeStatsVO.MistakeBucketVO> byReason = new ArrayList<QuestionMistakeStatsVO.MistakeBucketVO>();
+        for (Map.Entry<String, Integer> entry : reasonCounts.entrySet()) {
+            if (entry.getValue() > 0) {
+                QuestionMistakeStatsVO.MistakeBucketVO b = new QuestionMistakeStatsVO.MistakeBucketVO();
+                b.setKey(entry.getKey());
+                b.setLabel(reasonLabels.get(entry.getKey()));
+                b.setCount(entry.getValue());
+                byReason.add(b);
+            }
+        }
+        vo.setByReason(byReason);
+
+        Map<Long, String> subjectMap = loadSubjectNameMap();
+        List<BizQuestion> questions = questionMapper.selectBatchIds(qIds);
+        Map<Long, Integer> subjectCounts = new HashMap<Long, Integer>();
+        if (questions != null) {
+            for (BizQuestion q : questions) {
+                if (q.getSubjectId() != null) {
+                    subjectCounts.put(q.getSubjectId(), subjectCounts.getOrDefault(q.getSubjectId(), 0) + 1);
+                }
+            }
+        }
+        List<QuestionMistakeStatsVO.MistakeBucketVO> bySubject = new ArrayList<QuestionMistakeStatsVO.MistakeBucketVO>();
+        for (Map.Entry<Long, Integer> entry : subjectCounts.entrySet()) {
+            QuestionMistakeStatsVO.MistakeBucketVO b = new QuestionMistakeStatsVO.MistakeBucketVO();
+            b.setKey(String.valueOf(entry.getKey()));
+            b.setLabel(subjectMap.getOrDefault(entry.getKey(), "科目 #" + entry.getKey()));
+            b.setCount(entry.getValue());
+            bySubject.add(b);
+        }
+        Collections.sort(bySubject, new Comparator<QuestionMistakeStatsVO.MistakeBucketVO>() {
+            @Override
+            public int compare(QuestionMistakeStatsVO.MistakeBucketVO a, QuestionMistakeStatsVO.MistakeBucketVO b) {
+                return Integer.compare(b.getCount(), a.getCount());
+            }
+        });
+        vo.setBySubject(bySubject);
+        return vo;
+    }
+
+    @Override
+    public QuestionImportPreviewVO previewImport(QuestionImportDTO dto) {
+        List<QuestionSaveDTO> parsed = parseImportPayload(dto);
+        return evaluateImportItems(parsed);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public QuestionImportPreviewVO commitImport(Long userId, QuestionImportDTO dto) {
+        List<QuestionSaveDTO> parsed = parseImportPayload(dto);
+        QuestionImportPreviewVO preview = evaluateImportItems(parsed);
+        int imported = 0;
+        int suggested = 0;
+        boolean autoSuggest = dto != null && Boolean.TRUE.equals(dto.getAutoSuggestCards());
+
+        for (QuestionImportPreviewVO.ImportItemResult item : preview.getItems()) {
+            if (!"READY".equals(item.getStatus()) || item.getQuestion() == null) {
+                continue;
+            }
+            QuestionVO created = createQuestion(userId, item.getQuestion());
+            item.setStatus("IMPORTED");
+            item.setMessage("导入成功 #" + created.getQuestionId());
+            imported++;
+            if (autoSuggest && (item.getQuestion().getCardLinks() == null || item.getQuestion().getCardLinks().isEmpty())) {
+                List<QuestionCardLinkVO> links = suggestCardLinks(created.getQuestionId(), 2, true, userId);
+                suggested += links.size();
+            }
+        }
+        preview.setImportedCount(imported);
+        preview.setSuggestedLinksCount(suggested);
+        return preview;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Integer> batchSuggestUnlinkedQuestions(Long subjectId, int maxQuestions, Long userId) {
+        int safeLimit = maxQuestions <= 0 ? 30 : Math.min(maxQuestions, 100);
+        List<Long> unlinkedIds = questionMapper.selectUnlinkedQuestionIds(subjectId, safeLimit);
+        int processed = 0;
+        int totalSuggestions = 0;
+        if (unlinkedIds != null) {
+            for (Long qid : unlinkedIds) {
+                List<QuestionCardLinkVO> list = suggestCardLinks(qid, 2, true, userId);
+                processed++;
+                totalSuggestions += list.size();
+            }
+        }
+        Map<String, Integer> result = new HashMap<String, Integer>();
+        result.put("processedQuestions", processed);
+        result.put("createdSuggestions", totalSuggestions);
+        return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int importQuestionsToExamPaper(Long paperId, PaperImportFromBankDTO dto) {
+        if (paperId == null) {
+            throw new BusinessException("请指定目标试卷 ID");
+        }
+        if (dto == null || dto.getQuestionIds() == null || dto.getQuestionIds().isEmpty()) {
+            throw new BusinessException("请至少选择一道题库题目");
+        }
+        List<BizQuestion> questions = questionMapper.selectBatchIds(dto.getQuestionIds());
+        if (questions == null || questions.isEmpty()) {
+            throw new BusinessException("未找到选中的题库题目");
+        }
+        Map<Long, BizQuestion> qMap = new HashMap<Long, BizQuestion>();
+        for (BizQuestion q : questions) {
+            qMap.put(q.getQuestionId(), q);
+        }
+
+        // 查找每题主考卡片作为 relatedCardId
+        List<BizQuestionCardRel> rels = cardRelMapper.selectByQuestionIds(dto.getQuestionIds(), true);
+        Map<Long, Long> primaryCardMap = new HashMap<Long, Long>();
+        if (rels != null) {
+            for (BizQuestionCardRel r : rels) {
+                if (!primaryCardMap.containsKey(r.getQuestionId()) || "PRIMARY".equals(r.getRelationRole())) {
+                    primaryCardMap.put(r.getQuestionId(), r.getCardId());
+                }
+            }
+        }
+
+        BigDecimal score = dto.getDefaultScore() != null && dto.getDefaultScore().compareTo(BigDecimal.ZERO) > 0
+                ? dto.getDefaultScore() : new BigDecimal("2.0");
+        List<ExamQuestionSaveDTO> toAdd = new ArrayList<ExamQuestionSaveDTO>();
+        List<Long> orderedIds = new ArrayList<Long>();
+        for (Long qid : dto.getQuestionIds()) {
+            BizQuestion q = qMap.get(qid);
+            if (q == null) {
+                continue;
+            }
+            ExamQuestionSaveDTO eq = new ExamQuestionSaveDTO();
+            eq.setSubjectId(q.getSubjectId());
+            eq.setChapterId(q.getChapterId());
+            eq.setRelatedCardId(primaryCardMap.get(qid));
+            eq.setQuestionType(mapBankTypeToExamType(q.getQuestionType()));
+            eq.setStem(q.getStem());
+            eq.setOptionsJson(q.getOptionsJson());
+            eq.setAnswer(q.getAnswer());
+            eq.setAnalysis(q.getAnalysis());
+            eq.setScore(score);
+            toAdd.add(eq);
+            orderedIds.add(qid);
+        }
+        int added = examPaperService.addQuestions(paperId, toAdd);
+
+        Long existingCnt = paperQuestionMapper.selectCount(new LambdaQueryWrapper<BizExamPaperQuestion>()
+                .eq(BizExamPaperQuestion::getPaperId, paperId));
+        int baseNo = existingCnt == null ? 0 : existingCnt.intValue();
+        for (int i = 0; i < orderedIds.size(); i++) {
+            Long qid = orderedIds.get(i);
+            Long exists = paperQuestionMapper.selectCount(new LambdaQueryWrapper<BizExamPaperQuestion>()
+                    .eq(BizExamPaperQuestion::getPaperId, paperId)
+                    .eq(BizExamPaperQuestion::getQuestionId, qid));
+            if (exists == null || exists == 0) {
+                BizExamPaperQuestion link = new BizExamPaperQuestion();
+                link.setPaperId(paperId);
+                link.setQuestionId(qid);
+                link.setQuestionNo(baseNo + i + 1);
+                link.setScore(score);
+                link.setSectionTitle(dto.getSectionTitle());
+                paperQuestionMapper.insert(link);
+            }
+        }
+        return added;
+    }
+
+    /**
+     * 轻量 Markdown 题目批量解析器（支持 --- 分隔块，包级/公开便于单测）
+     */
+    public static List<QuestionSaveDTO> parseMarkdownQuestions(String raw, Long defaultSubjectId, Long defaultSourceId) {
+        if (!StringUtils.hasText(raw)) {
+            return Collections.emptyList();
+        }
+        String[] blocks = raw.split("(?m)^\\s*---\\s*$");
+        List<QuestionSaveDTO> list = new ArrayList<QuestionSaveDTO>();
+        Pattern optPattern = Pattern.compile("^([A-H])[\\.、:：\\)\\s]+(.+)$");
+        for (String block : blocks) {
+            String trimmed = block.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            QuestionSaveDTO q = new QuestionSaveDTO();
+            q.setSubjectId(defaultSubjectId);
+            q.setSourceId(defaultSourceId);
+            q.setQuestionType("SINGLE");
+            q.setDifficultyLevel(3);
+
+            List<QuestionOptionDTO> options = new ArrayList<QuestionOptionDTO>();
+            StringBuilder stemBuf = new StringBuilder();
+            StringBuilder analysisBuf = new StringBuilder();
+            boolean inAnalysis = false;
+
+            String[] lines = trimmed.split("\\r?\\n");
+            for (String rawLine : lines) {
+                String line = rawLine.trim();
+                if (line.isEmpty()) {
+                    continue;
+                }
+                if (line.startsWith("题型：") || line.startsWith("题型:")) {
+                    String val = line.substring(3).trim().toUpperCase(Locale.ROOT);
+                    if (val.contains("多选") || "MULTIPLE".equals(val)) {
+                        q.setQuestionType("MULTIPLE");
+                    } else if (val.contains("判断") || "JUDGE".equals(val)) {
+                        q.setQuestionType("JUDGE");
+                    } else if (val.contains("填空") || "FILL_BLANK".equals(val)) {
+                        q.setQuestionType("FILL_BLANK");
+                    } else if (val.contains("简答") || val.contains("综合") || "ESSAY".equals(val)) {
+                        q.setQuestionType("ESSAY");
+                    } else {
+                        q.setQuestionType("SINGLE");
+                    }
+                    continue;
+                }
+                if (line.startsWith("答案：") || line.startsWith("答案:")) {
+                    q.setAnswer(line.substring(3).trim());
+                    inAnalysis = false;
+                    continue;
+                }
+                if (line.startsWith("出处：") || line.startsWith("出处:")) {
+                    q.setSourceDetail(line.substring(3).trim());
+                    continue;
+                }
+                if (line.startsWith("难度：") || line.startsWith("难度:")) {
+                    try {
+                        q.setDifficultyLevel(Integer.valueOf(line.substring(3).trim()));
+                    } catch (Exception ignored) {
+                        q.setDifficultyLevel(3);
+                    }
+                    continue;
+                }
+                if (line.startsWith("解析：") || line.startsWith("解析:")) {
+                    inAnalysis = true;
+                    String rest = line.substring(3).trim();
+                    if (!rest.isEmpty()) {
+                        analysisBuf.append(rest);
+                    }
+                    continue;
+                }
+                if (inAnalysis) {
+                    if (analysisBuf.length() > 0) {
+                        analysisBuf.append('\n');
+                    }
+                    analysisBuf.append(line);
+                    continue;
+                }
+                Matcher om = optPattern.matcher(line);
+                if (om.matches()) {
+                    QuestionOptionDTO opt = new QuestionOptionDTO();
+                    opt.setKey(om.group(1));
+                    opt.setText(om.group(2).trim());
+                    options.add(opt);
+                    continue;
+                }
+                String cleanStemLine = line.replaceFirst("^#{1,4}\\s*", "");
+                if (stemBuf.length() > 0) {
+                    stemBuf.append('\n');
+                }
+                stemBuf.append(cleanStemLine);
+            }
+            q.setStem(stemBuf.toString().trim());
+            q.setOptions(options);
+            q.setAnalysis(analysisBuf.toString().trim());
+            if ("SINGLE".equals(q.getQuestionType()) && q.getAnswer() != null && q.getAnswer().contains(",")) {
+                q.setQuestionType("MULTIPLE");
+            }
+            list.add(q);
+        }
+        return list;
+    }
+
+    private List<QuestionSaveDTO> parseImportPayload(QuestionImportDTO dto) {
+        if (dto == null) {
+            throw new BusinessException("导入参数不能为空");
+        }
+        if (dto.getItems() != null && !dto.getItems().isEmpty()) {
+            for (QuestionSaveDTO item : dto.getItems()) {
+                if (item.getSubjectId() == null) {
+                    item.setSubjectId(dto.getDefaultSubjectId());
+                }
+                if (item.getSourceId() == null) {
+                    item.setSourceId(dto.getDefaultSourceId());
+                }
+            }
+            return dto.getItems();
+        }
+        if (!StringUtils.hasText(dto.getRawContent())) {
+            throw new BusinessException("请粘贴要导入的 JSON 或 Markdown 题目内容");
+        }
+        String fmt = dto.getFormat() == null ? "JSON" : dto.getFormat().trim().toUpperCase(Locale.ROOT);
+        if ("MARKDOWN".equals(fmt)) {
+            return parseMarkdownQuestions(dto.getRawContent(), dto.getDefaultSubjectId(), dto.getDefaultSourceId());
+        }
+        try {
+            List<QuestionSaveDTO> list = objectMapper.readValue(
+                    dto.getRawContent().trim(),
+                    new TypeReference<List<QuestionSaveDTO>>() {
+                    });
+            for (QuestionSaveDTO item : list) {
+                if (item.getSubjectId() == null) {
+                    item.setSubjectId(dto.getDefaultSubjectId());
+                }
+                if (item.getSourceId() == null) {
+                    item.setSourceId(dto.getDefaultSourceId());
+                }
+                if (!StringUtils.hasText(item.getQuestionType())) {
+                    item.setQuestionType("SINGLE");
+                }
+            }
+            return list;
+        } catch (Exception ex) {
+            throw new BusinessException("JSON 格式解析失败，请确认是题目对象数组：" + ex.getMessage());
+        }
+    }
+
+    private QuestionImportPreviewVO evaluateImportItems(List<QuestionSaveDTO> items) {
+        QuestionImportPreviewVO vo = new QuestionImportPreviewVO();
+        List<QuestionImportPreviewVO.ImportItemResult> results = new ArrayList<QuestionImportPreviewVO.ImportItemResult>();
+        Set<String> seenInBatch = new HashSet<String>();
+        int ready = 0;
+        int duplicate = 0;
+        int invalid = 0;
+
+        for (int i = 0; i < items.size(); i++) {
+            QuestionSaveDTO item = items.get(i);
+            QuestionImportPreviewVO.ImportItemResult r = new QuestionImportPreviewVO.ImportItemResult();
+            r.setIndex(i + 1);
+            r.setQuestion(item);
+            if (item == null || item.getSubjectId() == null || !StringUtils.hasText(item.getStem()) || !StringUtils.hasText(item.getAnswer())) {
+                r.setStatus("INVALID");
+                r.setMessage("缺少必填字段（科目 / 题干 / 答案）");
+                invalid++;
+            } else {
+                String optionsJson = resolveOptionsJson(item);
+                String hash = computeContentHash(item.getSubjectId(), item.getStem(), optionsJson);
+                String batchKey = item.getSubjectId() + ":" + hash;
+                Long dbDup = questionMapper.selectCount(new LambdaQueryWrapper<BizQuestion>()
+                        .eq(BizQuestion::getSubjectId, item.getSubjectId())
+                        .eq(BizQuestion::getContentHash, hash));
+                if ((dbDup != null && dbDup > 0) || !seenInBatch.add(batchKey)) {
+                    r.setStatus("DUPLICATE");
+                    r.setMessage("题库或本批次中已存在相同题目（已自动跳过）");
+                    duplicate++;
+                } else {
+                    r.setStatus("READY");
+                    r.setMessage("校验通过，可导入");
+                    ready++;
+                }
+            }
+            results.add(r);
+        }
+
+        vo.setTotalParsed(items.size());
+        vo.setReadyCount(ready);
+        vo.setDuplicateCount(duplicate);
+        vo.setInvalidCount(invalid);
+        vo.setImportedCount(0);
+        vo.setSuggestedLinksCount(0);
+        vo.setItems(results);
+        return vo;
+    }
+
+    private String mapBankTypeToExamType(String bankType) {
+        if ("MULTIPLE".equalsIgnoreCase(bankType)) {
+            return "MULTIPLE";
+        }
+        if ("SINGLE".equalsIgnoreCase(bankType) || "JUDGE".equalsIgnoreCase(bankType)) {
+            return "SINGLE";
+        }
+        return "ESSAY";
+    }
+
+    private Map<Long, Integer> loadMaterialQuestionCounts() {
+        List<Map<String, Object>> rows = questionMapper.countQuestionsGroupByMaterial();
+        Map<Long, Integer> map = new HashMap<Long, Integer>();
+        if (rows != null) {
+            for (Map<String, Object> row : rows) {
+                Object mid = row.get("materialId");
+                Object cnt = row.get("cnt");
+                if (mid != null && cnt != null) {
+                    map.put(Long.valueOf(mid.toString()), Integer.valueOf(cnt.toString()));
+                }
+            }
+        }
+        return map;
+    }
+
     // ================= 判分与哈希工具（包级可见，方便单测） =================
 
     public static boolean isObjectiveType(String questionType) {
@@ -970,7 +1562,6 @@ public class QuestionBankServiceImpl implements IQuestionBankService {
         }
         return vo;
     }
-
     private void validateQuestionDTO(QuestionSaveDTO dto) {
         if (dto == null) {
             throw new BusinessException("题目数据不能为空");
@@ -1105,6 +1696,10 @@ public class QuestionBankServiceImpl implements IQuestionBankService {
             safe.setOnlyUnlinked(query.getOnlyUnlinked());
             safe.setUserFilter(StringUtils.hasText(query.getUserFilter())
                     ? query.getUserFilter().trim().toUpperCase(Locale.ROOT) : "ALL");
+            safe.setMistakeReason(StringUtils.hasText(query.getMistakeReason())
+                    ? query.getMistakeReason().trim().toUpperCase(Locale.ROOT) : null);
+            safe.setParentQuestionId(query.getParentQuestionId());
+            safe.setMaterialId(query.getMaterialId());
             safe.setStatus(query.getStatus());
             safe.setPageNum(query.getPageNum() == null || query.getPageNum() < 1 ? 1 : query.getPageNum());
             safe.setPageSize(query.getPageSize() == null || query.getPageSize() < 1 ? 15 : Math.min(query.getPageSize(), 100));

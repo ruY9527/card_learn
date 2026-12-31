@@ -72,6 +72,18 @@ export const deleteCard = (id: number) => {
   return request.delete(`/card/${id}`)
 }
 
+export interface CardBatchPayload {
+  cardIds: number[]
+  action: 'SET_CHAPTER' | 'SET_DIFFICULTY' | 'ADD_TAGS' | 'REPLACE_TAGS' | 'DELETE'
+  chapterId?: number | null
+  difficultyLevel?: number
+  tagIds?: number[]
+}
+
+export const batchOperateCards = (data: CardBatchPayload) => {
+  return request.post<any, { data: number }>('/card/batch', data)
+}
+
 // 标签相关
 export const getTagPage = (params: { tagName?: string; subjectId?: number; pageNum: number; pageSize: number }) => {
   return request.get<any, { data: { records: Tag[]; total: number; pageNum: number; pageSize: number } }>('/tag/page', { params })

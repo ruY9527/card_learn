@@ -25,6 +25,7 @@ public interface QuestionConverter {
 
     @Mapping(target = "subjectName", ignore = true)
     @Mapping(target = "sourceName", ignore = true)
+    @Mapping(target = "questionCount", ignore = true)
     QuestionMaterialVO toMaterialVO(BizQuestionMaterial entity);
 
     @Mapping(target = "questionStem", ignore = true)

@@ -53,8 +53,15 @@
             <el-tag v-if="qQuery.cardId" closable type="primary" @close="clearCardFilter">
               限定卡片 #{{ qQuery.cardId }}
             </el-tag>
+            <el-tag v-if="qQuery.materialId" closable type="warning" @close="clearMaterialFilter">
+              限定材料 #{{ qQuery.materialId }}
+            </el-tag>
             <div class="filter-spacer" />
             <el-button @click="resetQuestionQuery">重置</el-button>
+            <el-button type="warning" plain :loading="batchSuggesting" @click="handleBatchSuggestUnlinked">
+              一键全库推卡
+            </el-button>
+            <el-button type="success" plain @click="importDialogVisible = true">批量导题</el-button>
             <el-button type="primary" :icon="Plus" @click="openCreateQuestion">新增题目</el-button>
           </div>
 
@@ -76,6 +83,9 @@
                     </el-tag>
                     <el-tag v-if="row.materialTitle" size="small" type="warning" effect="plain">
                       案例：{{ row.materialTitle }}
+                    </el-tag>
+                    <el-tag v-if="row.parentQuestionId" size="small" type="success" effect="plain">
+                      变式 · 母题#{{ row.parentQuestionId }}
                     </el-tag>
                   </div>
                   <div class="stem-text">{{ stripText(row.stem, 110) }}</div>
@@ -125,10 +135,12 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="210" align="center" fixed="right">
+            <el-table-column label="操作" width="290" align="center" fixed="right">
               <template #default="{ row }">
                 <el-button size="small" type="primary" plain @click="openEditQuestion(row)">编辑</el-button>
+                <el-button size="small" type="success" plain @click="openCreateVariant(row)">变式</el-button>
                 <el-button size="small" type="warning" plain @click="handleQuickSuggest(row)">推卡</el-button>
+                <el-button size="small" type="info" plain @click="handleAiGenCardFromQ(row)">AI生卡</el-button>
                 <el-button size="small" type="danger" plain @click="handleDeleteQuestion(row)">删除</el-button>
               </template>
             </el-table-column>
@@ -294,6 +306,46 @@
             />
           </div>
         </el-tab-pane>
+
+        <!-- ==================== Tab 4: 共享材料 / 病例库 ==================== -->
+        <el-tab-pane label="共享材料与病例库" name="materials">
+          <div class="filter-bar">
+            <span class="muted-text">管理 308 临床病例、408 系统场景与共享阅读材料，支持一材料挂载多道子题。</span>
+            <div class="filter-spacer" />
+            <el-button type="primary" :icon="Plus" @click="openCreateMaterial">新增共享材料</el-button>
+          </div>
+
+          <el-table :data="materialList" border stripe class="data-table">
+            <el-table-column prop="materialId" label="ID" width="72" align="center" />
+            <el-table-column prop="title" label="材料/病例标题" min-width="240" show-overflow-tooltip />
+            <el-table-column label="类型" width="110" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" type="warning" effect="light">
+                  {{ materialTypeLabel(row.materialType) }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="所属科目" width="130" align="center">
+              <template #default="{ row }">{{ row.subjectName || '通用' }}</template>
+            </el-table-column>
+            <el-table-column label="关联子题" width="100" align="center">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="filterQuestionsByMaterial(row.materialId)">
+                  {{ row.questionCount || 0 }} 题
+                </el-button>
+              </template>
+            </el-table-column>
+            <el-table-column label="内容摘要" min-width="260" show-overflow-tooltip>
+              <template #default="{ row }">{{ stripText(row.materialContent, 85) }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="150" align="center" fixed="right">
+              <template #default="{ row }">
+                <el-button size="small" type="primary" plain @click="openEditMaterial(row)">编辑</el-button>
+                <el-button size="small" type="danger" plain @click="handleDeleteMaterial(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </el-tab-pane>
       </el-tabs>
     </el-card>
 
@@ -368,8 +420,29 @@
           </el-col>
         </el-row>
 
+        <el-row :gutter="16">
+          <el-col :span="10">
+            <el-form-item label="关联母题ID">
+              <el-input-number v-model="qForm.parentQuestionId" :min="1" controls-position="right" placeholder="变式题可填母题ID" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="10">
+            <el-form-item label="变式类型">
+              <el-select v-model="qForm.variationType" style="width: 100%">
+                <el-option v-for="v in VARIATION_TYPE_OPTIONS" :key="v.value" :label="v.label" :value="v.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="4" style="display: flex; align-items: center; justify-content: flex-end; padding-bottom: 18px">
+            <el-switch v-model="qFormPreview" size="small" inline-prompt active-text="预览" inactive-text="编辑" />
+          </el-col>
+        </el-row>
+
         <el-form-item label="题干内容" required>
-          <el-input v-model="qForm.stem" type="textarea" :rows="3" placeholder="支持 Markdown 与 LaTeX 公式（$...$）" />
+          <div style="width: 100%">
+            <el-input v-model="qForm.stem" type="textarea" :rows="3" placeholder="支持 Markdown 与 LaTeX 公式（$...$）" />
+            <div v-if="qFormPreview && qForm.stem" class="q-live-preview markdown-body" v-html="renderSafeMarkdown(qForm.stem)" />
+          </div>
         </el-form-item>
 
         <!-- 客观题选项编辑器 -->
@@ -392,7 +465,10 @@
         </el-form-item>
 
         <el-form-item label="详细解析">
-          <el-input v-model="qForm.analysis" type="textarea" :rows="3" placeholder="考点拆解、逐项排错与解题思路（支持 Markdown / LaTeX）" />
+          <div style="width: 100%">
+            <el-input v-model="qForm.analysis" type="textarea" :rows="3" placeholder="考点拆解、逐项排错与解题思路（支持 Markdown / LaTeX）" />
+            <div v-if="qFormPreview && qForm.analysis" class="q-live-preview analysis markdown-body" v-html="renderSafeMarkdown(qForm.analysis)" />
+          </div>
         </el-form-item>
 
         <!-- 题卡 M:N 语义关联区 -->
@@ -516,6 +592,56 @@
         <el-button type="primary" :loading="sSaving" @click="submitSourceForm">保存题源</el-button>
       </template>
     </el-dialog>
+
+    <!-- ==================== 共享材料/病例新增/编辑弹窗 ==================== -->
+    <el-dialog
+      v-model="mDialogVisible"
+      :title="editingMaterialId ? `编辑共享材料 #${editingMaterialId}` : '新增共享材料/临床病例'"
+      width="680px"
+      destroy-on-close
+    >
+      <el-form :model="mForm" label-width="92px">
+        <el-form-item label="材料标题" required>
+          <el-input v-model="mForm.title" placeholder="如：308临床病例：急性心肌梗死合并心律失常" />
+        </el-form-item>
+        <el-row :gutter="14">
+          <el-col :span="12">
+            <el-form-item label="材料类型">
+              <el-select v-model="mForm.materialType" style="width: 100%">
+                <el-option v-for="mt in MATERIAL_TYPE_OPTIONS" :key="mt.value" :label="mt.label" :value="mt.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="所属科目">
+              <el-select v-model="mForm.subjectId" placeholder="选择科目" clearable style="width: 100%">
+                <el-option v-for="s in subjectList" :key="s.subjectId" :label="s.subjectName" :value="s.subjectId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="关联题源">
+          <el-select v-model="mForm.sourceId" placeholder="可选关联题源" clearable filterable style="width: 100%">
+            <el-option v-for="src in sourceList" :key="src.sourceId" :label="src.sourceName" :value="src.sourceId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="材料正文" required>
+          <el-input v-model="mForm.materialContent" type="textarea" :rows="6" placeholder="支持 Markdown 与 LaTeX，将作为所有挂载子题的共享背景展示" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="mDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="mSaving" @click="submitMaterialForm">保存材料</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- ==================== 批量导题向导 ==================== -->
+    <QuestionBatchImportDialog
+      v-model="importDialogVisible"
+      :subject-list="subjectList"
+      :source-list="sourceList"
+      @imported="handleAfterBatchImport"
+    />
   </div>
 </template>
 
@@ -526,10 +652,14 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { getSubjectList, getCardPage } from '@/api/content'
 import type { Subject, Card } from '@/api/types'
+import { renderSafeMarkdown } from '@/utils/safeMarkdown'
+import QuestionBatchImportDialog from './components/QuestionBatchImportDialog.vue'
 import {
   SOURCE_TYPE_OPTIONS,
   QUESTION_TYPE_OPTIONS,
   RELATION_ROLE_OPTIONS,
+  VARIATION_TYPE_OPTIONS,
+  MATERIAL_TYPE_OPTIONS,
   getSourceTypeMeta,
   getQuestionTypeLabel,
   getRelationRoleMeta,
@@ -540,12 +670,17 @@ import {
   updateAdminSource,
   deleteAdminSource,
   listAdminMaterials,
+  createAdminMaterial,
+  updateAdminMaterial,
+  deleteAdminMaterial,
   pageAdminQuestions,
   getAdminQuestionDetail,
   createAdminQuestion,
   updateAdminQuestion,
   deleteAdminQuestion,
   suggestAdminQuestionCards,
+  batchSuggestAdminUnlinked,
+  generateAdminCardFromQuestion,
   pageAdminPendingRelations,
   batchAuditAdminRelations
 } from '@/api/questionBank'
@@ -554,6 +689,7 @@ import type {
   QuestionSourceVO,
   QuestionSourceSavePayload,
   QuestionMaterialVO,
+  QuestionMaterialSavePayload,
   QuestionVO,
   QuestionSavePayload,
   QuestionQueryParams,
@@ -565,7 +701,20 @@ import type {
 const route = useRoute()
 const router = useRouter()
 
-const activeTab = ref<'questions' | 'sources' | 'pending'>('questions')
+const activeTab = ref<'questions' | 'sources' | 'pending' | 'materials'>('questions')
+const importDialogVisible = ref(false)
+const batchSuggesting = ref(false)
+const qFormPreview = ref(false)
+const mDialogVisible = ref(false)
+const mSaving = ref(false)
+const editingMaterialId = ref<number | null>(null)
+const mForm = reactive<QuestionMaterialSavePayload>({
+  subjectId: null,
+  sourceId: null,
+  title: '',
+  materialType: 'CLINICAL_CASE',
+  materialContent: ''
+})
 const subjectList = ref<Subject[]>([])
 const sourceList = ref<QuestionSourceVO[]>([])
 const materialList = ref<QuestionMaterialVO[]>([])
@@ -750,7 +899,159 @@ const fetchPendingRelations = async () => {
 const handleTabChange = (tab: string | number) => {
   if (tab === 'sources') fetchSources()
   if (tab === 'pending') fetchPendingRelations()
+  if (tab === 'materials') fetchMaterials()
   if (tab === 'questions') fetchQuestions()
+}
+
+const materialTypeLabel = (type?: string) => {
+  return MATERIAL_TYPE_OPTIONS.find((m) => m.value === type)?.label || type || '材料'
+}
+
+const clearMaterialFilter = () => {
+  qQuery.materialId = undefined
+  handleSearchQuestions()
+}
+
+const filterQuestionsByMaterial = (materialId: number) => {
+  qQuery.materialId = materialId
+  qQuery.pageNum = 1
+  activeTab.value = 'questions'
+  fetchQuestions()
+}
+
+const openCreateMaterial = () => {
+  editingMaterialId.value = null
+  Object.assign(mForm, {
+    subjectId: subjectList.value[0]?.subjectId || null,
+    sourceId: null,
+    title: '',
+    materialType: 'CLINICAL_CASE',
+    materialContent: ''
+  })
+  mDialogVisible.value = true
+}
+
+const openEditMaterial = (row: QuestionMaterialVO) => {
+  editingMaterialId.value = row.materialId
+  Object.assign(mForm, {
+    subjectId: row.subjectId || null,
+    sourceId: row.sourceId || null,
+    title: row.title,
+    materialType: (row.materialType as QuestionMaterialSavePayload['materialType']) || 'CLINICAL_CASE',
+    materialContent: row.materialContent
+  })
+  mDialogVisible.value = true
+}
+
+const submitMaterialForm = async () => {
+  if (!mForm.title.trim() || !mForm.materialContent.trim()) {
+    ElMessage.warning('请填写材料标题与正文')
+    return
+  }
+  mSaving.value = true
+  try {
+    if (editingMaterialId.value) {
+      await updateAdminMaterial(editingMaterialId.value, mForm)
+      ElMessage.success('共享材料已更新')
+    } else {
+      await createAdminMaterial(mForm)
+      ElMessage.success('共享材料已创建')
+    }
+    mDialogVisible.value = false
+    fetchMaterials()
+  } finally {
+    mSaving.value = false
+  }
+}
+
+const handleDeleteMaterial = async (row: QuestionMaterialVO) => {
+  await ElMessageBox.confirm(`确认删除材料「${row.title}」吗？`, '提示', { type: 'warning' })
+  await deleteAdminMaterial(row.materialId)
+  ElMessage.success('已删除材料')
+  fetchMaterials()
+}
+
+const handleBatchSuggestUnlinked = async () => {
+  batchSuggesting.value = true
+  try {
+    const res = await batchSuggestAdminUnlinked({
+      subjectId: qQuery.subjectId || undefined,
+      maxQuestions: 30
+    })
+    const processed = res.data?.processedQuestions || 0
+    const created = res.data?.createdSuggestions || 0
+    if (processed === 0) {
+      ElMessage.info('当前范围内所有题目均已关联或已在待审核队列中')
+    } else {
+      ElMessage.success(`已扫描 ${processed} 道未关联题，生成 ${created} 条待审推荐关联`)
+      fetchStats()
+    }
+  } finally {
+    batchSuggesting.value = false
+  }
+}
+
+const handleAfterBatchImport = () => {
+  fetchQuestions()
+  fetchStats()
+  fetchSources()
+}
+
+const openCreateVariant = async (row: QuestionVO) => {
+  try {
+    const res = await getAdminQuestionDetail(row.questionId)
+    const detail = res.data || row
+    editingQuestionId.value = null
+    Object.assign(qForm, {
+      subjectId: detail.subjectId,
+      questionType: detail.questionType,
+      sourceId: detail.sourceId || null,
+      sourceYear: new Date().getFullYear(),
+      sourceDetail: `基于母题 #${detail.questionId} 改编变式`,
+      originalQuestionNo: '',
+      materialId: detail.materialId || null,
+      parentQuestionId: detail.parentQuestionId || detail.questionId,
+      variationType: 'CONDITION_TWIST',
+      stem: `【变式】${detail.stem || ''}`,
+      options: detail.options && detail.options.length > 0 ? detail.options.map((o) => ({ ...o })) : defaultOptions(),
+      answer: detail.answer || '',
+      analysis: detail.analysis || '',
+      difficultyLevel: detail.difficultyLevel || 3,
+      examFrequency: 1,
+      status: '0'
+    })
+    qFormLinks.value = (detail.cardLinks || []).map((lk) => ({
+      cardId: lk.cardId,
+      cardFront: lk.cardFront || `#${lk.cardId}`,
+      relationRole: lk.relationRole || 'PRIMARY',
+      optionKey: lk.optionKey || '',
+      relationNote: lk.relationNote || '',
+      weight: lk.weight,
+      linkSource: 'MANUAL'
+    }))
+    qDialogVisible.value = true
+    searchCardsForPicker('')
+  } catch {
+    ElMessage.error('读取母题信息失败')
+  }
+}
+
+const handleAiGenCardFromQ = async (row: QuestionVO) => {
+  try {
+    await ElMessageBox.confirm(`确认调用 AI 基于题目 #${row.questionId} 提炼知识卡片并自动建立主考关联吗？`, 'AI 以题生卡', {
+      type: 'info'
+    })
+    const res = await generateAdminCardFromQuestion({
+      questionId: row.questionId,
+      cardType: 'QA',
+      persist: true
+    })
+    ElMessage.success(`AI 已生成知识卡 #${res.data?.cardId || ''} 并自动关联到本题`)
+    fetchQuestions()
+    fetchStats()
+  } catch {
+    // cancelled or error handled by interceptor
+  }
 }
 
 const handleSearchQuestions = () => {
@@ -764,6 +1065,7 @@ const resetQuestionQuery = () => {
   qQuery.sourceType = undefined
   qQuery.questionType = undefined
   qQuery.cardId = undefined
+  qQuery.materialId = undefined
   qQuery.keyword = ''
   qQuery.onlyUnlinked = false
   qQuery.pageNum = 1
@@ -805,6 +1107,8 @@ const openCreateQuestion = () => {
     sourceDetail: '',
     originalQuestionNo: '',
     materialId: null,
+    parentQuestionId: null,
+    variationType: 'ORIGINAL',
     stem: '',
     options: defaultOptions(),
     answer: '',
@@ -832,6 +1136,8 @@ const openEditQuestion = async (row: QuestionVO) => {
       sourceDetail: detail.sourceDetail || '',
       originalQuestionNo: detail.originalQuestionNo || '',
       materialId: detail.materialId || null,
+      parentQuestionId: detail.parentQuestionId || null,
+      variationType: detail.variationType || 'ORIGINAL',
       stem: detail.stem || '',
       options: detail.options && detail.options.length > 0 ? detail.options.map((o) => ({ ...o })) : defaultOptions(),
       answer: detail.answer || '',
@@ -1310,6 +1616,20 @@ onMounted(async () => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+}
+
+.q-live-preview {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+  font-size: 13.5px;
+  line-height: 1.65;
+  &.analysis {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
   }
 }
 </style>

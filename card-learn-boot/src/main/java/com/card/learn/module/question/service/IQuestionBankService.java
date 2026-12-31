@@ -1,19 +1,24 @@
 package com.card.learn.module.question.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.card.learn.module.question.model.dto.PaperImportFromBankDTO;
 import com.card.learn.module.question.model.dto.QuestionAttemptDTO;
 import com.card.learn.module.question.model.dto.QuestionCardRelDTO;
+import com.card.learn.module.question.model.dto.QuestionImportDTO;
 import com.card.learn.module.question.model.dto.QuestionMaterialSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionQueryDTO;
 import com.card.learn.module.question.model.dto.QuestionRelAuditBatchDTO;
 import com.card.learn.module.question.model.dto.QuestionSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionSourceSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionStatUpdateDTO;
+import com.card.learn.module.question.model.vo.CardExamMetaVO;
 import com.card.learn.module.question.model.vo.CardQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
+import com.card.learn.module.question.model.vo.QuestionImportPreviewVO;
 import com.card.learn.module.question.model.vo.QuestionMaterialVO;
+import com.card.learn.module.question.model.vo.QuestionMistakeStatsVO;
 import com.card.learn.module.question.model.vo.QuestionSourceVO;
 import com.card.learn.module.question.model.vo.QuestionUserStatVO;
 import com.card.learn.module.question.model.vo.QuestionVO;
@@ -85,4 +90,22 @@ public interface IQuestionBankService {
     QuestionUserStatVO updateUserQuestionStat(Long questionId, Long userId, QuestionStatUpdateDTO dto);
 
     QuestionBankStatsVO getBankStats(Long userId);
+
+    // ================= v7.3 增强扩展 =================
+
+    Map<Long, CardExamMetaVO> getCardExamMetaMap(List<Long> cardIds);
+
+    void demoteCardForReview(Long cardId, Long userId);
+
+    List<QuestionVO> getRelatedQuestions(Long questionId, Long userId, int limit);
+
+    QuestionMistakeStatsVO getMistakeStats(Long userId);
+
+    QuestionImportPreviewVO previewImport(QuestionImportDTO dto);
+
+    QuestionImportPreviewVO commitImport(Long userId, QuestionImportDTO dto);
+
+    Map<String, Integer> batchSuggestUnlinkedQuestions(Long subjectId, int maxQuestions, Long userId);
+
+    int importQuestionsToExamPaper(Long paperId, PaperImportFromBankDTO dto);
 }

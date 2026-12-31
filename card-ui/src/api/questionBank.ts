@@ -69,7 +69,64 @@ export interface QuestionMaterialVO {
   title: string
   materialType: string
   materialContent: string
+  questionCount?: number
   createTime?: string
+}
+
+export interface QuestionMaterialSavePayload {
+  subjectId?: number | null
+  sourceId?: number | null
+  title: string
+  materialType: 'CLINICAL_CASE' | 'CODE_SNIPPET' | 'READING' | 'SYSTEM_SCENARIO'
+  materialContent: string
+}
+
+export interface CardExamMetaVO {
+  cardId: number
+  totalCount: number
+  realExamCount: number
+  latestExamYear?: number | null
+  examYears: number[]
+}
+
+export interface MistakeBucketVO {
+  key: string
+  label: string
+  count: number
+}
+
+export interface QuestionMistakeStatsVO {
+  totalWrong: number
+  byReason: MistakeBucketVO[]
+  bySubject: MistakeBucketVO[]
+}
+
+export interface QuestionImportItemResult {
+  index: number
+  status: 'READY' | 'DUPLICATE' | 'INVALID' | 'IMPORTED'
+  message: string
+  question?: QuestionSavePayload
+}
+
+export interface QuestionImportPreviewVO {
+  totalParsed: number
+  readyCount: number
+  duplicateCount: number
+  invalidCount: number
+  importedCount: number
+  suggestedLinksCount: number
+  items: QuestionImportItemResult[]
+}
+
+export interface GeneratedCardDraftVO {
+  cardId?: number | null
+  subjectId?: number | null
+  cardType: 'QA' | 'CLOZE'
+  frontContent: string
+  backContent: string
+  difficultyLevel: number
+  relationNote?: string
+  modelName?: string
 }
 
 export interface QuestionCardLinkVO {
@@ -196,6 +253,9 @@ export interface QuestionQueryParams {
   keyword?: string
   onlyUnlinked?: boolean
   userFilter?: 'ALL' | 'UNATTEMPTED' | 'WRONG' | 'FAVORITED'
+  mistakeReason?: string
+  parentQuestionId?: number | null
+  materialId?: number | null
   status?: string
   pageNum?: number
   pageSize?: number
@@ -292,6 +352,20 @@ export const MISTAKE_REASON_OPTIONS = [
   { value: 'CARELESS', label: '审题粗心' }
 ]
 
+export const VARIATION_TYPE_OPTIONS = [
+  { value: 'ORIGINAL', label: '原题/母题' },
+  { value: 'NUMERICAL_CHANGE', label: '数值变换变式' },
+  { value: 'CONDITION_TWIST', label: '条件反转变式' },
+  { value: 'REVERSE_ASK', label: '反向设问变式' }
+]
+
+export const MATERIAL_TYPE_OPTIONS = [
+  { value: 'CLINICAL_CASE', label: '临床病例' },
+  { value: 'SYSTEM_SCENARIO', label: '系统场景' },
+  { value: 'CODE_SNIPPET', label: '代码片段' },
+  { value: 'READING', label: '阅读材料' }
+]
+
 export function getSourceTypeMeta(type?: string) {
   return SOURCE_TYPE_OPTIONS.find((item) => item.value === type) || { value: type, label: '其他题源', tagType: 'info' as const }
 }
@@ -343,6 +417,70 @@ export function deleteAdminSource(sourceId: number) {
 
 export function listAdminMaterials(params?: { subjectId?: number | null; sourceId?: number | null }) {
   return request.get<QuestionMaterialVO[]>('/content/question-bank/materials', { params })
+}
+
+export function createAdminMaterial(data: QuestionMaterialSavePayload) {
+  return request.post<QuestionMaterialVO>('/content/question-bank/materials', data)
+}
+
+export function updateAdminMaterial(materialId: number, data: QuestionMaterialSavePayload) {
+  return request.put<QuestionMaterialVO>(`/content/question-bank/materials/${materialId}`, data)
+}
+
+export function deleteAdminMaterial(materialId: number) {
+  return request.delete<void>(`/content/question-bank/materials/${materialId}`)
+}
+
+export function previewAdminQuestionImport(data: {
+  format: 'JSON' | 'MARKDOWN'
+  defaultSubjectId?: number | null
+  defaultSourceId?: number | null
+  rawContent: string
+}) {
+  return request.post<QuestionImportPreviewVO>('/content/question-bank/questions/import/preview', data)
+}
+
+export function commitAdminQuestionImport(data: {
+  format: 'JSON' | 'MARKDOWN'
+  defaultSubjectId?: number | null
+  defaultSourceId?: number | null
+  rawContent?: string
+  items?: QuestionSavePayload[]
+  autoSuggestCards?: boolean
+}) {
+  return request.post<QuestionImportPreviewVO>('/content/question-bank/questions/import/commit', data)
+}
+
+export function batchSuggestAdminUnlinked(params?: { subjectId?: number | null; maxQuestions?: number }) {
+  return request.post<{ processedQuestions: number; createdSuggestions: number }>(
+    '/content/question-bank/relations/batch-suggest',
+    null,
+    { params }
+  )
+}
+
+export function importBankQuestionsToPaper(
+  paperId: number,
+  data: { questionIds: number[]; defaultScore?: number; sectionTitle?: string }
+) {
+  return request.post<number>(`/content/question-bank/papers/${paperId}/import-questions`, data)
+}
+
+export function generateAdminQuestionsFromCard(data: {
+  cardId: number
+  questionType?: QuestionType
+  count?: number
+  persist?: boolean
+}) {
+  return request.post<QuestionSavePayload[]>('/content/question-bank/ai/generate-from-card', data)
+}
+
+export function generateAdminCardFromQuestion(data: {
+  questionId: number
+  cardType?: 'QA' | 'CLOZE'
+  persist?: boolean
+}) {
+  return request.post<GeneratedCardDraftVO>('/content/question-bank/ai/generate-card-from-question', data)
 }
 
 export function pageAdminQuestions(params: QuestionQueryParams) {
@@ -434,4 +572,39 @@ export function updateQuestionUserStat(
   data: { favorited?: number; personalNote?: string; lastMistakeReason?: string }
 ) {
   return request.put<QuestionUserStatVO>(`/learning/questions/${questionId}/stat`, data)
+}
+
+export function getLearnerCardExamMeta(cardIds: number[]) {
+  return request.get<Record<string, CardExamMetaVO>>('/learning/questions/card-exam-meta', {
+    params: { cardIds: cardIds.join(',') }
+  })
+}
+
+export function demoteCardForReview(cardId: number) {
+  return request.post<void>(`/learning/questions/cards/${cardId}/demote`)
+}
+
+export function getRelatedQuestions(questionId: number, limit = 5) {
+  return request.get<QuestionVO[]>(`/learning/questions/${questionId}/related`, { params: { limit } })
+}
+
+export function getLearnerMistakeStats() {
+  return request.get<QuestionMistakeStatsVO>('/learning/questions/mistake-stats')
+}
+
+export function generateLearnerQuestionsFromCard(data: {
+  cardId: number
+  questionType?: QuestionType
+  count?: number
+  persist?: boolean
+}) {
+  return request.post<QuestionSavePayload[]>('/learning/questions/ai/generate-from-card', data)
+}
+
+export function generateLearnerCardFromQuestion(data: {
+  questionId: number
+  cardType?: 'QA' | 'CLOZE'
+  persist?: boolean
+}) {
+  return request.post<GeneratedCardDraftVO>('/learning/questions/ai/generate-card-from-question', data)
 }

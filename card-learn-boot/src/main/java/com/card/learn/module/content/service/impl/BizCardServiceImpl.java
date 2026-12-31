@@ -7,6 +7,7 @@ import com.card.learn.common.exception.BusinessException;
 import com.card.learn.common.constant.AppMessages;
 import com.card.learn.common.util.BeanConvertUtil;
 import com.card.learn.module.content.model.dto.CardAuditDTO;
+import com.card.learn.module.content.model.dto.CardBatchUpdateDTO;
 import com.card.learn.module.content.model.dto.CardCreateDTO;
 import com.card.learn.module.content.model.dto.CardQueryDTO;
 import com.card.learn.module.content.model.entity.BizCard;
@@ -92,6 +93,79 @@ public class BizCardServiceImpl extends ServiceImpl<BizCardMapper, BizCard> impl
     public void validateAndUpdate(BizCard card) {
         normalizeCard(card);
         updateById(card);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int batchOperate(CardBatchUpdateDTO dto) {
+        if (dto == null || CollectionUtils.isEmpty(dto.getCardIds())) {
+            throw new BusinessException("请至少选择一张卡片");
+        }
+        String action = dto.getAction() == null ? "" : dto.getAction().trim().toUpperCase();
+        List<Long> validIds = new ArrayList<Long>();
+        for (Long id : dto.getCardIds()) {
+            if (id != null && !validIds.contains(id)) {
+                validIds.add(id);
+            }
+        }
+        if (validIds.isEmpty()) {
+            return 0;
+        }
+        if ("DELETE".equals(action)) {
+            removeByIds(validIds);
+            return validIds.size();
+        }
+        List<BizCard> cards = listByIds(validIds);
+        if (CollectionUtils.isEmpty(cards)) {
+            return 0;
+        }
+        if ("SET_CHAPTER".equals(action)) {
+            for (BizCard card : cards) {
+                card.setChapterId(dto.getChapterId());
+                updateById(card);
+            }
+            return cards.size();
+        }
+        if ("SET_DIFFICULTY".equals(action)) {
+            int level = dto.getDifficultyLevel() == null ? 3 : Math.max(1, Math.min(5, dto.getDifficultyLevel()));
+            for (BizCard card : cards) {
+                card.setDifficultyLevel(level);
+                updateById(card);
+            }
+            return cards.size();
+        }
+        if ("REPLACE_TAGS".equals(action)) {
+            List<Long> tags = dto.getTagIds() == null ? new ArrayList<Long>() : dto.getTagIds();
+            for (BizCard card : cards) {
+                cardTagService.setCardTags(card.getCardId(), tags);
+            }
+            return cards.size();
+        }
+        if ("ADD_TAGS".equals(action)) {
+            List<Long> toAdd = dto.getTagIds();
+            if (CollectionUtils.isEmpty(toAdd)) {
+                throw new BusinessException("请选择要追加的标签");
+            }
+            for (BizCard card : cards) {
+                List<BizTag> existing = cardTagService.getTagsByCardId(card.getCardId());
+                List<Long> merged = new ArrayList<Long>();
+                if (existing != null) {
+                    for (BizTag t : existing) {
+                        if (t.getTagId() != null && !merged.contains(t.getTagId())) {
+                            merged.add(t.getTagId());
+                        }
+                    }
+                }
+                for (Long tid : toAdd) {
+                    if (tid != null && !merged.contains(tid)) {
+                        merged.add(tid);
+                    }
+                }
+                cardTagService.setCardTags(card.getCardId(), merged);
+            }
+            return cards.size();
+        }
+        throw new BusinessException("不支持的批量操作类型：" + dto.getAction());
     }
 
     /** 卡片类型默认值与挖空语法校验（QA/CLOZE 统一入口） */

@@ -43,7 +43,7 @@
         <include refid="Question_Columns"/>
         FROM biz_question q
         LEFT JOIN biz_question_source s ON q.source_id = s.source_id AND s.del_flag = '0'
-        <if test="userId != null and q != null and q.userFilter != null and q.userFilter != '' and q.userFilter != 'ALL'">
+        <if test="userId != null and q != null and ((q.userFilter != null and q.userFilter != '' and q.userFilter != 'ALL') or (q.mistakeReason != null and q.mistakeReason != ''))">
             LEFT JOIN biz_user_question_stat uqs
                 ON uqs.question_id = q.question_id AND uqs.user_id = #{userId}
         </if>
@@ -72,6 +72,12 @@
             </if>
             <if test="q.status != null and q.status != ''">
                 AND q.status = #{q.status}
+            </if>
+            <if test="q.parentQuestionId != null">
+                AND (q.parent_question_id = #{q.parentQuestionId} OR q.question_id = #{q.parentQuestionId})
+            </if>
+            <if test="q.materialId != null">
+                AND q.material_id = #{q.materialId}
             </if>
             <if test="q.cardId != null">
                 AND EXISTS (
@@ -107,6 +113,16 @@
                     <when test="q.userFilter == 'FAVORITED'">
                         AND uqs.favorited = 1
                     </when>
+                </choose>
+            </if>
+            <if test="userId != null and q.mistakeReason != null and q.mistakeReason != ''">
+                <choose>
+                    <when test="q.mistakeReason == 'UNCLASSIFIED'">
+                        AND uqs.last_is_correct = 0 AND (uqs.last_mistake_reason IS NULL OR uqs.last_mistake_reason = '')
+                    </when>
+                    <otherwise>
+                        AND uqs.last_is_correct = 0 AND uqs.last_mistake_reason = #{q.mistakeReason}
+                    </otherwise>
                 </choose>
             </if>
         </if>
@@ -149,6 +165,50 @@
             ON r.question_id = q.question_id
             AND r.audit_status = 'APPROVED'
         WHERE q.del_flag = '0'
+    </select>
+
+    <select id="selectCardExamMetaRows" resultType="java.util.HashMap">
+        SELECT DISTINCT
+            r.card_id AS cardId,
+            q.question_id AS questionId,
+            s.source_type AS sourceType,
+            COALESCE(q.source_year, s.exam_year) AS examYear
+        FROM biz_question_card_rel r
+        INNER JOIN biz_question q
+            ON q.question_id = r.question_id
+            AND q.del_flag = '0'
+            AND q.status = '0'
+        LEFT JOIN biz_question_source s
+            ON s.source_id = q.source_id
+            AND s.del_flag = '0'
+        WHERE r.audit_status = 'APPROVED'
+          AND r.card_id IN
+        <foreach collection="cardIds" item="cid" open="(" separator="," close=")">
+            #{cid}
+        </foreach>
+    </select>
+
+    <select id="selectUnlinkedQuestionIds" resultType="java.lang.Long">
+        SELECT q.question_id
+        FROM biz_question q
+        WHERE q.del_flag = '0'
+          AND NOT EXISTS (
+              SELECT 1 FROM biz_question_card_rel r
+              WHERE r.question_id = q.question_id
+                AND r.audit_status IN ('APPROVED', 'PENDING')
+          )
+        <if test="subjectId != null">
+            AND q.subject_id = #{subjectId}
+        </if>
+        ORDER BY q.question_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countQuestionsGroupByMaterial" resultType="java.util.HashMap">
+        SELECT material_id AS materialId, COUNT(1) AS cnt
+        FROM biz_question
+        WHERE del_flag = '0' AND material_id IS NOT NULL
+        GROUP BY material_id
     </select>
 
 </mapper>

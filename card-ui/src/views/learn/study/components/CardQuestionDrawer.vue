@@ -36,6 +36,11 @@
           <el-tag v-for="yr in summary.examYears" :key="yr" size="small" type="danger" effect="light" round>
             {{ yr }} 年
           </el-tag>
+          <div style="flex: 1" />
+          <el-checkbox v-model="autoDemoteOnWrong" size="small">错题自动降级本卡</el-checkbox>
+        </div>
+        <div v-else class="exam-years-row">
+          <el-checkbox v-model="autoDemoteOnWrong" size="small">做错关联题时自动将本卡降级为待巩固</el-checkbox>
         </div>
       </div>
 
@@ -163,8 +168,23 @@
                 show-icon
                 :closable="false"
                 style="margin-top: 8px"
-                title="假会预警：你曾将本卡标记为「已掌握」，但刚做错了关联题，建议下方改评「不熟」或「模糊」重新巩固！"
-              />
+              >
+                <template #title>
+                  <span>假会预警：你曾将本卡标记为「已掌握」，但刚做错了关联题，建议重新巩固！</span>
+                </template>
+                <div style="margin-top: 6px; display: flex; gap: 8px; align-items: center">
+                  <el-button
+                    v-if="!demotedDone[q.questionId]"
+                    size="small"
+                    type="warning"
+                    :loading="demotingId === q.questionId"
+                    @click="handleDemoteCard(q.questionId)"
+                  >
+                    一键降级本卡为「待巩固」
+                  </el-button>
+                  <el-tag v-else size="small" type="success">已降级并重新加入复习队列</el-tag>
+                </div>
+              </el-alert>
             </template>
             <div v-else class="result-banner neutral">
               <strong>参考答案：</strong>
@@ -197,10 +217,19 @@
         </div>
       </div>
 
-      <!-- 底部跳转统一题库 -->
+      <!-- 底部跳转统一题库 & AI 依卡出题 -->
       <div class="cq-footer">
-        <el-button type="primary" plain style="width: 100%" @click="goQuestionBank">
-          进入统一题库专练中心（按题源/年份系统刷题） →
+        <el-button
+          type="warning"
+          plain
+          :loading="aiGenerating"
+          :disabled="!cardId"
+          @click="handleAiGenPractice"
+        >
+          ✨ AI 依本卡出 2 道巩固题
+        </el-button>
+        <el-button type="primary" plain @click="goQuestionBank">
+          进入统一题库专练 →
         </el-button>
       </div>
     </div>
@@ -213,7 +242,9 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 import {
+  demoteCardForReview,
   formatSourceBadge,
+  generateLearnerQuestionsFromCard,
   getQuestionTypeLabel,
   getQuestionsByCard,
   getRelationRoleMeta,
@@ -237,6 +268,7 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'count-change', count: number): void
   (e: 'jump-card', cardId: number): void
+  (e: 'demoted', cardId: number): void
 }>()
 
 const router = useRouter()
@@ -247,6 +279,40 @@ const draftAnswers = reactive<Record<number, string>>({})
 const attemptResults = reactive<Record<number, QuestionAttemptResultVO>>({})
 const revealedSubjective = reactive<Record<number, boolean>>({})
 const submittingId = ref<number | null>(null)
+const autoDemoteOnWrong = ref(false)
+const demotingId = ref<number | null>(null)
+const demotedDone = reactive<Record<number, boolean>>({})
+const aiGenerating = ref(false)
+
+const handleDemoteCard = async (questionId: number) => {
+  if (!props.cardId) return
+  demotingId.value = questionId
+  try {
+    await demoteCardForReview(props.cardId)
+    demotedDone[questionId] = true
+    emit('demoted', props.cardId)
+    ElMessage.success('已将本卡降级为「待巩固」并排入今日优先复习')
+  } finally {
+    demotingId.value = null
+  }
+}
+
+const handleAiGenPractice = async () => {
+  if (!props.cardId) return
+  aiGenerating.value = true
+  try {
+    const res = await generateLearnerQuestionsFromCard({
+      cardId: props.cardId,
+      questionType: 'SINGLE',
+      count: 2,
+      persist: true
+    })
+    ElMessage.success(`AI 已基于本卡新生成 ${(res.data || []).length} 道巩固题`)
+    await loadCardQuestions(props.cardId)
+  } finally {
+    aiGenerating.value = false
+  }
+}
 
 const isObjective = (type: string) => ['SINGLE', 'MULTIPLE', 'JUDGE', 'FILL_BLANK'].includes(type)
 
@@ -331,7 +397,11 @@ const handleSubmit = async (q: QuestionVO, selfEval?: number) => {
         }
       }
       if (res.data.fakeMasteryWarning) {
-        ElMessage.warning('触发假会预警：建议重新巩固该知识卡')
+        if (autoDemoteOnWrong.value && props.cardId) {
+          await handleDemoteCard(q.questionId)
+        } else {
+          ElMessage.warning('触发假会预警：可一键降级本卡重新巩固')
+        }
       }
     }
   } finally {
@@ -609,5 +679,10 @@ watch(
 .cq-footer {
   padding-top: 8px;
   border-top: 1px solid #ebeef5;
+  display: flex;
+  gap: 8px;
+  > button {
+    flex: 1;
+  }
 }
 </style>

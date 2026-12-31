@@ -30,6 +30,9 @@ public class QuestionMaterialVO implements Serializable {
 
     private String materialContent;
 
+    /** 关联本材料的子题数量 */
+    private Integer questionCount;
+
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
 }

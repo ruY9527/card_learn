@@ -82,6 +82,15 @@
         <div class="card-header-row">
           <div class="card-subject">{{ card.subjectName || '未分类' }}</div>
           <div class="card-badges">
+            <button
+              v-if="examMeta && examMeta.realExamCount > 0"
+              type="button"
+              class="exam-heat-badge"
+              :title="`共关联 ${examMeta.totalCount} 题，其中真题 ${examMeta.realExamCount} 次${examMeta.examYears?.length ? '（' + examMeta.examYears.join('/') + '年）' : ''}，点击立即练题`"
+              @click.stop="emit('open-questions')"
+            >
+              🔥 真题 {{ examMeta.realExamCount }} 次{{ examMeta.latestExamYear ? ` · ${examMeta.latestExamYear}` : '' }}
+            </button>
             <div
               v-if="risk"
               class="risk-badge"
@@ -180,6 +189,7 @@ import {
 import CardThemePicker from './CardThemePicker.vue'
 import type { SmartReviewCardVO } from '@/api/learn'
 import type { FsrsCardPreviewVO } from '@/api/fsrsRoadmap'
+import type { CardExamMetaVO } from '@/api/questionBank'
 
 const props = defineProps<{
   card: any
@@ -193,6 +203,7 @@ const props = defineProps<{
   resourceCount?: number
   noteCount?: number
   questionCount?: number
+  examMeta?: CardExamMetaVO | null
   themeId?: CardThemeId
   textureId?: CardTextureId
 }>()
@@ -429,6 +440,26 @@ const handleClozeClick = (event: MouseEvent) => {
     &:hover {
       background: rgba(124, 58, 237, 0.14);
     }
+  }
+}
+
+.exam-heat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: linear-gradient(135deg, rgba(254, 226, 226, 0.92), rgba(254, 243, 199, 0.92));
+  color: #b91c1c;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(239, 68, 68, 0.18);
   }
 }
 

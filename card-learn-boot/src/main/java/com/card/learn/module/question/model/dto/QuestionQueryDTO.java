@@ -38,6 +38,15 @@ public class QuestionQueryDTO implements Serializable {
     /** 学习端过滤：ALL / UNATTEMPTED / WRONG / FAVORITED */
     private String userFilter;
 
+    /** 学习端按错因标签过滤：CONCEPT_BLUR / TRAP_OPTION / CALC_ERROR / FORGOT / CARELESS / UNCLASSIFIED */
+    private String mistakeReason;
+
+    /** 按母题 ID 筛选变式家族 */
+    private Long parentQuestionId;
+
+    /** 按共享材料 ID 筛选子题 */
+    private Long materialId;
+
     /** 状态过滤：0正常 1停用（学习端强制为 0） */
     private String status;
 

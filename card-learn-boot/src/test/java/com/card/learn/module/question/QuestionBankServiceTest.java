@@ -5,7 +5,9 @@ import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.service.IBizSubjectService;
 import com.card.learn.module.learning.model.entity.BizUserProgress;
 import com.card.learn.module.learning.service.IBizUserProgressService;
+import com.card.learn.module.learning.service.IExamPaperService;
 import com.card.learn.module.question.converter.QuestionConverter;
+import com.card.learn.module.question.mapper.BizExamPaperQuestionMapper;
 import com.card.learn.module.question.mapper.BizQuestionAttemptMapper;
 import com.card.learn.module.question.mapper.BizQuestionCardRelMapper;
 import com.card.learn.module.question.mapper.BizQuestionMapper;
@@ -13,22 +15,28 @@ import com.card.learn.module.question.mapper.BizQuestionMaterialMapper;
 import com.card.learn.module.question.mapper.BizQuestionSourceMapper;
 import com.card.learn.module.question.mapper.BizUserQuestionStatMapper;
 import com.card.learn.module.question.model.dto.QuestionAttemptDTO;
+import com.card.learn.module.question.model.dto.QuestionSaveDTO;
 import com.card.learn.module.question.model.entity.BizQuestion;
 import com.card.learn.module.question.model.entity.BizQuestionCardRel;
+import com.card.learn.module.question.model.vo.CardExamMetaVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
+import com.card.learn.module.question.service.impl.QuestionAiBridgeServiceImpl;
 import com.card.learn.module.question.service.impl.QuestionBankServiceImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -36,6 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -57,6 +66,8 @@ class QuestionBankServiceTest {
     @Mock
     private BizUserQuestionStatMapper userStatMapper;
     @Mock
+    private BizExamPaperQuestionMapper paperQuestionMapper;
+    @Mock
     private QuestionConverter questionConverter;
     @Mock
     private IBizCardService cardService;
@@ -64,6 +75,8 @@ class QuestionBankServiceTest {
     private IBizSubjectService subjectService;
     @Mock
     private IBizUserProgressService userProgressService;
+    @Mock
+    private IExamPaperService examPaperService;
 
     private QuestionBankServiceImpl service;
 
@@ -76,10 +89,12 @@ class QuestionBankServiceTest {
                 cardRelMapper,
                 attemptMapper,
                 userStatMapper,
+                paperQuestionMapper,
                 questionConverter,
                 cardService,
                 subjectService,
                 userProgressService,
+                examPaperService,
                 new ObjectMapper()
         );
     }
@@ -198,5 +213,80 @@ class QuestionBankServiceTest {
         assertFalse(suggestions.isEmpty());
         assertEquals(Long.valueOf(17L), suggestions.get(0).getCardId());
         assertEquals("PRIMARY", suggestions.get(0).getRelationRole());
+    }
+
+    @Test
+    void parseMarkdownQuestions_parsesSingleAndMultipleBlocks() {
+        String md = "### 下列哪种排序在最坏情况下时间复杂度为 O(n^2)？\n"
+                + "A. 归并排序\n"
+                + "B. 快速排序\n"
+                + "C. 堆排序\n"
+                + "答案：B\n"
+                + "解析：初始有序时快排退化为 O(n^2)\n"
+                + "---\n"
+                + "题型：多选\n"
+                + "关于 B+ 树说法正确的有？\n"
+                + "A. 叶结点顺序链接\n"
+                + "B. 支持范围查找\n"
+                + "答案：A,B\n";
+
+        List<QuestionSaveDTO> parsed = QuestionBankServiceImpl.parseMarkdownQuestions(md, 1L, 9001L);
+        assertEquals(2, parsed.size());
+        assertEquals("SINGLE", parsed.get(0).getQuestionType());
+        assertEquals("B", parsed.get(0).getAnswer());
+        assertEquals(3, parsed.get(0).getOptions().size());
+        assertEquals("MULTIPLE", parsed.get(1).getQuestionType());
+        assertEquals("A,B", parsed.get(1).getAnswer());
+    }
+
+    @Test
+    void getCardExamMetaMap_aggregatesRealExamYears() {
+        Map<String, Object> r1 = new HashMap<String, Object>();
+        r1.put("cardId", 17L);
+        r1.put("questionId", 9219L);
+        r1.put("sourceType", "UNIFIED_EXAM");
+        r1.put("examYear", 2024);
+
+        Map<String, Object> r2 = new HashMap<String, Object>();
+        r2.put("cardId", 17L);
+        r2.put("questionId", 9220L);
+        r2.put("sourceType", "WORKBOOK");
+        r2.put("examYear", 2025);
+
+        when(questionMapper.selectCardExamMetaRows(Collections.singletonList(17L)))
+                .thenReturn(Arrays.asList(r1, r2));
+
+        Map<Long, CardExamMetaVO> metaMap = service.getCardExamMetaMap(Collections.singletonList(17L));
+        CardExamMetaVO meta = metaMap.get(17L);
+        assertEquals(Integer.valueOf(2), meta.getTotalCount());
+        assertEquals(Integer.valueOf(1), meta.getRealExamCount());
+        assertEquals(Integer.valueOf(2024), meta.getLatestExamYear());
+    }
+
+    @Test
+    void demoteCardForReview_resetsMasteredCardToStatusZero() {
+        BizCard card = new BizCard();
+        card.setCardId(5L);
+        BizUserProgress existing = new BizUserProgress();
+        existing.setUserId(10L);
+        existing.setCardId(5L);
+        existing.setStatus(2);
+        existing.setFailStreak(1);
+
+        when(cardService.getById(5L)).thenReturn(card);
+        when(userProgressService.getByUserIdAndCardId(10L, 5L)).thenReturn(existing);
+
+        service.demoteCardForReview(5L, 10L);
+
+        ArgumentCaptor<BizUserProgress> captor = ArgumentCaptor.forClass(BizUserProgress.class);
+        verify(userProgressService).updateProgress(captor.capture());
+        assertEquals(Integer.valueOf(0), captor.getValue().getStatus());
+        assertEquals(Integer.valueOf(2), captor.getValue().getFailStreak());
+    }
+
+    @Test
+    void extractJsonPayload_stripsMarkdownCodeFence() {
+        String raw = "```json\n[{\"stem\":\"test\"}]\n```";
+        assertEquals("[{\"stem\":\"test\"}]", QuestionAiBridgeServiceImpl.extractJsonPayload(raw));
     }
 }

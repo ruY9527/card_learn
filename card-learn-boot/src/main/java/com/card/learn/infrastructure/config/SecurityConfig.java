@@ -67,6 +67,7 @@ public class SecurityConfig {
                 "/system/**",
                 "/admin/**",
                 "/card/audit/**",
+                "/card/batch",
                 "/feedback/**",
                 "/learning/admin/**",
                 "/dashboard/stats",
@@ -133,7 +134,9 @@ public class SecurityConfig {
                 "/card/*/resources",
                 "/learning/questions/by-card/*",
                 "/learning/questions/sources",
-                "/learning/questions/card-counts"
+                "/learning/questions/card-counts",
+                "/learning/questions/card-exam-meta",
+                "/learning/questions/*/related"
             ).permitAll()
             // 其他请求需要认证（含用户私有读写、学习/激励/看板接口）
             .anyRequest().authenticated()

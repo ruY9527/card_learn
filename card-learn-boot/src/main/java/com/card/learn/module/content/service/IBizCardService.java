@@ -3,6 +3,7 @@ package com.card.learn.module.content.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.card.learn.module.content.model.dto.CardAuditDTO;
+import com.card.learn.module.content.model.dto.CardBatchUpdateDTO;
 import com.card.learn.module.content.model.dto.CardCreateDTO;
 import com.card.learn.module.content.model.dto.CardQueryDTO;
 import com.card.learn.module.content.model.entity.BizCard;
@@ -78,5 +79,10 @@ public interface IBizCardService extends IService<BizCard> {
      * 根据主键查询卡片VO（对外返回用，避免直接暴露实体）
      */
     BizCardVO getCardVOById(Long cardId);
+
+    /**
+     * 批量治理卡片（章节归类 / 难度调整 / 标签追加与覆盖 / 批量删除，v7.3）
+     */
+    int batchOperate(CardBatchUpdateDTO dto);
 
 }

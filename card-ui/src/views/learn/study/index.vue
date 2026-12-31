@@ -126,6 +126,7 @@
           :resource-count="currentCardResources.length"
           :note-count="currentCardNoteCount"
           :question-count="currentCardQuestionCount"
+          :exam-meta="currentCardExamMeta"
           v-model:theme-id="cardThemeId"
           v-model:texture-id="cardTextureId"
           @toggle-flip="flipped = !flipped"
@@ -248,6 +249,7 @@
       :subject-name="currentCard.subjectName"
       @count-change="currentCardQuestionCount = $event"
       @jump-card="handleJumpCard"
+      @demoted="handleCardDemoted"
     />
   </div>
 </template>
@@ -280,6 +282,8 @@ import ResourceSplitPane from './components/ResourceSplitPane.vue'
 import SplitResizeHandle from './components/SplitResizeHandle.vue'
 import { getCardResources } from '@/api/cardResource'
 import type { CardResourceVO } from '@/api/cardResource'
+import { getLearnerCardExamMeta } from '@/api/questionBank'
+import type { CardExamMetaVO } from '@/api/questionBank'
 import {
   SPLIT_RATIO_TO_PERCENT,
   buildSplitGridTemplate,
@@ -350,9 +354,34 @@ const openNoteDrawer = () => {
 }
 const questionDrawerVisible = ref(false)
 const currentCardQuestionCount = ref(0)
+const cardExamMetaMap = ref<Record<string, CardExamMetaVO>>({})
+const currentCardExamMeta = computed<CardExamMetaVO | null>(() => {
+  const cid = currentCard.value?.cardId
+  return cid ? cardExamMetaMap.value[String(cid)] || null : null
+})
 const openQuestionDrawer = () => {
   if (!currentCard.value?.cardId) return
   questionDrawerVisible.value = true
+}
+const loadCardExamMeta = async () => {
+  const ids = cards.value.map((c) => c.cardId).filter((id) => id != null).slice(0, 200)
+  if (ids.length === 0) {
+    cardExamMetaMap.value = {}
+    return
+  }
+  try {
+    const res = await getLearnerCardExamMeta(ids)
+    cardExamMetaMap.value = res.data || {}
+  } catch {
+    cardExamMetaMap.value = {}
+  }
+}
+const handleCardDemoted = (cardId: number) => {
+  const target = cards.value.find((c) => Number(c.cardId) === Number(cardId))
+  if (target) {
+    target.status = 0
+  }
+  fetchSmartQueue()
 }
 const shortcutHelpVisible = ref(false)
 const zenMode = ref(false)
@@ -527,6 +556,7 @@ const loadCards = async () => {
     flipped.value = false
     stageRef.value?.resetClozeState()
     loadFavoriteStates()
+    loadCardExamMeta()
   } catch { cards.value = [] } finally { loading.value = false }
 }
 const loadFavoriteStates = async () => {

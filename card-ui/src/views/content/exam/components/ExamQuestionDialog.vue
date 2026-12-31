@@ -148,6 +148,52 @@
           <el-button type="primary" plain @click="parseBatchJson">解析并加入列表</el-button>
         </div>
       </el-tab-pane>
+      <el-tab-pane label="从统一题库选题组卷" name="fromBank">
+        <div class="bank-pick-bar">
+          <el-input
+            v-model="bankKeyword"
+            size="small"
+            placeholder="搜索题干 / 题源名称"
+            clearable
+            style="width: 240px"
+            @keyup.enter="loadBankQuestions"
+            @clear="loadBankQuestions"
+          />
+          <el-input-number v-model="bankDefaultScore" size="small" :min="0.5" :max="50" :precision="1" style="width: 110px" />
+          <span class="bank-score-tip">分/题</span>
+          <el-button size="small" type="primary" plain @click="loadBankQuestions">检索题库</el-button>
+          <div style="flex: 1" />
+          <el-button
+            size="small"
+            type="success"
+            :disabled="selectedBankIds.length === 0"
+            :loading="importingFromBank"
+            @click="handleImportFromBank"
+          >
+            导入所选 {{ selectedBankIds.length }} 题到本卷
+          </el-button>
+        </div>
+        <el-table
+          v-loading="bankLoading"
+          :data="bankQuestions"
+          border
+          stripe
+          size="small"
+          max-height="310"
+          @selection-change="handleBankSelection"
+        >
+          <el-table-column type="selection" width="42" align="center" />
+          <el-table-column prop="questionId" label="ID" width="66" align="center" />
+          <el-table-column label="题源" width="150" show-overflow-tooltip>
+            <template #default="{ row }">{{ formatSourceBadge(row) }}</template>
+          </el-table-column>
+          <el-table-column label="题型" width="78" align="center">
+            <template #default="{ row }">{{ getQuestionTypeLabel(row.questionType) }}</template>
+          </el-table-column>
+          <el-table-column prop="stem" label="题干" min-width="240" show-overflow-tooltip />
+          <el-table-column prop="answer" label="答案" width="84" show-overflow-tooltip />
+        </el-table>
+      </el-tab-pane>
     </el-tabs>
 
     <div class="pending-header">
@@ -191,6 +237,13 @@ import {
   adminDeleteExamQuestion,
   type AdminExamQuestionItem
 } from '@/api/adminGovernance'
+import {
+  formatSourceBadge,
+  getQuestionTypeLabel,
+  importBankQuestionsToPaper,
+  pageAdminQuestions,
+  type QuestionVO
+} from '@/api/questionBank'
 
 export interface ExamPaperRef {
   paperId: number
@@ -237,6 +290,57 @@ const editForm = reactive({
 })
 const pendingQuestions = ref<ExamQuestionPayload[]>([])
 const batchJson = ref('')
+const bankKeyword = ref('')
+const bankDefaultScore = ref(2)
+const bankLoading = ref(false)
+const importingFromBank = ref(false)
+const bankQuestions = ref<QuestionVO[]>([])
+const selectedBankIds = ref<number[]>([])
+
+const loadBankQuestions = async () => {
+  bankLoading.value = true
+  try {
+    const res = await pageAdminQuestions({
+      subjectId: props.paper?.subjectId && props.paper.subjectId > 0 ? props.paper.subjectId : undefined,
+      keyword: bankKeyword.value || undefined,
+      pageNum: 1,
+      pageSize: 30
+    })
+    bankQuestions.value = res.data?.records || []
+  } catch {
+    bankQuestions.value = []
+  } finally {
+    bankLoading.value = false
+  }
+}
+
+const handleBankSelection = (rows: QuestionVO[]) => {
+  selectedBankIds.value = rows.map((r) => r.questionId)
+}
+
+const handleImportFromBank = async () => {
+  if (!props.paper || selectedBankIds.value.length === 0) return
+  importingFromBank.value = true
+  try {
+    const res = await importBankQuestionsToPaper(props.paper.paperId, {
+      questionIds: selectedBankIds.value,
+      defaultScore: bankDefaultScore.value
+    })
+    ElMessage.success(`已从统一题库成功导入 ${res.data || selectedBankIds.value.length} 道题目到本试卷`)
+    selectedBankIds.value = []
+    await loadExistingQuestions()
+    emit('imported')
+    questionTab.value = 'existing'
+  } finally {
+    importingFromBank.value = false
+  }
+}
+
+watch(questionTab, (tab) => {
+  if (tab === 'fromBank' && bankQuestions.value.length === 0) {
+    loadBankQuestions()
+  }
+})
 const options = reactive({ A: '', B: '', C: '', D: '' })
 const questionForm = reactive({
   questionNo: 1,
@@ -482,5 +586,16 @@ const submitQuestions = async () => {
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 10px;
+}
+.bank-pick-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.bank-score-tip {
+  font-size: 12px;
+  color: #909399;
 }
 </style>

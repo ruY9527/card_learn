@@ -11,6 +11,18 @@
           <el-tag type="danger" effect="light" round size="small">题源溯源 · 双向关联知识卡</el-tag>
         </div>
         <div class="nav-stats">
+          <el-popover placement="bottom" :width="260" trigger="hover">
+            <template #reference>
+              <el-button size="small" plain round style="align-self: center">⌨️ 快捷键</el-button>
+            </template>
+            <div style="font-size: 12.5px; line-height: 1.9; color: #334155">
+              <div><strong>A-D / 1-4</strong>：快速选择选项</div>
+              <div><strong>Enter</strong>：提交当前作答</div>
+              <div><strong>← / →</strong>：上一题 / 下一题</div>
+              <div><strong>S</strong>：收藏 / 取消收藏本题</div>
+              <div><strong>K</strong>：展开 / 收起全部关联卡背面</div>
+            </div>
+          </el-popover>
           <div class="mini-kpi">
             <span class="k-val">{{ stats.totalQuestions }}</span>
             <span class="k-lbl">总题库</span>
@@ -64,17 +76,57 @@
             限定知识卡 #{{ query.cardId }}
           </el-tag>
           <div class="spacer" />
-          <el-radio-group v-model="query.userFilter" size="small" @change="handleSearch">
+          <el-radio-group v-model="query.userFilter" size="small" @change="handleUserFilterChange">
             <el-radio-button value="ALL">全部</el-radio-button>
             <el-radio-button value="UNATTEMPTED">未做</el-radio-button>
             <el-radio-button value="WRONG">错题</el-radio-button>
             <el-radio-button value="FAVORITED">收藏</el-radio-button>
           </el-radio-group>
+          <el-dropdown trigger="click" @command="startTimedDrill">
+            <el-button type="primary" size="small" :loading="launchingDrill">
+              ⏱ 发起专项限时测验 ▾
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item :command="5">按当前筛选抽 5 题快测</el-dropdown-item>
+                <el-dropdown-item :command="10">按当前筛选抽 10 题专练</el-dropdown-item>
+                <el-dropdown-item :command="20">按当前筛选抽 20 题冲刺</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+
+        <!-- 错因归因统计看板（有错题时展示，点选即可按错因筛选消灭） -->
+        <div v-if="mistakeStats && mistakeStats.totalWrong > 0" class="mistake-stats-bar">
+          <span class="ms-title">📊 错因归因看板（{{ mistakeStats.totalWrong }} 错题）：</span>
+          <el-tag
+            v-for="b in mistakeStats.byReason"
+            :key="b.key"
+            size="small"
+            :type="query.mistakeReason === b.key ? 'danger' : 'warning'"
+            :effect="query.mistakeReason === b.key ? 'dark' : 'light'"
+            class="ms-chip"
+            @click="toggleMistakeReasonFilter(b.key)"
+          >
+            {{ b.label }} ({{ b.count }})
+          </el-tag>
+          <el-button v-if="query.mistakeReason" link type="primary" size="small" @click="clearMistakeReasonFilter">
+            清除错因筛选
+          </el-button>
         </div>
       </div>
 
+      <!-- 专项限时测验模式 -->
+      <TimedDrillOverlay
+        v-if="timedDrillActive"
+        :questions="timedDrillQuestions"
+        @exit="timedDrillActive = false"
+        @finished="handleTimedDrillFinished"
+        @jump-card="jumpToCard"
+      />
+
       <!-- 主内容区：左侧题目目录 + 右侧沉浸刷题与知识卡溯源 -->
-      <div class="qb-workspace">
+      <div v-else class="qb-workspace">
         <!-- 左侧题目列表 -->
         <aside class="qb-sidebar">
           <div class="sidebar-head">
@@ -262,7 +314,16 @@
                   <template #title>
                     <span>⚠️ 假会预警：你曾将关联卡片「{{ attemptResult.fakeMasteryCardTitles.join('、') }}」标为已掌握，但刚做错了这道题！</span>
                   </template>
-                  <div style="margin-top: 6px">
+                  <div style="margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap">
+                    <el-button
+                      size="small"
+                      type="danger"
+                      plain
+                      :loading="demotingFakeCards"
+                      @click="demoteFakeMasteryCards(attemptResult.fakeMasteryCardIds)"
+                    >
+                      一键降级为「待巩固」并排入今日复习
+                    </el-button>
                     <el-button
                       size="small"
                       type="warning"
@@ -310,6 +371,25 @@
                     placeholder="记下这道题最容易踩的坑或速记口诀…"
                   />
                 </div>
+
+                <!-- 同考点 / 同母题变式强化切换 -->
+                <div v-if="relatedQuestions.length > 0" class="related-q-block">
+                  <div class="rq-head">🔁 同考点 / 变式题举一反三（杜绝背选项）：</div>
+                  <div class="rq-list">
+                    <div
+                      v-for="rq in relatedQuestions"
+                      :key="rq.questionId"
+                      class="rq-chip"
+                      @click="selectQuestion(rq)"
+                    >
+                      <el-tag size="small" :type="getSourceTypeMeta(rq.sourceType).tagType" effect="light">
+                        {{ formatSourceBadge(rq) }}
+                      </el-tag>
+                      <span class="rq-stem">{{ stripText(rq.stem, 46) }}</span>
+                      <span class="rq-go">换这题练 →</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -320,7 +400,18 @@
                   <span>🔗 本题关联知识卡片（双向溯源）</span>
                   <el-tag size="small" effect="plain" round>{{ linkedCards.length }} 张</el-tag>
                 </div>
-                <span class="lc-tip">点击卡片可直接展开背面答案，或一键跳回刷卡页巩固</span>
+                <div class="lc-actions">
+                  <el-button
+                    size="small"
+                    type="warning"
+                    plain
+                    :loading="aiGeneratingCard"
+                    @click="handleAiExtractCard"
+                  >
+                    ✨ AI 由本题提炼知识卡
+                  </el-button>
+                  <span class="lc-tip">按 K 可一键展开全部背面</span>
+                </div>
               </div>
 
               <el-empty v-if="linkedCards.length === 0" description="本题暂未关联知识卡片" :image-size="52" />
@@ -357,20 +448,26 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getSubjectList } from '@/api/learn'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
+import TimedDrillOverlay from './components/TimedDrillOverlay.vue'
 import {
   MISTAKE_REASON_OPTIONS,
   QUESTION_TYPE_OPTIONS,
   SOURCE_TYPE_OPTIONS,
+  demoteCardForReview,
   drillLearnerQuestions,
   formatSourceBadge,
+  generateLearnerCardFromQuestion,
+  getLearnerMistakeStats,
   getLearnerQuestionStats,
+  getQuestionLinkedCards,
   getQuestionTypeLabel,
+  getRelatedQuestions,
   getRelationRoleMeta,
   getSourceTypeMeta,
   listLearnerSources,
@@ -381,6 +478,7 @@ import type {
   QuestionAttemptResultVO,
   QuestionBankStatsVO,
   QuestionCardLinkVO,
+  QuestionMistakeStatsVO,
   QuestionQueryParams,
   QuestionSourceVO,
   QuestionVO
@@ -428,6 +526,13 @@ const selectedMistakeTag = ref('')
 const personalNoteDraft = ref('')
 const savingNote = ref(false)
 const expandedCardIds = reactive<Record<number, boolean>>({})
+const mistakeStats = ref<QuestionMistakeStatsVO | null>(null)
+const relatedQuestions = ref<QuestionVO[]>([])
+const timedDrillActive = ref(false)
+const timedDrillQuestions = ref<QuestionVO[]>([])
+const launchingDrill = ref(false)
+const demotingFakeCards = ref(false)
+const aiGeneratingCard = ref(false)
 let questionEnteredAt = Date.now()
 
 const activeIndex = computed(() => {
@@ -464,10 +569,103 @@ const masteryClass = (status?: number | null) => {
 
 const fetchStats = async () => {
   try {
-    const res = await getLearnerQuestionStats()
-    if (res.data) Object.assign(stats, res.data)
+    const [statsRes, mistakeRes] = await Promise.all([
+      getLearnerQuestionStats(),
+      getLearnerMistakeStats().catch(() => ({ data: null }))
+    ])
+    if (statsRes.data) Object.assign(stats, statsRes.data)
+    mistakeStats.value = mistakeRes.data || null
   } catch {
     // ignore
+  }
+}
+
+const loadRelatedQuestions = async (questionId: number) => {
+  try {
+    const res = await getRelatedQuestions(questionId, 4)
+    relatedQuestions.value = res.data || []
+  } catch {
+    relatedQuestions.value = []
+  }
+}
+
+const handleUserFilterChange = () => {
+  if (query.userFilter !== 'WRONG') {
+    query.mistakeReason = undefined
+  }
+  handleSearch()
+}
+
+const toggleMistakeReasonFilter = (reasonKey: string) => {
+  if (query.mistakeReason === reasonKey) {
+    query.mistakeReason = undefined
+  } else {
+    query.userFilter = 'WRONG'
+    query.mistakeReason = reasonKey
+  }
+  handleSearch()
+}
+
+const clearMistakeReasonFilter = () => {
+  query.mistakeReason = undefined
+  handleSearch()
+}
+
+const startTimedDrill = async (count: number) => {
+  launchingDrill.value = true
+  try {
+    const res = await drillLearnerQuestions({
+      ...query,
+      pageNum: 1,
+      pageSize: count
+    })
+    const picked = res.data?.records || []
+    if (picked.length === 0) {
+      ElMessage.warning('当前筛选条件下暂无可抽取的题目')
+      return
+    }
+    timedDrillQuestions.value = picked
+    timedDrillActive.value = true
+  } finally {
+    launchingDrill.value = false
+  }
+}
+
+const handleTimedDrillFinished = () => {
+  fetchStats()
+  fetchQuestions()
+}
+
+const demoteFakeMasteryCards = async (cardIds: number[]) => {
+  if (!cardIds || cardIds.length === 0) return
+  demotingFakeCards.value = true
+  try {
+    await Promise.all(cardIds.map((cid) => demoteCardForReview(cid)))
+    ElMessage.success(`已将 ${cardIds.length} 张假会知识卡降级为「待巩固」并排入今日复习`)
+  } finally {
+    demotingFakeCards.value = false
+  }
+}
+
+const handleAiExtractCard = async () => {
+  if (!activeQuestion.value) return
+  aiGeneratingCard.value = true
+  try {
+    const res = await generateLearnerCardFromQuestion({
+      questionId: activeQuestion.value.questionId,
+      cardType: 'QA',
+      persist: true
+    })
+    ElMessage.success(`AI 已由本题提炼知识卡 #${res.data?.cardId || ''} 并自动关联`)
+    const linkRes = await getQuestionLinkedCards(activeQuestion.value.questionId)
+    if (linkRes.data) {
+      activeQuestion.value.cardLinks = linkRes.data
+      if (attemptResult.value) {
+        attemptResult.value.linkedCards = linkRes.data
+      }
+    }
+  } finally {
+    aiGeneratingCard.value = false
   }
 }
 
@@ -501,6 +699,7 @@ const selectQuestion = (item: QuestionVO) => {
   personalNoteDraft.value = item.userStat?.personalNote || ''
   questionEnteredAt = Date.now()
   Object.keys(expandedCardIds).forEach((k) => delete expandedCardIds[Number(k)])
+  loadRelatedQuestions(item.questionId)
 }
 
 const fetchQuestions = async () => {
@@ -545,6 +744,7 @@ const resetFilters = () => {
   query.cardId = undefined
   query.keyword = ''
   query.userFilter = 'ALL'
+  query.mistakeReason = undefined
   query.pageNum = 1
   router.replace({ query: {} })
   fetchSources()
@@ -662,13 +862,65 @@ const switchByOffset = (delta: number) => {
   }
 }
 
+const handleKeydown = (e: KeyboardEvent) => {
+  if (timedDrillActive.value || !activeQuestion.value) return
+  const target = e.target as HTMLElement | null
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+
+  const key = e.key
+  if (key === 'ArrowLeft') {
+    e.preventDefault()
+    switchByOffset(-1)
+    return
+  }
+  if (key === 'ArrowRight') {
+    e.preventDefault()
+    switchByOffset(1)
+    return
+  }
+  if (key === 's' || key === 'S') {
+    e.preventDefault()
+    toggleFavoriteQuestion()
+    return
+  }
+  if (key === 'k' || key === 'K') {
+    e.preventDefault()
+    const anyCollapsed = linkedCards.value.some((lk) => !expandedCardIds[lk.cardId])
+    linkedCards.value.forEach((lk) => {
+      expandedCardIds[lk.cardId] = anyCollapsed
+    })
+    return
+  }
+  if (key === 'Enter' && isObjective(activeQuestion.value.questionType) && currentAnswer.value.trim()) {
+    e.preventDefault()
+    handleSubmitAttempt()
+    return
+  }
+  const opts = activeQuestion.value.options || []
+  if (opts.length > 0) {
+    const upper = key.toUpperCase()
+    const numMap: Record<string, string> = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E' }
+    const mapped = numMap[key] || upper
+    if (opts.some((o) => o.key.toUpperCase() === mapped)) {
+      e.preventDefault()
+      handleOptionClick(mapped)
+    }
+  }
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', handleKeydown)
   const cardIdParam = Number(route.query.cardId)
   if (cardIdParam > 0) query.cardId = cardIdParam
   const subjectIdParam = Number(route.query.subjectId)
   if (subjectIdParam > 0) query.subjectId = subjectIdParam
   await Promise.all([fetchStats(), fetchSubjects(), fetchSources()])
   await fetchQuestions()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeydown)
 })
 </script>
 
@@ -1101,5 +1353,61 @@ onMounted(async () => {
   .qb-workspace {
     grid-template-columns: 1fr;
   }
+}
+
+.mistake-stats-bar {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e2e8f0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  .ms-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #475569;
+  }
+  .ms-chip {
+    cursor: pointer;
+  }
+}
+
+.related-q-block {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  padding: 12px 14px;
+  .rq-head {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 8px;
+  }
+  .rq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rq-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid #e0f2fe;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    &:hover { border-color: #0284c7; }
+    .rq-stem { flex: 1; font-size: 13px; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rq-go { font-size: 12px; color: #0284c7; font-weight: 600; flex-shrink: 0; }
+  }
+}
+
+.lc-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 </style>

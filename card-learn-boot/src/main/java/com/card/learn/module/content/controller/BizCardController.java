@@ -2,6 +2,7 @@ package com.card.learn.module.content.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.model.Result;
+import com.card.learn.module.content.model.dto.CardBatchUpdateDTO;
 import com.card.learn.module.content.model.dto.CardQueryDTO;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.model.vo.BizCardVO;
@@ -80,6 +81,12 @@ public class BizCardController {
     public Result<Void> delete(@PathVariable Long id) {
         cardService.removeById(id);
         return Result.success();
+    }
+
+    @PostMapping("/batch")
+    @ApiOperation("批量治理卡片（章节/难度/标签/删除，v7.3）")
+    public Result<Integer> batchOperate(@RequestBody CardBatchUpdateDTO dto) {
+        return Result.success(cardService.batchOperate(dto));
     }
 
 }

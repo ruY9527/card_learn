@@ -3,16 +3,22 @@ package com.card.learn.module.question.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.question.model.dto.QuestionAiGenerateDTO;
 import com.card.learn.module.question.model.dto.QuestionAttemptDTO;
 import com.card.learn.module.question.model.dto.QuestionQueryDTO;
+import com.card.learn.module.question.model.dto.QuestionSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionStatUpdateDTO;
+import com.card.learn.module.question.model.vo.CardExamMetaVO;
 import com.card.learn.module.question.model.vo.CardQuestionSummaryVO;
+import com.card.learn.module.question.model.vo.GeneratedCardDraftVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
+import com.card.learn.module.question.model.vo.QuestionMistakeStatsVO;
 import com.card.learn.module.question.model.vo.QuestionSourceVO;
 import com.card.learn.module.question.model.vo.QuestionUserStatVO;
 import com.card.learn.module.question.model.vo.QuestionVO;
+import com.card.learn.module.question.service.IQuestionAiBridgeService;
 import com.card.learn.module.question.service.IQuestionBankService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -39,6 +45,7 @@ import java.util.Map;
 public class QuestionBankLearnController {
 
     private final IQuestionBankService questionBankService;
+    private final IQuestionAiBridgeService questionAiBridgeService;
     private final SecurityUtils securityUtils;
 
     @GetMapping("/stats")
@@ -99,5 +106,47 @@ public class QuestionBankLearnController {
             @PathVariable Long questionId,
             @RequestBody QuestionStatUpdateDTO dto) {
         return Result.success(questionBankService.updateUserQuestionStat(questionId, securityUtils.getCurrentUserId(), dto));
+    }
+
+    // ================= v7.3 学习端增强接口 =================
+
+    @GetMapping("/card-exam-meta")
+    @ApiOperation("批量查询卡片正面真题考频热力徽章元数据")
+    public Result<Map<Long, CardExamMetaVO>> getCardExamMeta(@RequestParam("cardIds") List<Long> cardIds) {
+        return Result.success(questionBankService.getCardExamMetaMap(cardIds));
+    }
+
+    @PostMapping("/cards/{cardId}/demote")
+    @ApiOperation("假会一键降级：将指定知识卡重置为待巩固并立即加入复习队列")
+    public Result<Void> demoteCard(@PathVariable Long cardId) {
+        questionBankService.demoteCardForReview(cardId, securityUtils.getCurrentUserId());
+        return Result.success();
+    }
+
+    @GetMapping("/{questionId}/related")
+    @ApiOperation("查询同母题变式题或同核心考点相关题")
+    public Result<List<QuestionVO>> getRelatedQuestions(
+            @PathVariable Long questionId,
+            @RequestParam(value = "limit", defaultValue = "5") int limit) {
+        return Result.success(questionBankService.getRelatedQuestions(questionId, securityUtils.getCurrentUserId(), limit));
+    }
+
+    @GetMapping("/mistake-stats")
+    @ApiOperation("查询个人错题错因归类与科目分布统计")
+    public Result<QuestionMistakeStatsVO> getMistakeStats() {
+        return Result.success(questionBankService.getMistakeStats(securityUtils.getCurrentUserId()));
+    }
+
+    @PostMapping("/ai/generate-from-card")
+    @ApiOperation("学习端 AI 依本卡生成巩固练习题")
+    public Result<List<QuestionSaveDTO>> generateQuestionsFromCard(@RequestBody QuestionAiGenerateDTO dto) {
+        return Result.success(questionAiBridgeService.generateQuestionsFromCard(securityUtils.getCurrentUserId(), dto));
+    }
+
+    @PostMapping("/ai/generate-card-from-question")
+    @ApiOperation("学习端 AI 由错题/孤立题提炼知识卡片并自动互链")
+    public Result<GeneratedCardDraftVO> generateCardFromQuestion(@RequestBody QuestionAiGenerateDTO dto) {
+        return Result.success(questionAiBridgeService.generateCardFromQuestion(
+                securityUtils.getCurrentUserId(), securityUtils.isAdmin(), dto));
     }
 }

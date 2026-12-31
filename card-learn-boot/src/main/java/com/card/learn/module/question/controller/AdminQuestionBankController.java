@@ -3,17 +3,23 @@ package com.card.learn.module.question.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.model.Result;
 import com.card.learn.infrastructure.security.SecurityUtils;
+import com.card.learn.module.question.model.dto.PaperImportFromBankDTO;
+import com.card.learn.module.question.model.dto.QuestionAiGenerateDTO;
 import com.card.learn.module.question.model.dto.QuestionCardRelDTO;
+import com.card.learn.module.question.model.dto.QuestionImportDTO;
 import com.card.learn.module.question.model.dto.QuestionMaterialSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionQueryDTO;
 import com.card.learn.module.question.model.dto.QuestionRelAuditBatchDTO;
 import com.card.learn.module.question.model.dto.QuestionSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionSourceSaveDTO;
+import com.card.learn.module.question.model.vo.GeneratedCardDraftVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
+import com.card.learn.module.question.model.vo.QuestionImportPreviewVO;
 import com.card.learn.module.question.model.vo.QuestionMaterialVO;
 import com.card.learn.module.question.model.vo.QuestionSourceVO;
 import com.card.learn.module.question.model.vo.QuestionVO;
+import com.card.learn.module.question.service.IQuestionAiBridgeService;
 import com.card.learn.module.question.service.IQuestionBankService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -41,6 +47,7 @@ import java.util.Map;
 public class AdminQuestionBankController {
 
     private final IQuestionBankService questionBankService;
+    private final IQuestionAiBridgeService questionAiBridgeService;
     private final SecurityUtils securityUtils;
 
     // ================= 概览统计 =================
@@ -194,5 +201,49 @@ public class AdminQuestionBankController {
     @ApiOperation("按卡片 ID 列表批量查询关联题目数")
     public Result<Map<Long, Integer>> countByCardIds(@RequestParam("cardIds") List<Long> cardIds) {
         return Result.success(questionBankService.countQuestionsByCardIds(cardIds));
+    }
+
+    // ================= v7.3 批量导题 / 全库推卡 / 组卷打通 / AI 双向生产 =================
+
+    @PostMapping("/questions/import/preview")
+    @ApiOperation("批量导题预演（JSON/Markdown 解析与 SHA-256 去重校验）")
+    public Result<QuestionImportPreviewVO> previewImport(@RequestBody QuestionImportDTO dto) {
+        return Result.success(questionBankService.previewImport(dto));
+    }
+
+    @PostMapping("/questions/import/commit")
+    @ApiOperation("批量导题提交入库（可选自动推卡）")
+    public Result<QuestionImportPreviewVO> commitImport(@RequestBody QuestionImportDTO dto) {
+        return Result.success(questionBankService.commitImport(securityUtils.getCurrentUserId(), dto));
+    }
+
+    @PostMapping("/relations/batch-suggest")
+    @ApiOperation("一键扫描未关联卡片的题目并批量生成待审推荐关联")
+    public Result<Map<String, Integer>> batchSuggest(
+            @RequestParam(value = "subjectId", required = false) Long subjectId,
+            @RequestParam(value = "maxQuestions", defaultValue = "30") int maxQuestions) {
+        return Result.success(questionBankService.batchSuggestUnlinkedQuestions(
+                subjectId, maxQuestions, securityUtils.getCurrentUserId()));
+    }
+
+    @PostMapping("/papers/{paperId}/import-questions")
+    @ApiOperation("从统一题库多选挑题导入真题/模拟试卷")
+    public Result<Integer> importQuestionsToPaper(
+            @PathVariable Long paperId,
+            @RequestBody PaperImportFromBankDTO dto) {
+        return Result.success(questionBankService.importQuestionsToExamPaper(paperId, dto));
+    }
+
+    @PostMapping("/ai/generate-from-card")
+    @ApiOperation("AI 以卡出题（支持预览草稿或直接落库互链）")
+    public Result<List<QuestionSaveDTO>> generateQuestionsFromCard(@RequestBody QuestionAiGenerateDTO dto) {
+        return Result.success(questionAiBridgeService.generateQuestionsFromCard(securityUtils.getCurrentUserId(), dto));
+    }
+
+    @PostMapping("/ai/generate-card-from-question")
+    @ApiOperation("AI 以题生卡（支持预览草稿或直接入卡库并绑定主考关联）")
+    public Result<GeneratedCardDraftVO> generateCardFromQuestion(@RequestBody QuestionAiGenerateDTO dto) {
+        return Result.success(questionAiBridgeService.generateCardFromQuestion(
+                securityUtils.getCurrentUserId(), true, dto));
     }
 }

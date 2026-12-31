@@ -24,7 +24,17 @@
         @reset="handleReset"
       />
 
-      <el-table :data="tableData" border stripe class="card-table">
+      <div v-if="selectedCardIds.length > 0" class="batch-bar">
+        <span class="batch-info">已选中 <strong>{{ selectedCardIds.length }}</strong> 张卡片</span>
+        <el-button size="small" type="primary" plain @click="openBatchDialog('SET_CHAPTER')">批量归类章节</el-button>
+        <el-button size="small" type="warning" plain @click="openBatchDialog('SET_DIFFICULTY')">批量改难度</el-button>
+        <el-button size="small" type="success" plain @click="openBatchDialog('ADD_TAGS')">批量追加标签</el-button>
+        <el-button size="small" type="info" plain @click="openBatchDialog('REPLACE_TAGS')">批量覆盖标签</el-button>
+        <el-button size="small" type="danger" plain @click="handleBatchDelete">批量删除</el-button>
+      </div>
+
+      <el-table :data="tableData" border stripe class="card-table" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="44" align="center" />
         <el-table-column prop="cardId" label="ID" width="76" align="center" />
         <el-table-column prop="subjectName" label="科目名称" width="136" align="center" show-overflow-tooltip>
           <template #default="{ row }">
@@ -179,6 +189,34 @@
       :subject-id="queryParams.subjectId"
       @saved="fetchData"
     />
+
+    <!-- 批量治理弹窗 -->
+    <el-dialog v-model="batchDialogVisible" :title="batchDialogTitle" width="460px">
+      <el-form label-width="88px">
+        <el-form-item v-if="batchAction === 'SET_CHAPTER'" label="目标章节">
+          <el-cascader
+            v-model="batchChapterPath"
+            :options="chapterCascaderOptions"
+            :props="{ checkStrictly: true, value: 'chapterId', label: 'chapterName', emitPath: true }"
+            clearable
+            placeholder="留空则移出章节（需先按科目筛选加载章节）"
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item v-else-if="batchAction === 'SET_DIFFICULTY'" label="目标难度">
+          <el-rate v-model="batchDifficulty" :max="5" show-text :texts="['1级', '2级', '3级', '4级', '5级']" />
+        </el-form-item>
+        <el-form-item v-else label="选择标签">
+          <el-select v-model="batchTagIds" multiple filterable clearable placeholder="请选择标签" style="width: 100%">
+            <el-option v-for="t in allTagList" :key="t.tagId" :label="t.tagName" :value="t.tagId!" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="batchDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="batchLoading" @click="submitBatchOperate">确认应用</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -196,6 +234,7 @@ import {
   updateCard,
   setCardTags,
   deleteCard,
+  batchOperateCards,
   getSubjectList,
   getTagList
 } from '@/api/content'
@@ -215,6 +254,71 @@ import StagePackGuideDialog from './components/StagePackGuideDialog.vue'
 const router = useRouter()
 const stageGuideVisible = ref(false)
 const cardQuestionCounts = ref<Record<string, number>>({})
+const selectedCardIds = ref<number[]>([])
+const batchDialogVisible = ref(false)
+const batchLoading = ref(false)
+const batchAction = ref<'SET_CHAPTER' | 'SET_DIFFICULTY' | 'ADD_TAGS' | 'REPLACE_TAGS'>('SET_DIFFICULTY')
+const batchChapterPath = ref<number[]>([])
+const batchDifficulty = ref(3)
+const batchTagIds = ref<number[]>([])
+const batchDialogTitle = computed(() => {
+  const map: Record<string, string> = {
+    SET_CHAPTER: `批量归类章节（${selectedCardIds.value.length} 张）`,
+    SET_DIFFICULTY: `批量修改难度（${selectedCardIds.value.length} 张）`,
+    ADD_TAGS: `批量追加标签（${selectedCardIds.value.length} 张）`,
+    REPLACE_TAGS: `批量覆盖标签（${selectedCardIds.value.length} 张）`
+  }
+  return map[batchAction.value] || '批量治理'
+})
+
+const handleSelectionChange = (rows: CardWithTags[]) => {
+  selectedCardIds.value = rows.map((r) => r.cardId!).filter(Boolean)
+}
+
+const openBatchDialog = (action: 'SET_CHAPTER' | 'SET_DIFFICULTY' | 'ADD_TAGS' | 'REPLACE_TAGS') => {
+  batchAction.value = action
+  batchChapterPath.value = []
+  batchDifficulty.value = 3
+  batchTagIds.value = []
+  batchDialogVisible.value = true
+}
+
+const submitBatchOperate = async () => {
+  if (selectedCardIds.value.length === 0) return
+  batchLoading.value = true
+  try {
+    const chapterId = batchChapterPath.value.length > 0
+      ? batchChapterPath.value[batchChapterPath.value.length - 1]
+      : null
+    const res = await batchOperateCards({
+      cardIds: selectedCardIds.value,
+      action: batchAction.value,
+      chapterId,
+      difficultyLevel: batchDifficulty.value,
+      tagIds: batchTagIds.value
+    })
+    ElMessage.success(`批量治理完成，已更新 ${res.data || selectedCardIds.value.length} 张卡片`)
+    batchDialogVisible.value = false
+    selectedCardIds.value = []
+    fetchData()
+  } finally {
+    batchLoading.value = false
+  }
+}
+
+const handleBatchDelete = async () => {
+  if (selectedCardIds.value.length === 0) return
+  await ElMessageBox.confirm(`确认批量删除选中的 ${selectedCardIds.value.length} 张卡片吗？`, '批量删除', {
+    type: 'warning'
+  })
+  const res = await batchOperateCards({
+    cardIds: selectedCardIds.value,
+    action: 'DELETE'
+  })
+  ElMessage.success(`已删除 ${res.data || selectedCardIds.value.length} 张卡片`)
+  selectedCardIds.value = []
+  fetchData()
+}
 
 interface CardWithTags extends Card {
   tags: Tag[]
@@ -716,6 +820,24 @@ onMounted(() => {
   :deep(code) {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 12px;
+  }
+}
+
+.batch-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #eff6ff, #f5f3ff);
+  border: 1px solid #c7d2fe;
+
+  .batch-info {
+    font-size: 13px;
+    color: #3730a3;
+    margin-right: 6px;
   }
 }
 </style>
