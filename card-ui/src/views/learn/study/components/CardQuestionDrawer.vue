@@ -44,49 +44,72 @@
         </div>
       </div>
 
+      <!-- 题号切换条与视图模式（>1 题时显示） -->
+      <div v-if="questions.length > 1" class="cq-switcher-bar">
+        <div class="cq-pills">
+          <button
+            v-for="(q, idx) in questions"
+            :key="q.questionId"
+            type="button"
+            class="cq-pill"
+            :class="[
+              q.userStat?.lastIsCorrect === 1 ? 'ok' : q.userStat?.lastIsCorrect === 0 ? 'err' : 'idle',
+              { active: viewMode === 'focus' && activeIdx === idx }
+            ]"
+            @click="selectFocusIndex(idx)"
+          >
+            Q{{ idx + 1 }}
+          </button>
+        </div>
+        <el-radio-group v-model="viewMode" size="small">
+          <el-radio-button value="focus">单题</el-radio-button>
+          <el-radio-button value="all">全部</el-radio-button>
+        </el-radio-group>
+      </div>
+
       <!-- 题目列表与内联作答 -->
       <div v-loading="loading" class="cq-body">
         <el-empty v-if="!loading && questions.length === 0" description="当前卡片暂未关联练习题">
           <el-button type="primary" plain @click="goQuestionBank">前往统一题库逛逛</el-button>
         </el-empty>
 
-        <div v-for="(q, idx) in questions" :key="q.questionId" class="cq-item">
+        <div v-for="entry in visibleQuestionEntries" :key="entry.q.questionId" class="cq-item">
           <div class="cq-item-head">
-            <span class="q-idx">Q{{ idx + 1 }}</span>
-            <el-tag size="small" :type="getSourceTypeMeta(q.sourceType).tagType" effect="light">
-              {{ formatSourceBadge(q) }}
+            <span class="q-idx">Q{{ entry.idx + 1 }}</span>
+            <el-tag size="small" :type="getSourceTypeMeta(entry.q.sourceType).tagType" effect="light">
+              {{ formatSourceBadge(entry.q) }}
             </el-tag>
-            <el-tag size="small" type="info" effect="plain">{{ getQuestionTypeLabel(q.questionType) }}</el-tag>
+            <el-tag size="small" type="info" effect="plain">{{ getQuestionTypeLabel(entry.q.questionType) }}</el-tag>
             <el-tag
-              v-if="currentCardLinkRole(q)"
+              v-if="currentCardLinkRole(entry.q)"
               size="small"
-              :type="getRelationRoleMeta(currentCardLinkRole(q)).tagType"
+              :type="getRelationRoleMeta(currentCardLinkRole(entry.q)).tagType"
               effect="plain"
             >
-              {{ getRelationRoleMeta(currentCardLinkRole(q)).label }}
+              {{ getRelationRoleMeta(currentCardLinkRole(entry.q)).label }}
             </el-tag>
             <div class="head-spacer" />
-            <span v-if="q.userStat?.lastIsCorrect === 1" class="status-dot ok">上次做对</span>
-            <span v-else-if="q.userStat?.lastIsCorrect === 0" class="status-dot err">上次做错</span>
+            <span v-if="entry.q.userStat?.lastIsCorrect === 1" class="status-dot ok">上次做对</span>
+            <span v-else-if="entry.q.userStat?.lastIsCorrect === 0" class="status-dot err">上次做错</span>
           </div>
 
           <!-- 共享病例/材料 -->
-          <div v-if="q.materialContent" class="cq-material">
-            <div class="mat-title">📋 {{ q.materialTitle || '共享题干材料' }}</div>
-            <div class="mat-body markdown-body" v-html="renderSafeMarkdown(q.materialContent)" />
+          <div v-if="entry.q.materialContent" class="cq-material">
+            <div class="mat-title">📋 {{ entry.q.materialTitle || '共享题干材料' }}</div>
+            <div class="mat-body markdown-body" v-html="renderSafeMarkdown(entry.q.materialContent)" />
           </div>
 
           <!-- 题干 -->
-          <div class="cq-stem markdown-body" v-html="renderSafeMarkdown(q.stem)" />
+          <div class="cq-stem markdown-body" v-html="renderSafeMarkdown(entry.q.stem)" />
 
           <!-- 单选/多选选项 -->
-          <div v-if="q.options && q.options.length > 0" class="cq-options">
+          <div v-if="entry.q.options && entry.q.options.length > 0" class="cq-options">
             <div
-              v-for="opt in q.options"
+              v-for="opt in entry.q.options"
               :key="opt.key"
               class="cq-option"
-              :class="optionClass(q, opt.key)"
-              @click="selectOption(q, opt.key)"
+              :class="optionClass(entry.q, opt.key)"
+              @click="selectOption(entry.q, opt.key)"
             >
               <span class="opt-key">{{ opt.key }}</span>
               <span class="opt-text" v-html="renderSafeMarkdown(opt.text)" />
@@ -94,13 +117,13 @@
           </div>
 
           <!-- 判断题 -->
-          <div v-else-if="q.questionType === 'JUDGE'" class="cq-judge">
+          <div v-else-if="entry.q.questionType === 'JUDGE'" class="cq-judge">
             <el-button
               v-for="val in ['正确', '错误']"
               :key="val"
-              :type="draftAnswers[q.questionId] === val ? 'primary' : 'default'"
+              :type="draftAnswers[entry.q.questionId] === val ? 'primary' : 'default'"
               plain
-              @click="draftAnswers[q.questionId] = val"
+              @click="draftAnswers[entry.q.questionId] = val"
             >
               {{ val }}
             </el-button>
@@ -109,61 +132,67 @@
           <!-- 填空/简答 -->
           <div v-else class="cq-text-input">
             <el-input
-              v-model="draftAnswers[q.questionId]"
-              :type="q.questionType === 'FILL_BLANK' ? 'text' : 'textarea'"
+              v-model="draftAnswers[entry.q.questionId]"
+              :type="entry.q.questionType === 'FILL_BLANK' ? 'text' : 'textarea'"
               :rows="3"
-              :placeholder="q.questionType === 'FILL_BLANK' ? '请输入填空答案' : '先自己构思要点，再对照参考答案自评'"
+              :placeholder="entry.q.questionType === 'FILL_BLANK' ? '请输入填空答案' : '先自己构思要点，再对照参考答案自评'"
             />
           </div>
 
           <!-- 操作按钮 -->
           <div class="cq-actions">
-            <template v-if="isObjective(q.questionType)">
+            <template v-if="isObjective(entry.q.questionType)">
               <el-button
                 type="primary"
                 size="small"
-                :loading="submittingId === q.questionId"
-                @click="handleSubmit(q)"
+                :loading="submittingId === entry.q.questionId"
+                @click="handleSubmit(entry.q)"
               >
-                {{ attemptResults[q.questionId] ? '重新提交' : '提交判分' }}
+                {{ attemptResults[entry.q.questionId] ? '重新提交' : '提交判分' }}
               </el-button>
             </template>
             <template v-else>
-              <el-button size="small" plain @click="revealedSubjective[q.questionId] = !revealedSubjective[q.questionId]">
-                {{ revealedSubjective[q.questionId] ? '收起参考答案' : '查看参考答案' }}
+              <el-button size="small" plain @click="revealedSubjective[entry.q.questionId] = !revealedSubjective[entry.q.questionId]">
+                {{ revealedSubjective[entry.q.questionId] ? '收起参考答案' : '查看参考答案' }}
               </el-button>
               <el-button
-                v-if="revealedSubjective[q.questionId]"
+                v-if="revealedSubjective[entry.q.questionId]"
                 size="small"
                 type="success"
                 plain
-                :loading="submittingId === q.questionId"
-                @click="handleSubmit(q, 1)"
+                :loading="submittingId === entry.q.questionId"
+                @click="handleSubmit(entry.q, 1)"
               >
                 自评：已掌握
               </el-button>
               <el-button
-                v-if="revealedSubjective[q.questionId]"
+                v-if="revealedSubjective[entry.q.questionId]"
                 size="small"
                 type="danger"
                 plain
-                :loading="submittingId === q.questionId"
-                @click="handleSubmit(q, 0)"
+                :loading="submittingId === entry.q.questionId"
+                @click="handleSubmit(entry.q, 0)"
               >
                 自评：未掌握
               </el-button>
             </template>
+            <div v-if="viewMode === 'focus' && questions.length > 1" class="focus-nav">
+              <el-button size="small" text :disabled="activeIdx <= 0" @click="activeIdx--">← 上一题</el-button>
+              <el-button size="small" text :disabled="activeIdx >= questions.length - 1" @click="activeIdx++">
+                下一题 →
+              </el-button>
+            </div>
           </div>
 
           <!-- 判分结果与假会预警 -->
-          <div v-if="attemptResults[q.questionId] || revealedSubjective[q.questionId]" class="cq-result-box">
-            <template v-if="attemptResults[q.questionId]">
-              <div class="result-banner" :class="attemptResults[q.questionId].isCorrect === 1 ? 'ok' : 'err'">
-                <strong>{{ attemptResults[q.questionId].isCorrect === 1 ? '回答正确！' : '回答有误' }}</strong>
-                <span>标准答案：{{ attemptResults[q.questionId].correctAnswer }}</span>
+          <div v-if="attemptResults[entry.q.questionId] || revealedSubjective[entry.q.questionId]" class="cq-result-box">
+            <template v-if="attemptResults[entry.q.questionId]">
+              <div class="result-banner" :class="attemptResults[entry.q.questionId].isCorrect === 1 ? 'ok' : 'err'">
+                <strong>{{ attemptResults[entry.q.questionId].isCorrect === 1 ? '回答正确！' : '回答有误' }}</strong>
+                <span>标准答案：{{ attemptResults[entry.q.questionId].correctAnswer }}</span>
               </div>
               <el-alert
-                v-if="attemptResults[q.questionId].fakeMasteryWarning"
+                v-if="attemptResults[entry.q.questionId].fakeMasteryWarning"
                 type="warning"
                 show-icon
                 :closable="false"
@@ -174,11 +203,11 @@
                 </template>
                 <div style="margin-top: 6px; display: flex; gap: 8px; align-items: center">
                   <el-button
-                    v-if="!demotedDone[q.questionId]"
+                    v-if="!demotedDone[entry.q.questionId]"
                     size="small"
                     type="warning"
-                    :loading="demotingId === q.questionId"
-                    @click="handleDemoteCard(q.questionId)"
+                    :loading="demotingId === entry.q.questionId"
+                    @click="handleDemoteCard(entry.q.questionId)"
                   >
                     一键降级本卡为「待巩固」
                   </el-button>
@@ -188,20 +217,20 @@
             </template>
             <div v-else class="result-banner neutral">
               <strong>参考答案：</strong>
-              <span>{{ q.answer }}</span>
+              <span>{{ entry.q.answer }}</span>
             </div>
 
-            <div v-if="q.analysis" class="cq-analysis">
+            <div v-if="entry.q.analysis" class="cq-analysis">
               <div class="analysis-title">考点解析</div>
-              <div class="markdown-body" v-html="renderSafeMarkdown(q.analysis)" />
+              <div class="markdown-body" v-html="renderSafeMarkdown(entry.q.analysis)" />
             </div>
 
             <!-- 本题关联的其他知识卡 -->
-            <div v-if="otherLinkedCards(q).length > 0" class="other-cards-box">
+            <div v-if="otherLinkedCards(entry.q).length > 0" class="other-cards-box">
               <div class="other-title">本题还涉及其他知识卡（点击可跳转）：</div>
               <div class="other-chips">
                 <el-tag
-                  v-for="lk in otherLinkedCards(q)"
+                  v-for="lk in otherLinkedCards(entry.q)"
                   :key="`${lk.cardId}-${lk.optionKey || ''}`"
                   size="small"
                   :type="getRelationRoleMeta(lk.relationRole).tagType"
@@ -275,6 +304,20 @@ const router = useRouter()
 const loading = ref(false)
 const summary = ref<CardQuestionSummaryVO | null>(null)
 const questions = computed(() => summary.value?.questions || [])
+const viewMode = ref<'focus' | 'all'>('focus')
+const activeIdx = ref(0)
+
+const visibleQuestionEntries = computed(() => {
+  const list = questions.value.map((q, idx) => ({ q, idx }))
+  if (viewMode.value === 'all' || list.length <= 1) return list
+  const clamped = Math.min(Math.max(0, activeIdx.value), list.length - 1)
+  return [list[clamped]]
+})
+
+const selectFocusIndex = (idx: number) => {
+  viewMode.value = 'focus'
+  activeIdx.value = idx
+}
 const draftAnswers = reactive<Record<number, string>>({})
 const attemptResults = reactive<Record<number, QuestionAttemptResultVO>>({})
 const revealedSubjective = reactive<Record<number, boolean>>({})
@@ -442,6 +485,7 @@ watch(
     Object.keys(draftAnswers).forEach((k) => delete draftAnswers[Number(k)])
     Object.keys(attemptResults).forEach((k) => delete attemptResults[Number(k)])
     Object.keys(revealedSubjective).forEach((k) => delete revealedSubjective[Number(k)])
+    activeIdx.value = 0
     loadCardQuestions(newId)
   },
   { immediate: true }
@@ -457,13 +501,61 @@ watch(
 }
 
 .cq-header-card {
-  background: linear-gradient(135deg, #f8fafc, #eef2ff);
-  border: 1px solid #e0e7ff;
+  background: var(--el-fill-color-lighter);
+  border: 1px solid var(--el-border-color-lighter);
   border-radius: 12px;
-  padding: 14px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.cq-switcher-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--el-fill-color-lighter);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+
+  .cq-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    flex: 1;
+  }
+
+  .cq-pill {
+    border: 1px solid var(--el-border-color);
+    background: var(--el-bg-color);
+    color: var(--el-text-color-regular);
+    border-radius: 7px;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+
+    &.ok {
+      border-color: var(--el-color-success-light-5);
+      background: var(--el-color-success-light-9);
+      color: var(--el-color-success-dark-2);
+    }
+
+    &.err {
+      border-color: var(--el-color-danger-light-5);
+      background: var(--el-color-danger-light-9);
+      color: var(--el-color-danger-dark-2);
+    }
+
+    &.active {
+      border-color: var(--el-color-primary);
+      background: var(--el-color-primary);
+      color: #fff;
+    }
+  }
 }
 
 .cq-card-title {
@@ -472,7 +564,7 @@ watch(
   gap: 8px;
   font-size: 14px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--el-text-color-primary);
 }
 
 .cq-metrics {
@@ -482,24 +574,24 @@ watch(
 }
 
 .metric-pill {
-  background: #fff;
+  background: var(--el-bg-color);
   border-radius: 8px;
-  padding: 8px 6px;
+  padding: 7px 6px;
   text-align: center;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--el-border-color-lighter);
   .m-num {
     display: block;
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
-    color: #334155;
+    color: var(--el-text-color-primary);
   }
   .m-lbl {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--el-text-color-secondary);
   }
-  &.hot .m-num { color: #ef4444; }
-  &.ok .m-num { color: #10b981; }
-  &.err .m-num { color: #f59e0b; }
+  &.hot .m-num { color: var(--el-color-danger); }
+  &.ok .m-num { color: var(--el-color-success); }
+  &.err .m-num { color: var(--el-color-warning); }
 }
 
 .exam-years-row {
@@ -523,8 +615,8 @@ watch(
 }
 
 .cq-item {
-  background: #fff;
-  border: 1px solid #e5e7eb;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
   border-radius: 12px;
   padding: 14px;
   display: flex;
@@ -624,13 +716,19 @@ watch(
   display: flex;
   align-items: center;
   gap: 8px;
+  .focus-nav {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
 }
 
 .cq-result-box {
-  background: #f8fafc;
+  background: var(--el-fill-color-lighter);
   border-radius: 10px;
   padding: 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--el-border-color-lighter);
 }
 
 .result-banner {

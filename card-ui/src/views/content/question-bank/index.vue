@@ -88,7 +88,9 @@
                       变式 · 母题#{{ row.parentQuestionId }}
                     </el-tag>
                   </div>
-                  <div class="stem-text">{{ stripText(row.stem, 110) }}</div>
+                  <div class="stem-text clickable-stem" title="点击快速预览题目详情" @click="openPreviewQuestion(row)">
+                    {{ stripText(row.stem, 120) }}
+                  </div>
                   <div v-if="row.sourceDetail && row.originalQuestionNo" class="stem-sub">
                     出处定位：{{ row.sourceDetail }}
                   </div>
@@ -135,13 +137,25 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="290" align="center" fixed="right">
+            <el-table-column label="操作" width="154" align="center" fixed="right">
               <template #default="{ row }">
-                <el-button size="small" type="primary" plain @click="openEditQuestion(row)">编辑</el-button>
-                <el-button size="small" type="success" plain @click="openCreateVariant(row)">变式</el-button>
-                <el-button size="small" type="warning" plain @click="handleQuickSuggest(row)">推卡</el-button>
-                <el-button size="small" type="info" plain @click="handleAiGenCardFromQ(row)">AI生卡</el-button>
-                <el-button size="small" type="danger" plain @click="handleDeleteQuestion(row)">删除</el-button>
+                <div class="row-actions">
+                  <el-button size="small" type="primary" plain @click="openEditQuestion(row)">编辑</el-button>
+                  <el-dropdown trigger="click" @command="(cmd: string) => handleRowCommand(cmd, row)">
+                    <el-button size="small" plain>更多 ▾</el-button>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item command="preview">快速预览</el-dropdown-item>
+                        <el-dropdown-item command="variant">创建变式题</el-dropdown-item>
+                        <el-dropdown-item command="suggest">智能推卡</el-dropdown-item>
+                        <el-dropdown-item command="ai-card">AI 生成知识卡</el-dropdown-item>
+                        <el-dropdown-item command="delete" divided>
+                          <span style="color: var(--el-color-danger)">删除题目</span>
+                        </el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
+                </div>
               </template>
             </el-table-column>
           </el-table>
@@ -642,6 +656,15 @@
       :source-list="sourceList"
       @imported="handleAfterBatchImport"
     />
+
+    <!-- 题目快速预览抽屉 -->
+    <QuestionPreviewDrawer
+      v-model="previewDrawerVisible"
+      :question="previewQuestion"
+      @edit="(q) => { previewDrawerVisible = false; openEditQuestion(q) }"
+      @variant="(q) => { previewDrawerVisible = false; openCreateVariant(q) }"
+      @suggest="(q) => handleQuickSuggest(q)"
+    />
   </div>
 </template>
 
@@ -654,6 +677,7 @@ import { getSubjectList, getCardPage } from '@/api/content'
 import type { Subject, Card } from '@/api/types'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 import QuestionBatchImportDialog from './components/QuestionBatchImportDialog.vue'
+import QuestionPreviewDrawer from './components/QuestionPreviewDrawer.vue'
 import {
   SOURCE_TYPE_OPTIONS,
   QUESTION_TYPE_OPTIONS,
@@ -703,6 +727,29 @@ const router = useRouter()
 
 const activeTab = ref<'questions' | 'sources' | 'pending' | 'materials'>('questions')
 const importDialogVisible = ref(false)
+const previewDrawerVisible = ref(false)
+const previewQuestion = ref<QuestionVO | null>(null)
+
+const openPreviewQuestion = async (row: QuestionVO) => {
+  previewQuestion.value = row
+  previewDrawerVisible.value = true
+  try {
+    const res = await getAdminQuestionDetail(row.questionId)
+    if (res.data) {
+      previewQuestion.value = res.data
+    }
+  } catch {
+    // 降级继续展示列表行已有数据
+  }
+}
+
+const handleRowCommand = (cmd: string, row: QuestionVO) => {
+  if (cmd === 'preview') openPreviewQuestion(row)
+  else if (cmd === 'variant') openCreateVariant(row)
+  else if (cmd === 'suggest') handleQuickSuggest(row)
+  else if (cmd === 'ai-card') handleAiGenCardFromQ(row)
+  else if (cmd === 'delete') handleDeleteQuestion(row)
+}
 const batchSuggesting = ref(false)
 const qFormPreview = ref(false)
 const mDialogVisible = ref(false)
@@ -1631,5 +1678,19 @@ onMounted(async () => {
     background: #f0fdf4;
     border-color: #bbf7d0;
   }
+}
+
+.clickable-stem {
+  cursor: pointer;
+  transition: color 0.15s;
+  &:hover {
+    color: var(--el-color-primary);
+  }
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>
