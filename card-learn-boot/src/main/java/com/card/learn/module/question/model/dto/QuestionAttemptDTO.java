@@ -29,4 +29,7 @@ public class QuestionAttemptDTO implements Serializable {
 
     /** 错因标签：CONCEPT_BLUR / CARELESS / CALC_ERROR / TRAP_OPTION / FORGOT */
     private String mistakeReasonTag;
+
+    /** 答错时是否自动将已掌握的关联知识卡降级为待巩固（v7.4 闭环） */
+    private Boolean autoDemoteOnWrong;
 }

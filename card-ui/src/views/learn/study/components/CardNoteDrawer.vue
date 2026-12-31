@@ -149,6 +149,46 @@
             </article>
           </div>
         </div>
+
+        <!-- 关联真题解题心得互通（v7.4 闭环） -->
+        <div v-if="questionNotes.length > 0" class="notes-section q-notes-bridge">
+          <div class="section-header">
+            <span class="section-title">🔗 关联真题解题心得（{{ questionNotes.length }}）</span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              @click="router.push({ path: '/learn/question-bank', query: cardId ? { cardId: String(cardId) } : undefined })"
+            >
+              去题库复盘 →
+            </el-button>
+          </div>
+          <div class="note-list">
+            <article v-for="qn in questionNotes" :key="qn.questionId" class="note-item qn-item">
+              <div class="qn-head">
+                <el-tag size="small" type="warning" effect="light">{{ qn.sourceBadge }}</el-tag>
+                <el-tag
+                  v-if="qn.lastIsCorrect === 0"
+                  size="small"
+                  type="danger"
+                  effect="plain"
+                >
+                  曾做错
+                </el-tag>
+                <el-tag
+                  v-else-if="qn.lastIsCorrect === 1"
+                  size="small"
+                  type="success"
+                  effect="plain"
+                >
+                  曾做对
+                </el-tag>
+              </div>
+              <div class="qn-stem">{{ qn.stemSummary }}</div>
+              <div class="qn-body">{{ qn.personalNote }}</div>
+            </article>
+          </div>
+        </div>
       </template>
     </div>
   </el-drawer>
@@ -167,6 +207,7 @@ import {
   updateCardNote,
   type NoteVO
 } from '@/api/cardNote'
+import { getCardQuestionNotesBridge, type CardQuestionNoteVO } from '@/api/questionBank'
 
 const NOTE_TEMPLATES = [
   { label: '易错点', snippet: '**易错点**：\n- ' },
@@ -195,6 +236,7 @@ const loading = ref(false)
 const saving = ref(false)
 const updating = ref(false)
 const notes = ref<NoteVO[]>([])
+const questionNotes = ref<CardQuestionNoteVO[]>([])
 const composeTab = ref<'edit' | 'preview'>('edit')
 const draftContent = ref('')
 const editingId = ref<number | null>(null)
@@ -203,17 +245,23 @@ const editingContent = ref('')
 const loadCardNotes = async () => {
   if (!props.cardId || !isLoggedIn.value) {
     notes.value = []
+    questionNotes.value = []
     emit('count-change', 0)
     return
   }
   loading.value = true
   try {
-    const res = await getMyNotes({ cardId: props.cardId, pageNum: 1, pageSize: 50 })
+    const [res, qNoteRes] = await Promise.all([
+      getMyNotes({ cardId: props.cardId, pageNum: 1, pageSize: 50 }),
+      getCardQuestionNotesBridge(props.cardId).catch(() => ({ data: [] as CardQuestionNoteVO[] }))
+    ])
     const records = res.data?.records || []
     notes.value = records
+    questionNotes.value = qNoteRes.data || []
     emit('count-change', Number(res.data?.total ?? records.length))
   } catch {
     notes.value = []
+    questionNotes.value = []
   } finally {
     loading.value = false
   }

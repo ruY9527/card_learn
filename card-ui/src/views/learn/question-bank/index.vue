@@ -95,6 +95,7 @@
         <QuestionStageCard
           v-model:current-answer="currentAnswer"
           v-model:personal-note-draft="personalNoteDraft"
+          v-model:auto-demote-on-wrong="autoDemoteOnWrong"
           :question="activeQuestion"
           :active-index="activeIndex"
           :total-in-page="questions.length"
@@ -118,6 +119,7 @@
           @save-note="savePersonalNote"
           @demote-fake-cards="demoteFakeMasteryCards"
           @ai-extract-card="handleAiExtractCard"
+          @ask-ai="handleAskAiAboutQuestion"
           @toggle-card-preview="toggleCardPreview"
           @jump-card="jumpToCard"
           @select-related="selectQuestion"
@@ -209,6 +211,7 @@ const timedDrillQuestions = ref<QuestionVO[]>([])
 const launchingDrill = ref(false)
 const demotingFakeCards = ref(false)
 const aiGeneratingCard = ref(false)
+const autoDemoteOnWrong = ref(true)
 let questionEnteredAt = Date.now()
 
 const activeIndex = computed(() => {
@@ -416,7 +419,8 @@ const handleSubmitAttempt = async (selfEval?: number) => {
       userAnswer: currentAnswer.value.trim() || (selfEval === 1 ? '已掌握' : '未掌握'),
       selfEvalCorrect: selfEval,
       spentSeconds: spent,
-      mistakeReasonTag: selectedMistakeTag.value || undefined
+      mistakeReasonTag: selectedMistakeTag.value || undefined,
+      autoDemoteOnWrong: autoDemoteOnWrong.value
     })
     if (res.data) {
       attemptResult.value = res.data
@@ -495,6 +499,27 @@ const handleAiExtractCard = async () => {
   } finally {
     aiGeneratingCard.value = false
   }
+}
+
+const handleAskAiAboutQuestion = () => {
+  if (!activeQuestion.value) return
+  const q = activeQuestion.value
+  const prompt = [
+    `请帮我深度解析这道题：`,
+    q.stem,
+    currentAnswer.value ? `我的作答：${currentAnswer.value}` : '',
+    attemptResult.value?.correctAnswer ? `标准答案：${attemptResult.value.correctAnswer}` : '',
+    '请重点讲清核心考点、易混干扰项辨析以及考场快速解题技巧。'
+  ]
+    .filter(Boolean)
+    .join('\n')
+  router.push({
+    path: '/learn/ai-hub',
+    query: {
+      topic: prompt.slice(0, 600),
+      ...(q.subjectId ? { subjectId: String(q.subjectId) } : {})
+    }
+  })
 }
 
 const toggleCardPreview = (cardId: number) => {
@@ -577,6 +602,12 @@ onMounted(async () => {
   if (cardIdParam > 0) query.cardId = cardIdParam
   const subjectIdParam = Number(route.query.subjectId)
   if (subjectIdParam > 0) query.subjectId = subjectIdParam
+  const chapterIdParam = Number(route.query.chapterId)
+  if (chapterIdParam > 0) query.chapterId = chapterIdParam
+  const userFilterParam = typeof route.query.userFilter === 'string' ? route.query.userFilter.toUpperCase() : ''
+  if (['ALL', 'UNATTEMPTED', 'WRONG', 'FAVORITED'].includes(userFilterParam)) {
+    query.userFilter = userFilterParam as QuestionQueryParams['userFilter']
+  }
   await Promise.all([fetchStats(), fetchSubjects(), fetchSources()])
   await fetchQuestions()
 })

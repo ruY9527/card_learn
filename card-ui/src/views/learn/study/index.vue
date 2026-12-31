@@ -138,6 +138,21 @@
           @toggle-split="toggleSplitPane"
         />
 
+        <el-alert
+          v-if="verifyPrompt"
+          type="warning"
+          show-icon
+          class="verify-prompt-alert"
+          @close="verifyPrompt = null"
+        >
+          <template #title>
+            <span>🔥 刚标记「掌握」的卡片关联了 {{ verifyPrompt.count }} 道真题/练习题，顺手 1 题验真防假会？</span>
+            <el-button type="warning" size="small" style="margin-left: 10px" @click="openVerifyPromptDrawer">
+              立即 1 题验真 →
+            </el-button>
+          </template>
+        </el-alert>
+
         <RatingActionBar :submitting="submitting" :fsrs-preview="fsrsPreview" @rate="markStatus" />
 
         <CardResourceStrip
@@ -260,7 +275,7 @@ import { useRoute } from 'vue-router'
 import { ArrowLeft, ArrowRight, Setting, Filter } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import {
-  getSubjectList, getCardList, submitSimpleReview, getSmartReviewQueue, rebalanceSmartReview
+  getSubjectList, getCardList, getCardDetail, submitSimpleReview, getSmartReviewQueue, rebalanceSmartReview
 } from '@/api/learn'
 import type { SmartReviewQueueVO, SmartReviewCardVO } from '@/api/learn'
 import { getAiQuota } from '@/api/ai'
@@ -354,6 +369,17 @@ const openNoteDrawer = () => {
 }
 const questionDrawerVisible = ref(false)
 const currentCardQuestionCount = ref(0)
+const verifyPrompt = ref<{ index: number; cardId: number; count: number } | null>(null)
+
+const openVerifyPromptDrawer = () => {
+  if (!verifyPrompt.value) return
+  const targetIdx = verifyPrompt.value.index
+  verifyPrompt.value = null
+  if (targetIdx >= 0 && targetIdx < cards.value.length) {
+    currentIndex.value = targetIdx
+  }
+  questionDrawerVisible.value = true
+}
 const cardExamMetaMap = ref<Record<string, CardExamMetaVO>>({})
 const currentCardExamMeta = computed<CardExamMetaVO | null>(() => {
   const cid = currentCard.value?.cardId
@@ -551,7 +577,18 @@ const loadCards = async () => {
     const res = await getCardList(params)
     cards.value = res.data?.records || res.data || []
     const targetCardId = route.query.cardId ? Number(route.query.cardId) : 0
-    const matchedIdx = targetCardId > 0 ? cards.value.findIndex((c) => Number(c.cardId) === targetCardId) : -1
+    let matchedIdx = targetCardId > 0 ? cards.value.findIndex((c) => Number(c.cardId) === targetCardId) : -1
+    if (targetCardId > 0 && matchedIdx < 0) {
+      try {
+        const singleRes = await getCardDetail(targetCardId)
+        if (singleRes.data && singleRes.data.cardId) {
+          cards.value.unshift(singleRes.data)
+          matchedIdx = 0
+        }
+      } catch {
+        // 单卡兜底失败时保持默认队列首位
+      }
+    }
     currentIndex.value = matchedIdx >= 0 ? matchedIdx : 0
     flipped.value = false
     stageRef.value?.resetClozeState()
@@ -680,6 +717,15 @@ const markStatus = async (status: number) => {
     else if (status === 1) sessionCounts.fuzzy++
     else sessionCounts.again++
     fetchSmartQueue()
+    if (status === 2 && currentCardQuestionCount.value > 0) {
+      verifyPrompt.value = {
+        index: ratedIndex,
+        cardId: currentCard.value.cardId,
+        count: currentCardQuestionCount.value
+      }
+    } else {
+      verifyPrompt.value = null
+    }
     if (currentIndex.value < cards.value.length - 1) goNext()
   } catch { /* 拦截器已处理 */ } finally { submitting.value = false }
 }

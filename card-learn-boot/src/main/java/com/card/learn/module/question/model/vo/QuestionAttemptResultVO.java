@@ -41,5 +41,20 @@ public class QuestionAttemptResultVO implements Serializable {
     /** 本题关联的所有知识卡片（含掌握态，便于一键溯源复习） */
     private List<QuestionCardLinkVO> linkedCards;
 
+    /** 选项级精准命中干扰卡（答错时按用户所选 optionKey / DISTRACTOR 角色匹配，v7.4） */
+    private List<QuestionCardLinkVO> matchedDistractorCards;
+
+    /** 前置知识补基卡（PREREQUISITE 角色，v7.4） */
+    private List<QuestionCardLinkVO> prerequisiteCards;
+
+    /** 自动降级进入今日复习队列的假会卡片 ID（v7.4） */
+    private List<Long> autoDemotedCardIds;
+
+    /** 答对后正向巩固的关联主考点卡片标题（v7.4） */
+    private List<String> reinforcedCardTitles;
+
+    /** 本次刷题获得的经验值（v7.4） */
+    private Integer expAwarded;
+
     private QuestionUserStatVO userStat;
 }

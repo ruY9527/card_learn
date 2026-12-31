@@ -12,14 +12,18 @@ import com.card.learn.module.question.model.dto.QuestionSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionSourceSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionStatUpdateDTO;
 import com.card.learn.module.question.model.vo.CardExamMetaVO;
+import com.card.learn.module.question.model.vo.CardQuestionNoteVO;
 import com.card.learn.module.question.model.vo.CardQuestionSummaryVO;
+import com.card.learn.module.question.model.vo.ChapterQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
+import com.card.learn.module.question.model.vo.QuestionBankHealthVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
 import com.card.learn.module.question.model.vo.QuestionImportPreviewVO;
 import com.card.learn.module.question.model.vo.QuestionMaterialVO;
 import com.card.learn.module.question.model.vo.QuestionMistakeStatsVO;
 import com.card.learn.module.question.model.vo.QuestionSourceVO;
+import com.card.learn.module.question.model.vo.QuestionTodaySummaryVO;
 import com.card.learn.module.question.model.vo.QuestionUserStatVO;
 import com.card.learn.module.question.model.vo.QuestionVO;
 
@@ -108,4 +112,16 @@ public interface IQuestionBankService {
     Map<String, Integer> batchSuggestUnlinkedQuestions(Long subjectId, int maxQuestions, Long userId);
 
     int importQuestionsToExamPaper(Long paperId, PaperImportFromBankDTO dto);
+
+    // ================= v7.4 深度闭环扩展 =================
+
+    QuestionTodaySummaryVO getTodaySummary(Long userId);
+
+    List<ChapterQuestionSummaryVO> getChapterQuestionSummaries(Long subjectId, Long userId);
+
+    List<CardQuestionNoteVO> getCardQuestionNotesBridge(Long cardId, Long userId);
+
+    QuestionBankHealthVO getQuestionBankHealth();
+
+    int cleanOrphanCardRelations();
 }

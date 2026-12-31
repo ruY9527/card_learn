@@ -24,6 +24,26 @@
       </div>
     </div>
 
+    <!-- 题库健康度巡检条（v7.4 闭环） -->
+    <div v-if="healthReport && (healthReport.missingAnalysisQuestions > 0 || healthReport.orphanRelCount > 0 || healthReport.unlinkedQuestions > 0)" class="health-bar">
+      <span class="hb-title">🩺 题库健康度巡检：</span>
+      <el-tag size="small" type="warning" effect="light">未关联卡片 {{ healthReport.unlinkedQuestions }} 题</el-tag>
+      <el-tag size="small" type="info" effect="light">缺文字解析 {{ healthReport.missingAnalysisQuestions }} 题</el-tag>
+      <el-tag v-if="healthReport.orphanRelCount > 0" size="small" type="danger" effect="light">
+        孤儿题卡关联 {{ healthReport.orphanRelCount }} 条
+      </el-tag>
+      <el-button
+        v-if="healthReport.orphanRelCount > 0"
+        size="small"
+        type="danger"
+        plain
+        :loading="cleaningOrphans"
+        @click="handleCleanOrphans"
+      >
+        一键清理孤儿关联
+      </el-button>
+    </div>
+
     <el-card shadow="never" class="main-panel">
       <el-tabs v-model="activeTab" @tab-change="handleTabChange">
         <!-- ==================== Tab 1: 统一题库管理 ==================== -->
@@ -689,6 +709,8 @@ import {
   getRelationRoleMeta,
   formatSourceBadge,
   getAdminQuestionBankStats,
+  getAdminQuestionBankHealth,
+  cleanAdminOrphanRelations,
   listAdminSources,
   createAdminSource,
   updateAdminSource,
@@ -710,6 +732,7 @@ import {
 } from '@/api/questionBank'
 import type {
   QuestionBankStatsVO,
+  QuestionBankHealthVO,
   QuestionSourceVO,
   QuestionSourceSavePayload,
   QuestionMaterialVO,
@@ -751,6 +774,28 @@ const handleRowCommand = (cmd: string, row: QuestionVO) => {
   else if (cmd === 'delete') handleDeleteQuestion(row)
 }
 const batchSuggesting = ref(false)
+const healthReport = ref<QuestionBankHealthVO | null>(null)
+const cleaningOrphans = ref(false)
+
+const fetchHealth = async () => {
+  try {
+    const res = await getAdminQuestionBankHealth()
+    healthReport.value = res.data || null
+  } catch {
+    healthReport.value = null
+  }
+}
+
+const handleCleanOrphans = async () => {
+  cleaningOrphans.value = true
+  try {
+    const res = await cleanAdminOrphanRelations()
+    ElMessage.success(`已清理 ${res.data || 0} 条孤儿题卡关联`)
+    await Promise.all([fetchHealth(), fetchStats()])
+  } finally {
+    cleaningOrphans.value = false
+  }
+}
 const qFormPreview = ref(false)
 const mDialogVisible = ref(false)
 const mSaving = ref(false)
@@ -1468,7 +1513,7 @@ onMounted(async () => {
   if (cardIdParam > 0) {
     qQuery.cardId = cardIdParam
   }
-  await Promise.all([fetchStats(), fetchSubjects(), fetchSources(), fetchMaterials()])
+  await Promise.all([fetchStats(), fetchHealth(), fetchSubjects(), fetchSources(), fetchMaterials()])
   await fetchQuestions()
 })
 </script>
@@ -1692,5 +1737,22 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.health-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  .hb-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
 }
 </style>

@@ -268,6 +268,7 @@ export interface QuestionAttemptPayload {
   selfEvalCorrect?: number
   spentSeconds?: number
   mistakeReasonTag?: string
+  autoDemoteOnWrong?: boolean
 }
 
 export interface QuestionAttemptResultVO {
@@ -283,7 +284,47 @@ export interface QuestionAttemptResultVO {
   fakeMasteryCardIds: number[]
   fakeMasteryCardTitles: string[]
   linkedCards: QuestionCardLinkVO[]
+  matchedDistractorCards?: QuestionCardLinkVO[]
+  prerequisiteCards?: QuestionCardLinkVO[]
+  autoDemotedCardIds?: number[]
+  reinforcedCardTitles?: string[]
+  expAwarded?: number
   userStat?: QuestionUserStatVO
+}
+
+export interface QuestionTodaySummaryVO {
+  todayAttemptCount: number
+  todayCorrectCount: number
+  totalWrongCount: number
+  totalFavoritedCount: number
+  totalAttemptedQuestions: number
+  todayAccuracyRate: number
+}
+
+export interface ChapterQuestionSummaryVO {
+  chapterId: number
+  totalCount: number
+  realExamCount: number
+  attemptedCount: number
+  correctCount: number
+  wrongCount: number
+  accuracyRate: number
+}
+
+export interface CardQuestionNoteVO {
+  questionId: number
+  stemSummary: string
+  sourceBadge: string
+  lastIsCorrect?: number | null
+  lastMistakeReason?: string | null
+  personalNote: string
+}
+
+export interface QuestionBankHealthVO {
+  totalQuestions: number
+  unlinkedQuestions: number
+  missingAnalysisQuestions: number
+  orphanRelCount: number
 }
 
 export interface CardQuestionSummaryVO {
@@ -397,6 +438,14 @@ export function formatSourceBadge(q: Pick<QuestionVO, 'sourceName' | 'sourceYear
 
 export function getAdminQuestionBankStats() {
   return request.get<QuestionBankStatsVO>('/content/question-bank/stats')
+}
+
+export function getAdminQuestionBankHealth() {
+  return request.get<QuestionBankHealthVO>('/content/question-bank/health')
+}
+
+export function cleanAdminOrphanRelations() {
+  return request.post<number>('/content/question-bank/health/clean-orphans')
 }
 
 export function listAdminSources(params?: { subjectId?: number | null; sourceType?: string; keyword?: string }) {
@@ -607,4 +656,22 @@ export function generateLearnerCardFromQuestion(data: {
   persist?: boolean
 }) {
   return request.post<GeneratedCardDraftVO>('/learning/questions/ai/generate-card-from-question', data)
+}
+
+// ==================== v7.4 深度闭环接口 ====================
+
+export function getLearnerTodayQuestionSummary() {
+  return request.get<QuestionTodaySummaryVO>('/learning/questions/today-summary')
+}
+
+export function getChapterQuestionSummaries(subjectId: number) {
+  return request.get<ChapterQuestionSummaryVO[]>('/learning/questions/chapter-summary', {
+    params: { subjectId }
+  })
+}
+
+export function getCardQuestionNotesBridge(cardId: number) {
+  return request.get<CardQuestionNoteVO[]>('/learning/questions/card-notes-bridge', {
+    params: { cardId }
+  })
 }

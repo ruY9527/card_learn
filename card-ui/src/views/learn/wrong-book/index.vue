@@ -98,6 +98,17 @@
             </div>
           </el-tab-pane>
 
+          <el-tab-pane name="wrong-questions">
+            <template #label>
+              <span>错题真题</span>
+              <el-badge v-if="wrongQuestionCount > 0" :value="wrongQuestionCount" type="danger" style="margin-left: 6px" />
+            </template>
+            <WrongQuestionTabPanel
+              :subjects="subjects"
+              @total-change="wrongQuestionCount = $event"
+            />
+          </el-tab-pane>
+
           <el-tab-pane label="我的卡组" name="deck">
             <DeckTabPanel
               v-model:share-code="shareCode"
@@ -239,6 +250,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import OcrQuickDraftDialog from '@/components/OcrQuickDraftDialog.vue'
 import WrongWeeklyDigestCard from './components/WrongWeeklyDigestCard.vue'
 import DeckTabPanel from './components/DeckTabPanel.vue'
+import WrongQuestionTabPanel from './components/WrongQuestionTabPanel.vue'
 import CardQuickPreviewDrawer from './components/CardQuickPreviewDrawer.vue'
 import { getSubjectList } from '@/api/content'
 import {
@@ -262,6 +274,7 @@ const summary = ref<WrongBookSummaryVO>({ totalCount: 0, todayDismissed: 0, subj
 const digest = ref<WrongWeeklyDigestVO | null>(null)
 const wrongCards = ref<WrongCardVO[]>([])
 const wrongTotal = ref(0)
+const wrongQuestionCount = ref(0)
 const wrongQuery = reactive({ subjectId: undefined as number | undefined, sortBy: 'failStreak' as 'failStreak' | 'recent', pageNum: 1, pageSize: 20 })
 const decks = ref<UserDeckVO[]>([])
 const favorites = ref<FavoriteCardVO[]>([])

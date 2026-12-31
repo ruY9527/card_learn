@@ -13,6 +13,7 @@ import com.card.learn.module.question.model.dto.QuestionRelAuditBatchDTO;
 import com.card.learn.module.question.model.dto.QuestionSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionSourceSaveDTO;
 import com.card.learn.module.question.model.vo.GeneratedCardDraftVO;
+import com.card.learn.module.question.model.vo.QuestionBankHealthVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
 import com.card.learn.module.question.model.vo.QuestionImportPreviewVO;
@@ -24,6 +25,7 @@ import com.card.learn.module.question.service.IQuestionBankService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -56,6 +58,20 @@ public class AdminQuestionBankController {
     @ApiOperation("获取题库概览统计")
     public Result<QuestionBankStatsVO> getStats() {
         return Result.success(questionBankService.getBankStats(securityUtils.getCurrentUserId()));
+    }
+
+    @GetMapping("/health")
+    @ApiOperation("获取题库健康度诊断报告")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin','ROLE_system_admin')")
+    public Result<QuestionBankHealthVO> getHealth() {
+        return Result.success(questionBankService.getQuestionBankHealth());
+    }
+
+    @PostMapping("/health/clean-orphans")
+    @ApiOperation("一键清理指向已删除卡片的孤儿题卡关联")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin','ROLE_system_admin')")
+    public Result<Integer> cleanOrphanRelations() {
+        return Result.success(questionBankService.cleanOrphanCardRelations());
     }
 
     // ================= 题源管理 =================

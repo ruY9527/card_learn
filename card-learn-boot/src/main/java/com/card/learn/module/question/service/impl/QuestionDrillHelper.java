@@ -65,6 +65,7 @@ public class QuestionDrillHelper {
     private final IBizCardService cardService;
     private final IBizUserProgressService userProgressService;
     private final QuestionHydrationSupport hydrationSupport;
+    private final QuestionClosedLoopHelper closedLoopHelper;
 
     public CardQuestionSummaryVO getCardQuestions(Long cardId, Long userId) {
         List<BizQuestion> rawList = questionMapper.selectQuestionsByCardId(cardId);
@@ -195,6 +196,10 @@ public class QuestionDrillHelper {
         result.setFakeMasteryCardTitles(fakeMasteryCardTitles);
         result.setLinkedCards(linkedCards);
         result.setUserStat(questionConverter.toUserStatVO(stat));
+        if (closedLoopHelper != null) {
+            closedLoopHelper.applyPostAttemptClosedLoop(
+                    userId, question, dto, isCorrect, linkedCards, fakeMasteryCardIds, result);
+        }
         return result;
     }
 

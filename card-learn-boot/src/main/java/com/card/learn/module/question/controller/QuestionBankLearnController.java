@@ -9,13 +9,16 @@ import com.card.learn.module.question.model.dto.QuestionQueryDTO;
 import com.card.learn.module.question.model.dto.QuestionSaveDTO;
 import com.card.learn.module.question.model.dto.QuestionStatUpdateDTO;
 import com.card.learn.module.question.model.vo.CardExamMetaVO;
+import com.card.learn.module.question.model.vo.CardQuestionNoteVO;
 import com.card.learn.module.question.model.vo.CardQuestionSummaryVO;
+import com.card.learn.module.question.model.vo.ChapterQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.GeneratedCardDraftVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
 import com.card.learn.module.question.model.vo.QuestionMistakeStatsVO;
 import com.card.learn.module.question.model.vo.QuestionSourceVO;
+import com.card.learn.module.question.model.vo.QuestionTodaySummaryVO;
 import com.card.learn.module.question.model.vo.QuestionUserStatVO;
 import com.card.learn.module.question.model.vo.QuestionVO;
 import com.card.learn.module.question.service.IQuestionAiBridgeService;
@@ -148,5 +151,27 @@ public class QuestionBankLearnController {
     public Result<GeneratedCardDraftVO> generateCardFromQuestion(@RequestBody QuestionAiGenerateDTO dto) {
         return Result.success(questionAiBridgeService.generateCardFromQuestion(
                 securityUtils.getCurrentUserId(), securityUtils.isAdmin(), dto));
+    }
+
+    // ================= v7.4 深度闭环接口 =================
+
+    @GetMapping("/today-summary")
+    @ApiOperation("获取学习首页今日刷题与待攻克错题摘要")
+    public Result<QuestionTodaySummaryVO> getTodaySummary() {
+        return Result.success(questionBankService.getTodaySummary(securityUtils.getCurrentUserId()));
+    }
+
+    @GetMapping("/chapter-summary")
+    @ApiOperation("按章节聚合科目题库题量与刷题正确率")
+    public Result<List<ChapterQuestionSummaryVO>> getChapterSummary(
+            @RequestParam("subjectId") Long subjectId) {
+        return Result.success(questionBankService.getChapterQuestionSummaries(subjectId, securityUtils.getCurrentUserId()));
+    }
+
+    @GetMapping("/card-notes-bridge")
+    @ApiOperation("聚合查询某张卡片关联题目的用户解题心得")
+    public Result<List<CardQuestionNoteVO>> getCardNotesBridge(
+            @RequestParam("cardId") Long cardId) {
+        return Result.success(questionBankService.getCardQuestionNotesBridge(cardId, securityUtils.getCurrentUserId()));
     }
 }

@@ -21,14 +21,18 @@ import com.card.learn.module.question.model.entity.BizQuestion;
 import com.card.learn.module.question.model.entity.BizQuestionCardRel;
 import com.card.learn.module.question.model.entity.BizQuestionSource;
 import com.card.learn.module.question.model.vo.CardExamMetaVO;
+import com.card.learn.module.question.model.vo.CardQuestionNoteVO;
 import com.card.learn.module.question.model.vo.CardQuestionSummaryVO;
+import com.card.learn.module.question.model.vo.ChapterQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
+import com.card.learn.module.question.model.vo.QuestionBankHealthVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
 import com.card.learn.module.question.model.vo.QuestionImportPreviewVO;
 import com.card.learn.module.question.model.vo.QuestionMaterialVO;
 import com.card.learn.module.question.model.vo.QuestionMistakeStatsVO;
 import com.card.learn.module.question.model.vo.QuestionSourceVO;
+import com.card.learn.module.question.model.vo.QuestionTodaySummaryVO;
 import com.card.learn.module.question.model.vo.QuestionUserStatVO;
 import com.card.learn.module.question.model.vo.QuestionVO;
 import com.card.learn.module.question.service.IQuestionBankService;
@@ -66,6 +70,7 @@ public class QuestionBankServiceImpl implements IQuestionBankService {
     private final QuestionSourceMaterialHelper sourceMaterialHelper;
     private final QuestionDrillHelper drillHelper;
     private final QuestionImportAndLinkHelper importAndLinkHelper;
+    private final QuestionClosedLoopHelper closedLoopHelper;
 
     // ================= 题源与共享材料 =================
 
@@ -287,6 +292,33 @@ public class QuestionBankServiceImpl implements IQuestionBankService {
     @Override
     public QuestionMistakeStatsVO getMistakeStats(Long userId) {
         return drillHelper.getMistakeStats(userId);
+    }
+
+    // ================= v7.4 深度闭环 =================
+
+    @Override
+    public QuestionTodaySummaryVO getTodaySummary(Long userId) {
+        return closedLoopHelper.getTodaySummary(userId);
+    }
+
+    @Override
+    public List<ChapterQuestionSummaryVO> getChapterQuestionSummaries(Long subjectId, Long userId) {
+        return closedLoopHelper.getChapterQuestionSummaries(subjectId, userId);
+    }
+
+    @Override
+    public List<CardQuestionNoteVO> getCardQuestionNotesBridge(Long cardId, Long userId) {
+        return closedLoopHelper.getCardQuestionNotesBridge(cardId, userId);
+    }
+
+    @Override
+    public QuestionBankHealthVO getQuestionBankHealth() {
+        return closedLoopHelper.getQuestionBankHealth();
+    }
+
+    @Override
+    public int cleanOrphanCardRelations() {
+        return closedLoopHelper.cleanOrphanCardRelations();
     }
 
     // ================= 兼容静态委托 =================

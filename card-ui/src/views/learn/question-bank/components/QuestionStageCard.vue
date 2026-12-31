@@ -41,10 +41,19 @@
           </div>
         </div>
 
-        <div v-if="question.organization || question.sourceDetail || question.editionOrRegion" class="prov-meta">
+        <div v-if="question.organization || question.sourceDetail || question.editionOrRegion || question.sourceUrl" class="prov-meta">
           <span v-if="question.organization">出题机构：{{ question.organization }}</span>
           <span v-if="question.editionOrRegion">版本/地区：{{ question.editionOrRegion }}</span>
           <span v-if="question.sourceDetail">定位出处：{{ question.sourceDetail }}</span>
+          <a
+            v-if="question.sourceUrl"
+            :href="question.sourceUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="source-ext-link"
+          >
+            🔗 原题外部溯源 ↗
+          </a>
         </div>
 
         <!-- 共享病例/背景材料 -->
@@ -105,9 +114,28 @@
             :model-value="currentAnswer"
             :type="question.questionType === 'FILL_BLANK' ? 'text' : 'textarea'"
             :rows="4"
-            :placeholder="question.questionType === 'FILL_BLANK' ? '请输入你的答案' : '写下你的解题要点或伪代码，再对照参考答案自评'"
+            :placeholder="question.questionType === 'FILL_BLANK' ? '请输入你的答案' : '写下你的解题要点或伪代码，再对照参考答案与采分点自评'"
             @update:model-value="emit('update:currentAnswer', $event)"
           />
+          <!-- 主观题采分点逐条自评清单（v7.4 闭环） -->
+          <div v-if="subjectiveRevealed && rubricItems.length > 0" class="rubric-box">
+            <div class="rubric-head">
+              <span>📋 采分点逐条自评（已勾选 {{ checkedRubricScore }} / {{ totalRubricScore }} 分）</span>
+            </div>
+            <div class="rubric-list">
+              <el-checkbox
+                v-for="(item, idx) in rubricItems"
+                :key="idx"
+                :model-value="!!checkedRubricMap[idx]"
+                @update:model-value="(val: string | number | boolean) => { checkedRubricMap[idx] = Boolean(val) }"
+              >
+                <span class="rubric-point">{{ item.point }}</span>
+                <el-tag v-if="item.score" size="small" type="warning" effect="plain" style="margin-left: 6px">
+                  {{ item.score }} 分
+                </el-tag>
+              </el-checkbox>
+            </div>
+          </div>
         </div>
 
         <!-- 作答后反馈区：判分横幅 + 假会预警 + 结构化 Tab（解析 / 关联卡 / 变式 / 心得） -->
@@ -115,12 +143,72 @@
           <div v-if="attemptResult" class="grade-banner" :class="attemptResult.isCorrect === 1 ? 'ok' : 'err'">
             <div class="grade-left">
               <span>{{ attemptResult.isCorrect === 1 ? '✅ 回答正确，知识点很扎实！' : '❌ 回答有误，结合解析与溯源知识卡巩固吧' }}</span>
+              <el-tag v-if="attemptResult.expAwarded && attemptResult.expAwarded > 0" size="small" type="success" effect="dark" round>
+                +{{ attemptResult.expAwarded }} EXP · 已打卡
+              </el-tag>
             </div>
             <div class="grade-std">标准答案：<strong>{{ attemptResult.correctAnswer }}</strong></div>
           </div>
           <div v-else class="grade-banner neutral">
             <span>参考答案：<strong>{{ question.answer }}</strong></span>
           </div>
+
+          <!-- 正向巩固提示（答对关联主考点卡片） -->
+          <el-alert
+            v-if="attemptResult?.reinforcedCardTitles && attemptResult.reinforcedCardTitles.length > 0"
+            type="success"
+            show-icon
+            :closable="false"
+            :title="`已正向巩固主考点知识卡：${attemptResult.reinforcedCardTitles.join('、')}`"
+          />
+
+          <!-- 选项级精准干扰卡预警（v7.4） -->
+          <el-alert
+            v-if="attemptResult?.matchedDistractorCards && attemptResult.matchedDistractorCards.length > 0"
+            type="error"
+            show-icon
+            :closable="false"
+          >
+            <template #title>
+              <span>🎯 精准错因命中：你误选了干扰项，对应易混知识卡如下：</span>
+            </template>
+            <div class="alert-actions">
+              <el-button
+                v-for="dc in attemptResult.matchedDistractorCards"
+                :key="`${dc.cardId}-${dc.optionKey || ''}`"
+                size="small"
+                type="danger"
+                plain
+                @click="emit('jump-card', dc.cardId, dc.subjectId)"
+              >
+                去区分「{{ stripText(dc.cardFront || `卡片 #${dc.cardId}`, 22) }}」→
+              </el-button>
+            </div>
+          </el-alert>
+
+          <!-- 前置补基卡推荐（v7.4） -->
+          <el-alert
+            v-if="attemptResult && attemptResult.isCorrect === 0 && attemptResult.prerequisiteCards && attemptResult.prerequisiteCards.length > 0"
+            type="info"
+            show-icon
+            :closable="false"
+          >
+            <template #title>
+              <span>🧱 建议先补齐本题的前置基础知识卡：</span>
+            </template>
+            <div class="alert-actions">
+              <el-button
+                v-for="pc in attemptResult.prerequisiteCards"
+                :key="pc.cardId"
+                size="small"
+                type="primary"
+                plain
+                @click="emit('jump-card', pc.cardId, pc.subjectId)"
+              >
+                先学前置卡「{{ stripText(pc.cardFront || `卡片 #${pc.cardId}`, 22) }}」→
+              </el-button>
+            </div>
+          </el-alert>
 
           <el-alert
             v-if="attemptResult?.fakeMasteryWarning"
@@ -129,10 +217,16 @@
             :closable="false"
           >
             <template #title>
-              <span>假会预警：关联知识卡「{{ attemptResult.fakeMasteryCardTitles.join('、') }}」此前标为已掌握，建议重新巩固！</span>
+              <span v-if="attemptResult.autoDemotedCardIds && attemptResult.autoDemotedCardIds.length > 0">
+                ⚡ 假会预警已自动处理：关联知识卡「{{ attemptResult.fakeMasteryCardTitles.join('、') }}」已自动降级为「待巩固」并排入今日复习队列！
+              </span>
+              <span v-else>
+                假会预警：关联知识卡「{{ attemptResult.fakeMasteryCardTitles.join('、') }}」此前标为已掌握，建议重新巩固！
+              </span>
             </template>
             <div class="alert-actions">
               <el-button
+                v-if="!attemptResult.autoDemotedCardIds || attemptResult.autoDemotedCardIds.length === 0"
                 size="small"
                 type="danger"
                 plain
@@ -328,6 +422,17 @@
         </div>
 
         <div class="action-right">
+          <el-checkbox
+            :model-value="autoDemoteOnWrong"
+            size="small"
+            class="auto-demote-chk"
+            @update:model-value="emit('update:autoDemoteOnWrong', Boolean($event))"
+          >
+            错题自动降级假会卡
+          </el-checkbox>
+          <el-button size="small" plain type="warning" @click="emit('ask-ai')">
+            🤖 AI 深挖本题
+          </el-button>
           <el-button :disabled="activeIndex <= 0" @click="emit('switch-offset', -1)">← 上一题</el-button>
           <el-button :disabled="activeIndex < 0 || activeIndex >= totalInPage - 1" @click="emit('switch-offset', 1)">
             下一题 →
@@ -339,7 +444,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { renderSafeMarkdown } from '@/utils/safeMarkdown'
 import {
   MISTAKE_REASON_OPTIONS,
@@ -371,11 +476,13 @@ const props = defineProps<{
   relatedQuestions: QuestionVO[]
   demotingFakeCards: boolean
   aiGeneratingCard: boolean
+  autoDemoteOnWrong: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'update:currentAnswer', value: string): void
   (e: 'update:personalNoteDraft', value: string): void
+  (e: 'update:autoDemoteOnWrong', value: boolean): void
   (e: 'option-click', key: string): void
   (e: 'submit', selfEval?: number): void
   (e: 'toggle-subjective'): void
@@ -385,6 +492,7 @@ const emit = defineEmits<{
   (e: 'save-note'): void
   (e: 'demote-fake-cards', cardIds: number[]): void
   (e: 'ai-extract-card'): void
+  (e: 'ask-ai'): void
   (e: 'toggle-card-preview', cardId: number): void
   (e: 'jump-card', cardId?: number, subjectId?: number): void
   (e: 'select-related', q: QuestionVO): void
@@ -393,6 +501,43 @@ const emit = defineEmits<{
 const feedbackTab = ref<'analysis' | 'cards' | 'related' | 'note'>('analysis')
 const prePeekCards = ref(false)
 const eliminatedKeys = reactive<Record<string, boolean>>({})
+const checkedRubricMap = reactive<Record<number, boolean>>({})
+
+interface RubricPoint {
+  point: string
+  score: number
+}
+
+const rubricItems = computed<RubricPoint[]>(() => {
+  const raw = props.question?.scoringRubricJson
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map((item) => {
+        if (typeof item === 'string') return { point: item, score: 1 }
+        if (item && typeof item === 'object') {
+          const obj = item as Record<string, unknown>
+          const text = String(obj.point || obj.criterion || obj.label || obj.text || '').trim()
+          const score = Number(obj.score ?? obj.points ?? 1)
+          return text ? { point: text, score: Number.isFinite(score) ? score : 1 } : null
+        }
+        return null
+      })
+      .filter((x): x is RubricPoint => x !== null)
+  } catch {
+    return []
+  }
+})
+
+const totalRubricScore = computed(() =>
+  rubricItems.value.reduce((sum, item) => sum + (item.score || 1), 0)
+)
+
+const checkedRubricScore = computed(() =>
+  rubricItems.value.reduce((sum, item, idx) => sum + (checkedRubricMap[idx] ? (item.score || 1) : 0), 0)
+)
 
 watch(
   () => props.question?.questionId,
@@ -400,6 +545,7 @@ watch(
     feedbackTab.value = 'analysis'
     prePeekCards.value = false
     Object.keys(eliminatedKeys).forEach((k) => delete eliminatedKeys[k])
+    Object.keys(checkedRubricMap).forEach((k) => delete checkedRubricMap[Number(k)])
   }
 )
 
@@ -979,6 +1125,43 @@ const toggleEliminate = (key: string) => {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
+  }
+}
+
+.source-ext-link {
+  color: var(--el-color-primary);
+  text-decoration: none;
+  font-weight: 600;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.rubric-box {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--el-color-warning-light-7);
+  background: var(--el-color-warning-light-9);
+
+  .rubric-head {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--el-color-warning-dark-2);
+    margin-bottom: 8px;
+  }
+
+  .rubric-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .rubric-point {
+    font-size: 13px;
+    color: var(--el-text-color-primary);
+    white-space: normal;
   }
 }
 </style>

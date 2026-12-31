@@ -3,6 +3,8 @@ package com.card.learn.module.question;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.content.service.IBizSubjectService;
+import com.card.learn.module.incentive.service.IIncentiveService;
+import com.card.learn.module.incentive.service.StreakService;
 import com.card.learn.module.learning.model.entity.BizUserProgress;
 import com.card.learn.module.learning.service.IBizUserProgressService;
 import com.card.learn.module.learning.service.IExamPaperService;
@@ -23,6 +25,7 @@ import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
 import com.card.learn.module.question.service.impl.QuestionAiBridgeServiceImpl;
 import com.card.learn.module.question.service.impl.QuestionBankServiceImpl;
+import com.card.learn.module.question.service.impl.QuestionClosedLoopHelper;
 import com.card.learn.module.question.service.impl.QuestionDrillHelper;
 import com.card.learn.module.question.service.impl.QuestionImportAndLinkHelper;
 import com.card.learn.module.question.service.impl.QuestionSourceMaterialHelper;
@@ -81,6 +84,10 @@ class QuestionBankServiceTest {
     private IBizUserProgressService userProgressService;
     @Mock
     private IExamPaperService examPaperService;
+    @Mock
+    private IIncentiveService incentiveService;
+    @Mock
+    private StreakService streakService;
 
     private QuestionBankServiceImpl service;
 
@@ -94,9 +101,13 @@ class QuestionBankServiceTest {
         QuestionSourceMaterialHelper sourceMaterialHelper = new QuestionSourceMaterialHelper(
                 sourceMapper, materialMapper, questionMapper, questionConverter, subjectService, hydrationSupport
         );
+        QuestionClosedLoopHelper closedLoopHelper = new QuestionClosedLoopHelper(
+                questionMapper, sourceMapper, cardRelMapper, attemptMapper, userStatMapper,
+                cardService, userProgressService, incentiveService, streakService
+        );
         QuestionDrillHelper drillHelper = new QuestionDrillHelper(
                 sourceMapper, questionMapper, cardRelMapper, attemptMapper, userStatMapper,
-                questionConverter, cardService, userProgressService, hydrationSupport
+                questionConverter, cardService, userProgressService, hydrationSupport, closedLoopHelper
         );
         QuestionImportAndLinkHelper importAndLinkHelper = new QuestionImportAndLinkHelper(
                 questionMapper, cardRelMapper, paperQuestionMapper, cardService, examPaperService,
@@ -104,7 +115,7 @@ class QuestionBankServiceTest {
         );
         service = new QuestionBankServiceImpl(
                 sourceMapper, questionMapper, cardRelMapper,
-                hydrationSupport, sourceMaterialHelper, drillHelper, importAndLinkHelper
+                hydrationSupport, sourceMaterialHelper, drillHelper, importAndLinkHelper, closedLoopHelper
         );
     }
 
@@ -297,5 +308,115 @@ class QuestionBankServiceTest {
     void extractJsonPayload_stripsMarkdownCodeFence() {
         String raw = "```json\n[{\"stem\":\"test\"}]\n```";
         assertEquals("[{\"stem\":\"test\"}]", QuestionAiBridgeServiceImpl.extractJsonPayload(raw));
+    }
+
+    @Test
+    void submitAttempt_wrongAnswerMatchesDistractorAutoDemotesAndAwardsStreakExp() {
+        BizQuestion q = new BizQuestion();
+        q.setQuestionId(200L);
+        q.setQuestionType("SINGLE");
+        q.setAnswer("A");
+        q.setAttemptCount(0);
+        q.setCorrectCount(0);
+
+        BizQuestionCardRel distractorRel = new BizQuestionCardRel();
+        distractorRel.setRelId(1L);
+        distractorRel.setQuestionId(200L);
+        distractorRel.setCardId(88L);
+        distractorRel.setRelationRole("DISTRACTOR");
+        distractorRel.setOptionKey("B");
+        distractorRel.setAuditStatus("APPROVED");
+
+        BizCard card = new BizCard();
+        card.setCardId(88L);
+        card.setFrontContent("进程与线程区别");
+
+        BizUserProgress mastered = new BizUserProgress();
+        mastered.setUserId(7L);
+        mastered.setCardId(88L);
+        mastered.setStatus(2);
+        mastered.setRepetitions(3);
+
+        QuestionCardLinkVO distractorVo = new QuestionCardLinkVO();
+        distractorVo.setRelId(1L);
+        distractorVo.setQuestionId(200L);
+        distractorVo.setCardId(88L);
+        distractorVo.setRelationRole("DISTRACTOR");
+        distractorVo.setOptionKey("B");
+        distractorVo.setAuditStatus("APPROVED");
+
+        when(questionMapper.selectById(200L)).thenReturn(q);
+        when(cardRelMapper.selectByQuestionIds(Collections.singletonList(200L), true))
+                .thenReturn(Collections.singletonList(distractorRel));
+        when(questionConverter.toCardLinkVO(distractorRel)).thenReturn(distractorVo);
+        when(cardService.listByIds(any())).thenReturn(Collections.singletonList(card));
+        when(userProgressService.list(any())).thenReturn(Collections.singletonList(mastered));
+        when(userProgressService.getByUserIdAndCardId(7L, 88L)).thenReturn(mastered);
+
+        QuestionAttemptDTO dto = new QuestionAttemptDTO();
+        dto.setUserAnswer("B");
+        dto.setAutoDemoteOnWrong(Boolean.TRUE);
+
+        QuestionAttemptResultVO res = service.submitAttempt(200L, 7L, dto);
+
+        assertEquals(Integer.valueOf(0), res.getIsCorrect());
+        assertEquals(1, res.getMatchedDistractorCards().size());
+        assertEquals(Long.valueOf(88L), res.getMatchedDistractorCards().get(0).getCardId());
+        assertEquals(Collections.singletonList(88L), res.getAutoDemotedCardIds());
+        assertEquals(Integer.valueOf(2), res.getExpAwarded());
+        verify(streakService).recordStudy(7L);
+        verify(userProgressService).updateById(any(BizUserProgress.class));
+    }
+
+    @Test
+    void submitAttempt_correctAnswerReinforcesPrimaryCardAndAwardsExp() {
+        BizQuestion q = new BizQuestion();
+        q.setQuestionId(201L);
+        q.setQuestionType("SINGLE");
+        q.setAnswer("C");
+        q.setAttemptCount(0);
+        q.setCorrectCount(0);
+
+        BizQuestionCardRel primaryRel = new BizQuestionCardRel();
+        primaryRel.setRelId(2L);
+        primaryRel.setQuestionId(201L);
+        primaryRel.setCardId(99L);
+        primaryRel.setRelationRole("PRIMARY");
+        primaryRel.setAuditStatus("APPROVED");
+
+        BizCard card = new BizCard();
+        card.setCardId(99L);
+        card.setFrontContent("虚拟内存页面置换算法");
+
+        BizUserProgress existing = new BizUserProgress();
+        existing.setUserId(7L);
+        existing.setCardId(99L);
+        existing.setStatus(2);
+        existing.setRepetitions(4);
+
+        QuestionCardLinkVO primaryVo = new QuestionCardLinkVO();
+        primaryVo.setRelId(2L);
+        primaryVo.setQuestionId(201L);
+        primaryVo.setCardId(99L);
+        primaryVo.setRelationRole("PRIMARY");
+        primaryVo.setAuditStatus("APPROVED");
+
+        when(questionMapper.selectById(201L)).thenReturn(q);
+        when(cardRelMapper.selectByQuestionIds(Collections.singletonList(201L), true))
+                .thenReturn(Collections.singletonList(primaryRel));
+        when(questionConverter.toCardLinkVO(primaryRel)).thenReturn(primaryVo);
+        when(cardService.listByIds(any())).thenReturn(Collections.singletonList(card));
+        when(userProgressService.list(any())).thenReturn(Collections.singletonList(existing));
+        when(userProgressService.getByUserIdAndCardId(7L, 99L)).thenReturn(existing);
+
+        QuestionAttemptDTO dto = new QuestionAttemptDTO();
+        dto.setUserAnswer("C");
+
+        QuestionAttemptResultVO res = service.submitAttempt(201L, 7L, dto);
+
+        assertEquals(Integer.valueOf(1), res.getIsCorrect());
+        assertEquals(Collections.singletonList("虚拟内存页面置换算法"), res.getReinforcedCardTitles());
+        assertEquals(Integer.valueOf(5), res.getExpAwarded());
+        verify(streakService).recordStudy(7L);
     }
 }

@@ -77,7 +77,11 @@
       />
     </div>
     <DailyBriefingCard :briefing="briefing" />
-    <TodayGoalProgressCard :briefing="briefing" :today-focus-minutes="todayFocusMinutes" />
+    <TodayGoalProgressCard
+      :briefing="briefing"
+      :today-focus-minutes="todayFocusMinutes"
+      :question-summary="todayQuestionSummary"
+    />
     <HomeDeckProgressStrip :decks="myDecks" />
     <LearnStatsSection :stats="stats" />
     <LearnShortcutsGrid />
@@ -106,6 +110,8 @@ import { getTodayBriefing } from '@/api/briefing'
 import type { DailyBriefingVO } from '@/api/briefing'
 import { getDeckList } from '@/api/deepStudy'
 import type { UserDeckVO } from '@/api/deepStudy'
+import { getLearnerTodayQuestionSummary } from '@/api/questionBank'
+import type { QuestionTodaySummaryVO } from '@/api/questionBank'
 import request from '@/api/request'
 import { updateProfile } from '@/api/auth'
 import NotificationBell from '@/components/NotificationBell.vue'
@@ -125,6 +131,7 @@ const sprintConfig = ref<any>(null)
 const recommendCards = ref<any[]>([])
 const briefing = ref<DailyBriefingVO | null>(null)
 const todayFocusMinutes = ref(0)
+const todayQuestionSummary = ref<QuestionTodaySummaryVO | null>(null)
 const myDecks = ref<UserDeckVO[]>([])
 const activeStage = ref<string>(readStoredStageCode())
 const stageMajors = ref<Array<{ majorId: number; majorName: string }>>([])
@@ -215,13 +222,14 @@ const handleDeleteAccount = async () => {
 onMounted(async () => {
   loadStageMajors(activeStage.value)
   try {
-    const [statsRes, sprintRes, recommendRes, briefingRes, focusRes, deckRes] = await Promise.allSettled([
+    const [statsRes, sprintRes, recommendRes, briefingRes, focusRes, deckRes, qSumRes] = await Promise.allSettled([
       getLearnStats(userStore.userInfo?.userId),
       getSprintConfigData(),
       getRecommendCards(),
       getTodayBriefing(),
       request.get<any, { data: { todayMinutes?: number } }>('/learning/focus/summary'),
-      getDeckList()
+      getDeckList(),
+      getLearnerTodayQuestionSummary()
     ])
     if (statsRes.status === 'fulfilled') stats.value = statsRes.value.data
     if (sprintRes.status === 'fulfilled') sprintConfig.value = sprintRes.value.data
@@ -229,6 +237,7 @@ onMounted(async () => {
     if (briefingRes.status === 'fulfilled') briefing.value = briefingRes.value.data
     if (focusRes.status === 'fulfilled') todayFocusMinutes.value = focusRes.value.data?.todayMinutes || 0
     if (deckRes.status === 'fulfilled') myDecks.value = deckRes.value.data || []
+    if (qSumRes.status === 'fulfilled') todayQuestionSummary.value = qSumRes.value.data || null
   } catch {
     // 静默处理
   }

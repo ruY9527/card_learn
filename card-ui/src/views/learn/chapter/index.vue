@@ -18,7 +18,26 @@
           <div class="chapter-main">
             <div class="chapter-title">
               <span class="chapter-name">{{ node.chapterName }}</span>
-              <el-tag size="small" type="info">{{ node.totalCards }} 张</el-tag>
+              <el-tag size="small" type="info">{{ node.totalCards }} 张卡</el-tag>
+              <el-tag
+                v-if="chapterQuestionMap[node.chapterId]?.totalCount"
+                size="small"
+                type="warning"
+                effect="light"
+              >
+                {{ chapterQuestionMap[node.chapterId].totalCount }} 道题
+                <template v-if="chapterQuestionMap[node.chapterId].realExamCount > 0">
+                  （含 {{ chapterQuestionMap[node.chapterId].realExamCount }} 真题）
+                </template>
+              </el-tag>
+              <el-tag
+                v-if="chapterQuestionMap[node.chapterId]?.attemptedCount"
+                size="small"
+                :type="chapterQuestionMap[node.chapterId].accuracyRate >= 80 ? 'success' : 'danger'"
+                effect="plain"
+              >
+                刷题正确率 {{ chapterQuestionMap[node.chapterId].accuracyRate }}%
+              </el-tag>
             </div>
             <el-progress
               :percentage="Math.round(node.masteryRate)"
@@ -29,14 +48,24 @@
               已掌握 {{ node.masteredCards }} · 待复习 {{ node.dueCards }} · 掌握率 {{ node.masteryRate }}%
             </div>
           </div>
-          <el-button
-            type="primary"
-            plain
-            :disabled="node.totalCards === 0"
-            @click="startChapter(node)"
-          >
-            开始本章刷卡
-          </el-button>
+          <div class="chapter-actions">
+            <el-button
+              type="primary"
+              plain
+              :disabled="node.totalCards === 0"
+              @click="startChapter(node)"
+            >
+              开始本章刷卡
+            </el-button>
+            <el-button
+              v-if="chapterQuestionMap[node.chapterId]?.totalCount"
+              type="warning"
+              plain
+              @click="startChapterQuestions(node)"
+            >
+              刷本章题 ({{ chapterQuestionMap[node.chapterId].totalCount }})
+            </el-button>
+          </div>
         </div>
         <el-button class="unclassified" plain @click="startUnclassified">
           学习未归类卡片（兜底分组）
@@ -53,11 +82,14 @@ import { ArrowLeft } from '@element-plus/icons-vue'
 import { getSubjectList } from '@/api/content'
 import { getChapterTree } from '@/api/deepStudy'
 import type { ChapterTreeVO } from '@/api/deepStudy'
+import { getChapterQuestionSummaries } from '@/api/questionBank'
+import type { ChapterQuestionSummaryVO } from '@/api/questionBank'
 
 const router = useRouter()
 const subjects = ref<any[]>([])
 const subjectId = ref<number | undefined>(undefined)
 const tree = ref<ChapterTreeVO[]>([])
+const chapterQuestionMap = ref<Record<number, ChapterQuestionSummaryVO>>({})
 const loading = ref(false)
 
 const flatten = (nodes: ChapterTreeVO[]): ChapterTreeVO[] => {
@@ -75,12 +107,21 @@ const flatten = (nodes: ChapterTreeVO[]): ChapterTreeVO[] => {
 const loadTree = async () => {
   if (!subjectId.value) {
     tree.value = []
+    chapterQuestionMap.value = {}
     return
   }
   loading.value = true
   try {
-    const res = await getChapterTree(subjectId.value)
-    tree.value = res.data || []
+    const [treeRes, qSumRes] = await Promise.all([
+      getChapterTree(subjectId.value),
+      getChapterQuestionSummaries(subjectId.value).catch(() => ({ data: [] as ChapterQuestionSummaryVO[] }))
+    ])
+    tree.value = treeRes.data || []
+    const map: Record<number, ChapterQuestionSummaryVO> = {}
+    ;(qSumRes.data || []).forEach((item) => {
+      map[item.chapterId] = item
+    })
+    chapterQuestionMap.value = map
   } finally {
     loading.value = false
   }
@@ -88,6 +129,16 @@ const loadTree = async () => {
 
 const startChapter = (node: ChapterTreeVO) => {
   router.push(`/learn/study/${node.subjectId}?chapterId=${node.chapterId}`)
+}
+
+const startChapterQuestions = (node: ChapterTreeVO) => {
+  router.push({
+    path: '/learn/question-bank',
+    query: {
+      subjectId: String(node.subjectId),
+      chapterId: String(node.chapterId)
+    }
+  })
 }
 
 const startUnclassified = () => {
