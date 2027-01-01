@@ -200,6 +200,18 @@ struct PlazaView: View {
                                         .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
                                 }
                                 .buttonStyle(.plain)
+
+                                Button {
+                                    Task { await leaveGroup(groupId: group.groupId) }
+                                } label: {
+                                    Text("退出")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(AppColor.error)
+                                        .frame(width: 52, height: 34)
+                                        .background(AppColor.errorLight)
+                                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
                             } else {
                                 Button {
                                     Task { await joinGroup(groupId: group.groupId) }
@@ -317,6 +329,17 @@ struct PlazaView: View {
             _ = try await V2ApiService.shared.groupJoin(groupId: groupId, token: appState.token)
             groups = try await V2ApiService.shared.groupList(token: appState.token)
             message = "已加入自习室"
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func leaveGroup(groupId: Int) async {
+        do {
+            try await V2ApiService.shared.groupLeave(groupId: groupId, token: appState.token)
+            groups = try await V2ApiService.shared.groupList(token: appState.token)
+            message = "已退出自习室"
         } catch {
             message = error.localizedDescription
         }

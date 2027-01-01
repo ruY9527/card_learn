@@ -55,6 +55,12 @@ const createQuestionAndV7Apis = (request) => ({
       showError: false
     }),
 
+  getQuestionCardCounts: (cardIds = []) =>
+    request({
+      url: `/learning/questions/card-counts${buildQuery({ cardIds: cardIds.join(',') })}`,
+      showError: false
+    }),
+
   demoteCardForReview: (cardId) =>
     request({ url: `/learning/questions/cards/${cardId}/demote`, method: 'POST', needAuth: true }),
 
@@ -89,11 +95,14 @@ const createQuestionAndV7Apis = (request) => ({
   createDiscussionSession: (data) =>
     request({ url: '/ai/discussion/sessions', method: 'POST', data, needAuth: true }),
 
+  getDiscussionSession: (discussionId) =>
+    request({ url: `/ai/discussion/sessions/${discussionId}`, needAuth: true, showError: false }),
+
   listDiscussionMessages: (discussionId) =>
-    request({ url: `/ai/discussion/sessions/${discussionId}/messages`, needAuth: true, showError: false }),
+    request({ url: `/ai/discussion/sessions/${discussionId}`, needAuth: true, showError: false }),
 
   advanceDiscussionTurn: (discussionId) =>
-    request({ url: `/ai/discussion/sessions/${discussionId}/next`, method: 'POST', needAuth: true }),
+    request({ url: `/ai/discussion/sessions/${discussionId}/next-turn`, method: 'POST', needAuth: true }),
 
   interjectDiscussion: (discussionId, content) =>
     request({ url: `/ai/discussion/sessions/${discussionId}/interject`, method: 'POST', data: { content }, needAuth: true }),
@@ -101,8 +110,14 @@ const createQuestionAndV7Apis = (request) => ({
   summarizeDiscussion: (discussionId) =>
     request({ url: `/ai/discussion/sessions/${discussionId}/summarize`, method: 'POST', needAuth: true }),
 
+  convertDiscussionToCards: (discussionId) =>
+    request({ url: `/ai/discussion/sessions/${discussionId}/to-cards`, method: 'POST', needAuth: true }),
+
+  deleteDiscussionSession: (discussionId) =>
+    request({ url: `/ai/discussion/sessions/${discussionId}`, method: 'DELETE', needAuth: true }),
+
   compareArenaModels: (data) =>
-    request({ url: '/ai/arena/compare', method: 'POST', data, needAuth: true })
+    request({ url: '/ai/discussion/arena', method: 'POST', data, needAuth: true })
 })
 
 module.exports = { createQuestionAndV7Apis }

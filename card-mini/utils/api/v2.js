@@ -24,6 +24,7 @@ const createV2Apis = (request) => ({
   convertExamWrongToCards: (attemptId, data = {}) => request({ url: `/learning/exam/attempts/${attemptId}/to-cards`, method: 'POST', data, needAuth: true }),
   listExamHistory: () => request({ url: '/learning/exam/history', needAuth: true }),
   getCardKnowledgeGraph: (cardId, params = {}) => request({ url: `/content/graph/card/${cardId}`, data: params }),
+  getSubjectKnowledgeGraph: (subjectId, params = {}) => request({ url: `/content/graph/subject/${subjectId}`, data: params }),
   findSimilarCards: (cardId, topK = 5) => request({ url: `/content/graph/similar/${cardId}`, data: { topK } }),
 
   // v2.1 卡组广场、研友自习室与共创激励
@@ -35,6 +36,7 @@ const createV2Apis = (request) => ({
   listStudyGroups: (params = {}) => request({ url: '/community/groups', data: params, needAuth: true }),
   createStudyGroup: (data) => request({ url: '/community/groups', method: 'POST', data, needAuth: true }),
   joinStudyGroup: (data) => request({ url: '/community/groups/join', method: 'POST', data, needAuth: true }),
+  leaveStudyGroup: (groupId) => request({ url: `/community/groups/${groupId}/leave`, method: 'POST', needAuth: true }),
   checkinStudyGroup: (groupId, data = {}) => request({ url: `/community/groups/${groupId}/checkin`, method: 'POST', data, needAuth: true }),
   getStudyGroupRanking: (groupId) => request({ url: `/community/groups/${groupId}/ranking`, needAuth: true }),
   listMyContributions: () => request({ url: '/community/contributions/my', needAuth: true }),
@@ -66,6 +68,11 @@ const createV2Apis = (request) => ({
     needAuth: true
   }),
   deleteTutorSession: (sessionId) => request({ url: `/ai/tutor/sessions/${sessionId}`, method: 'DELETE', needAuth: true }),
+  summarizeTutorSession: (sessionId) => request({ url: `/ai/tutor/sessions/${sessionId}/summarize`, method: 'POST', needAuth: true }),
+  clearTutorSummary: (sessionId) => request({ url: `/ai/tutor/sessions/${sessionId}/summary`, method: 'DELETE', needAuth: true }),
+  updateTutorSettings: (sessionId, data) => request({ url: `/ai/tutor/sessions/${sessionId}/settings`, method: 'PUT', data, needAuth: true }),
+  getStudyHistoryCards: (params = {}) => request({ url: '/miniprogram/study-history/cards', data: params, needAuth: true }),
+  getStudyHistoryByCard: (cardId) => request({ url: `/miniprogram/study-history/card/${cardId}`, needAuth: true }),
   getGroupPresence: (groupId) => request({ url: `/community/groups/${groupId}/presence`, needAuth: true }),
   cheerGroupMember: (groupId, targetUserId) => request({ url: `/community/groups/${groupId}/cheer`, method: 'POST', data: { targetUserId }, needAuth: true }),
 

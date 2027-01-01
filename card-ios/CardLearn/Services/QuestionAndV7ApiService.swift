@@ -125,6 +125,18 @@ final class QuestionAndV7ApiService: BaseApiService {
         return try await sendData(req, error: "获取真题考频失败")
     }
 
+    func getQuestionCardCounts(cardIds: [Int], token: String = "") async throws -> [String: Int] {
+        let joined = cardIds.map(String.init).joined(separator: ",")
+        let req = try buildRequest(
+            path: "/learning/questions/card-counts",
+            queryItems: [URLQueryItem(name: "cardIds", value: joined)],
+            method: "GET",
+            body: nil,
+            token: token
+        )
+        return try await sendData(req, error: "获取卡片关联题数失败")
+    }
+
     func demoteCardForReview(cardId: Int, token: String) async throws {
         let req = try buildRequest(path: "/learning/questions/cards/\(cardId)/demote", method: "POST", body: nil, token: token)
         let response: APIResponse<EmptyPayload> = try await send(req)
@@ -217,13 +229,18 @@ final class QuestionAndV7ApiService: BaseApiService {
         return try await sendJSON(req, error: "创建讨论室失败")
     }
 
+    func getDiscussionSession(discussionId: Int, token: String) async throws -> [String: Any] {
+        let req = try buildRequest(path: "/ai/discussion/sessions/\(discussionId)", method: "GET", body: nil, token: token)
+        return try await sendJSON(req, error: "获取讨论会话详情失败")
+    }
+
     func listDiscussionMessages(discussionId: Int, token: String) async throws -> [[String: Any]] {
-        let req = try buildRequest(path: "/ai/discussion/sessions/\(discussionId)/messages", method: "GET", body: nil, token: token)
-        return try await sendJSONArray(req, error: "获取讨论消息失败")
+        let detail = try await getDiscussionSession(discussionId: discussionId, token: token)
+        return (detail["messages"] as? [[String: Any]]) ?? []
     }
 
     func advanceDiscussionTurn(discussionId: Int, token: String) async throws -> [String: Any] {
-        let req = try buildRequest(path: "/ai/discussion/sessions/\(discussionId)/next", method: "POST", body: nil, token: token)
+        let req = try buildRequest(path: "/ai/discussion/sessions/\(discussionId)/next-turn", method: "POST", body: nil, token: token)
         return try await sendJSON(req, error: "推进讨论失败")
     }
 
@@ -237,10 +254,55 @@ final class QuestionAndV7ApiService: BaseApiService {
         return try await sendJSON(req, error: "生成共识总结失败")
     }
 
+    func convertDiscussionToCards(discussionId: Int, token: String) async throws -> [String: Any] {
+        let req = try buildRequest(path: "/ai/discussion/sessions/\(discussionId)/to-cards", method: "POST", body: nil, token: token)
+        return try await sendJSON(req, error: "讨论转卡片失败")
+    }
+
+    func deleteDiscussionSession(discussionId: Int, token: String) async throws {
+        let req = try buildRequest(path: "/ai/discussion/sessions/\(discussionId)", method: "DELETE", body: nil, token: token)
+        let response: APIResponse<EmptyPayload> = try await send(req)
+        if response.code != 200 {
+            throw APIError.serverError(response.message ?? "删除讨论会话失败")
+        }
+    }
+
     func compareArenaModels(prompt: String, modelKeys: [String], token: String) async throws -> [String: Any] {
         let body: [String: Any] = ["prompt": prompt, "modelKeys": modelKeys]
-        let req = try buildRequest(path: "/ai/arena/compare", method: "POST", body: body, token: token)
+        let req = try buildRequest(path: "/ai/discussion/arena", method: "POST", body: body, token: token)
         return try await sendJSON(req, error: "多模型擂台对比失败")
+    }
+
+    // MARK: - 补齐学习端遗漏接口（AI优化/贡献/历史/楼中楼/复习）
+
+    func optimizeCardWithAi(frontContent: String, backContent: String, token: String) async throws -> [String: Any] {
+        let body: [String: Any] = ["frontContent": frontContent, "backContent": backContent]
+        let req = try buildRequest(path: "/ai/optimize-card", method: "POST", body: body, token: token)
+        return try await sendJSON(req, error: "AI 优化卡片失败")
+    }
+
+    func listMyContributions(token: String) async throws -> [[String: Any]] {
+        let req = try buildRequest(path: "/community/contributions/my", method: "GET", body: nil, token: token)
+        return try await sendJSONArray(req, error: "获取我的贡献失败")
+    }
+
+    func getStudyHistoryCards(pageNum: Int = 1, pageSize: Int = 20, token: String) async throws -> [String: Any] {
+        let items = [
+            URLQueryItem(name: "pageNum", value: String(pageNum)),
+            URLQueryItem(name: "pageSize", value: String(pageSize))
+        ]
+        let req = try buildRequest(path: "/miniprogram/study-history/cards", queryItems: items, method: "GET", body: nil, token: token)
+        return try await sendJSON(req, error: "获取学习历史失败")
+    }
+
+    func getLegacyReviewList(token: String = "") async throws -> [[String: Any]] {
+        let req = try buildRequest(path: "/miniprogram/review", method: "GET", body: nil, token: token)
+        return try await sendJSONArray(req, error: "获取复习列表失败")
+    }
+
+    func getReplyChildren(replyId: Int, token: String = "") async throws -> [[String: Any]] {
+        let req = try buildRequest(path: "/miniprogram/reply/children/\(replyId)", method: "GET", body: nil, token: token)
+        return try await sendJSONArray(req, error: "获取子回复失败")
     }
 
     // MARK: - Private helpers

@@ -126,12 +126,23 @@ struct TutorChatView: View {
 
     private func chatView(_ session: V3TutorSessionVO) -> some View {
         VStack(spacing: 0) {
-            if let remaining = remainingToday {
-                Text("今日剩余追问额度：\(remaining) 次")
-                    .font(.system(size: 11))
-                    .foregroundColor(AppColor.textSecondary)
-                    .padding(.vertical, 6)
+            HStack {
+                if let remaining = remainingToday {
+                    Text("今日剩余追问额度：\(remaining) 次")
+                        .font(.system(size: 11))
+                        .foregroundColor(AppColor.textSecondary)
+                }
+                Spacer()
+                if let sid = session.sessionId {
+                    Button("总结对话") {
+                        Task { await summarizeSession(sessionId: sid) }
+                    }
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(AppColor.primary)
+                }
             }
+            .padding(.horizontal, AppSpacing.lg)
+            .padding(.vertical, 6)
 
             ScrollView {
                 LazyVStack(spacing: 12) {
@@ -274,6 +285,20 @@ struct TutorChatView: View {
         do {
             try await V2ApiService.shared.tutorDeleteSession(sessionId: sessionId, token: appState.token)
             sessions.removeAll { $0.sessionId == sessionId }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func summarizeSession(sessionId: Int) async {
+        do {
+            let res = try await V2ApiService.shared.tutorSummarizeSession(sessionId: sessionId, token: appState.token)
+            if let summary = res["summary"] as? String, !summary.isEmpty {
+                errorMessage = "对话总结：\(summary)"
+            } else {
+                errorMessage = "对话总结已生成"
+            }
         } catch {
             errorMessage = error.localizedDescription
         }

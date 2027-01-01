@@ -7,6 +7,7 @@ const {
   listStudyGroups,
   createStudyGroup,
   joinStudyGroup,
+  leaveStudyGroup,
   checkinStudyGroup,
   getStudyGroupRanking,
   getGroupPresence,
@@ -159,6 +160,15 @@ Page({
     const groupId = e.currentTarget.dataset.id
     joinStudyGroup({ groupId }).then(() => {
       wx.showToast({ title: '已加入小组', icon: 'success' })
+      this.loadGroups()
+    })
+  },
+
+  onLeaveGroup(e) {
+    const groupId = e.currentTarget.dataset.id
+    if (!groupId) return
+    leaveStudyGroup(groupId).then(() => {
+      wx.showToast({ title: '已退出小组', icon: 'success' })
       this.loadGroups()
     })
   },

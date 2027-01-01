@@ -602,6 +602,28 @@ final class V2ApiService: BaseApiService {
         if response.code != 200 { throw APIError.serverError(response.message ?? "删除私教会话失败") }
     }
 
+    /// POST /ai/tutor/sessions/{sessionId}/summarize
+    func tutorSummarizeSession(sessionId: Int, token: String) async throws -> [String: Any] {
+        let request = try buildRequest(path: "/ai/tutor/sessions/\(sessionId)/summarize", method: "POST", body: nil, token: token)
+        return try await sendJSON(request, error: "生成私教对话总结失败")
+    }
+
+    /// DELETE /ai/tutor/sessions/{sessionId}/summary
+    func tutorClearSummary(sessionId: Int, token: String) async throws {
+        let request = try buildRequest(path: "/ai/tutor/sessions/\(sessionId)/summary", method: "DELETE", body: nil, token: token)
+        let response: APIResponse<EmptyPayload> = try await send(request)
+        if response.code != 200 { throw APIError.serverError(response.message ?? "清空对话总结失败") }
+    }
+
+    /// PUT /ai/tutor/sessions/{sessionId}/settings
+    func tutorUpdateSettings(sessionId: Int, mode: String? = nil, style: String? = nil, token: String) async throws -> [String: Any] {
+        var body: [String: Any] = [:]
+        if let mode = mode, !mode.isEmpty { body["mode"] = mode }
+        if let style = style, !style.isEmpty { body["style"] = style }
+        let request = try buildRequest(path: "/ai/tutor/sessions/\(sessionId)/settings", method: "PUT", body: body, token: token)
+        return try await sendJSON(request, error: "更新私教设置失败")
+    }
+
     /// GET /community/groups/{groupId}/presence
     func groupPresence(groupId: Int, token: String) async throws -> V3GroupPresenceVO {
         let request = try buildRequest(path: "/community/groups/\(groupId)/presence", method: "GET", body: nil, token: token)

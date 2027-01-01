@@ -150,6 +150,18 @@ struct AiDiscussionView: View {
                         }
                         .buttonStyle(CompactActionButtonStyle(tint: AppColor.success))
                         .disabled(isWorking)
+
+                        Button("转卡片") {
+                            Task { await toCards(discussionId: did) }
+                        }
+                        .buttonStyle(CompactActionButtonStyle(tint: AppColor.info))
+                        .disabled(isWorking)
+
+                        Button("删除") {
+                            Task { await removeSession(discussionId: did) }
+                        }
+                        .buttonStyle(CompactActionButtonStyle(tint: AppColor.error))
+                        .disabled(isWorking)
                     }
 
                     ForEach(Array(messages.enumerated()), id: \.offset) { _, msg in
@@ -309,6 +321,36 @@ struct AiDiscussionView: View {
             _ = try await QuestionAndV7ApiService.shared.summarizeDiscussion(discussionId: discussionId, token: appState.token)
             await loadMessages(discussionId: discussionId)
             statusMessage = "共识总结已生成"
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+        isWorking = false
+    }
+
+    @MainActor
+    private func toCards(discussionId: Int) async {
+        isWorking = true
+        do {
+            _ = try await QuestionAndV7ApiService.shared.convertDiscussionToCards(discussionId: discussionId, token: appState.token)
+            statusMessage = "已将讨论结论转为知识卡片草稿"
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+        isWorking = false
+    }
+
+    @MainActor
+    private func removeSession(discussionId: Int) async {
+        isWorking = true
+        do {
+            try await QuestionAndV7ApiService.shared.deleteDiscussionSession(discussionId: discussionId, token: appState.token)
+            sessions.removeAll { ($0["discussionId"] as? Int) == discussionId }
+            activeDiscussionId = (sessions.first?["discussionId"] as? Int)
+            messages = []
+            if let nextId = activeDiscussionId {
+                await loadMessages(discussionId: nextId)
+            }
+            statusMessage = "讨论会话已删除"
         } catch {
             statusMessage = error.localizedDescription
         }

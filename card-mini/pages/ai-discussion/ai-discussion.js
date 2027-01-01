@@ -7,6 +7,8 @@ const {
   advanceDiscussionTurn,
   interjectDiscussion,
   summarizeDiscussion,
+  convertDiscussionToCards,
+  deleteDiscussionSession,
   compareArenaModels
 } = require('../../utils/request')
 
@@ -76,8 +78,28 @@ Page({
   loadMessages(discussionId) {
     if (!discussionId) return
     listDiscussionMessages(discussionId).then((res) => {
-      this.setData({ messages: (res && res.data) || [] })
+      const data = res && res.data
+      const msgs = Array.isArray(data) ? data : ((data && data.messages) || [])
+      this.setData({ messages: msgs })
     }).catch(() => {})
+  },
+
+  onConvertDiscussionToCards() {
+    const id = this.data.activeDiscussionId
+    if (!id) return
+    convertDiscussionToCards(id).then(() => {
+      wx.showToast({ title: '已转为知识卡草稿', icon: 'success' })
+    })
+  },
+
+  onDeleteDiscussion() {
+    const id = this.data.activeDiscussionId
+    if (!id) return
+    deleteDiscussionSession(id).then(() => {
+      wx.showToast({ title: '讨论室已删除', icon: 'success' })
+      this.setData({ activeDiscussionId: null, messages: [] })
+      this.loadSessions()
+    })
   },
 
   onSwitchMode(e) {
