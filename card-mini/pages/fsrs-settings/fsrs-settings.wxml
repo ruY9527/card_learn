@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="card">
+    <view class="title">记忆调度引擎</view>
+    <view class="seg">
+      <view class="seg-item {{algorithm === 'FSRS' ? 'active' : ''}}" data-algo="FSRS" bindtap="onSelectAlgo">FSRS-4.5</view>
+      <view class="seg-item {{algorithm === 'SM2' ? 'active' : ''}}" data-algo="SM2" bindtap="onSelectAlgo">SM-2</view>
+    </view>
+    <view class="row-between">
+      <text class="label">目标保留率</text>
+      <text class="num">{{desiredRetention}}%</text>
+    </view>
+    <slider min="75" max="97" value="{{desiredRetention}}" bindchange="onRetentionChange" activeColor="#4F63F0" />
+    <text class="muted" wx:if="{{settings}}">已迁移 {{settings.migratedCardCount || 0}} / {{settings.totalProgressCount || 0}} 张卡片</text>
+    <button class="btn-primary" bindtap="handleSave">保存算法设置</button>
+    <view class="btn-row">
+      <button class="btn-soft" bindtap="handleMigrate">一键迁移 FSRS</button>
+      <button class="btn-soft" bindtap="handleCalibrate">个性化校准</button>
+    </view>
+    <text class="tip" wx:if="{{calibrateResult}}">{{calibrateResult.message || (calibrateResult.calibrated ? '校准成功' : '样本不足')}}</text>
+  </view>
+
+  <view class="card" wx:if="{{forecast}}">
+    <view class="title">未来 14 天复习负荷预测</view>
+    <text class="muted">追踪卡片 {{forecast.totalTrackedCards || 0}} 张 · 日均到期 {{forecast.avgDailyDue || 0}} 张</text>
+    <view class="forecast-item" wx:for="{{forecast.dailyItems}}" wx:key="date">
+      <text>{{item.date}}</text>
+      <text class="num">{{item.estimatedDueCount}} 张</text>
+    </view>
+  </view>
+</view>

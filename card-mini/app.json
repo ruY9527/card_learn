@@ -31,7 +31,10 @@
     "pages/tutor/tutor",
     "pages/search/search",
     "pages/question-bank/question-bank",
-    "pages/ai-discussion/ai-discussion"
+    "pages/ai-discussion/ai-discussion",
+    "pages/graph/graph",
+    "pages/fsrs-settings/fsrs-settings",
+    "pages/backup-sync/backup-sync"
   ],
   "window": {
     "navigationBarTextStyle": "black",

@@ -17,6 +17,8 @@ const {
   addDeckCards,
   getCardResources,
   getQuestionsByCard,
+  getLearnerCardExamMeta,
+  generateLearnerQuestionsFromCard,
   getCardQuestionNotesBridge
 } = require('../../utils/request')
 
@@ -81,6 +83,7 @@ Page({
     feynmanHistory: [],
     cardResources: [],
     cardQuestionSummary: null,
+    cardExamMeta: null,
     questionNotes: [],
     cardTheme: 'default',
     verifyBannerCardId: null,
@@ -284,6 +287,10 @@ Page({
     }
     const targetCardId = card.cardId
     this.loadCardQuestionBridge(targetCardId)
+    getLearnerCardExamMeta([targetCardId]).then((res) => {
+      const map = (res && res.data) || {}
+      this.setData({ cardExamMeta: map[String(targetCardId)] || null })
+    }).catch(() => {})
     getCardResources(targetCardId).then(res => {
       if (!this.data.currentCard || this.data.currentCard.cardId !== targetCardId) return
       const rows = (res.data || []).map(item => {
@@ -306,6 +313,20 @@ Page({
 
   // 阻止冒泡空函数
   noop() {},
+
+  handleGenerateQuestionsFromCard() {
+    const card = this.data.currentCard
+    if (!card || !card.cardId) return
+    wx.showLoading({ title: 'AI 出题中...' })
+    generateLearnerQuestionsFromCard({ cardId: card.cardId, count: 2 }).then(() => {
+      wx.hideLoading()
+      wx.showToast({ title: '已生成巩固练习题', icon: 'success' })
+      this.loadCardQuestionBridge(card.cardId)
+    }).catch(() => {
+      wx.hideLoading()
+      wx.showToast({ title: '生成失败', icon: 'none' })
+    })
+  },
 
   // 复制扩展资料链接（微信小程序受域名限制，复制后在浏览器打开）
   copyResourceUrl(e) {

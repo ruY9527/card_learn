@@ -121,6 +121,21 @@
         <text class="tool-card-title">多轮 AI 私教</text>
         <text class="tool-card-sub">苏格拉底追问引导</text>
       </view>
+      <view class="tool-card ds-card" bindtap="goGraph">
+        <view class="ds-icon ds-icon-deck tool-card-icon"></view>
+        <text class="tool-card-title">知识图谱</text>
+        <text class="tool-card-sub">相似卡与关联边</text>
+      </view>
+      <view class="tool-card ds-card" bindtap="goFsrsSettings">
+        <view class="ds-icon ds-icon-quiz tool-card-icon"></view>
+        <text class="tool-card-title">FSRS 记忆设置</text>
+        <text class="tool-card-sub">算法切换与校准</text>
+      </view>
+      <view class="tool-card ds-card" bindtap="goBackupSync">
+        <view class="ds-icon ds-icon-report tool-card-icon"></view>
+        <text class="tool-card-title">离线同步与备份</text>
+        <text class="tool-card-sub">增量包与 JSON 恢复</text>
+      </view>
     </view>
   </block>
 

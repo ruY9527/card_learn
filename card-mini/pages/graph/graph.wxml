@@ -1,0 +1,40 @@
+<view class="page">
+  <view class="card">
+    <view class="title">知识图谱查询</view>
+    <view class="row">
+      <input class="input" type="number" placeholder="输入卡片 ID 查看关联图谱" value="{{cardIdInput}}" bindinput="onCardIdInput" />
+      <button class="btn-primary" bindtap="handleSearchCard">查询</button>
+    </view>
+    <picker wx:if="{{subjects.length}}" mode="selector" range="{{subjects}}" range-key="subjectName" value="{{subjectIdx}}" bindchange="onSubjectChange">
+      <view class="picker-bar">推荐边科目：{{subjects[subjectIdx].subjectName}} ▾</view>
+    </picker>
+  </view>
+
+  <view class="card" wx:if="{{loading}}">
+    <text class="muted">图谱加载中...</text>
+  </view>
+
+  <view class="card" wx:if="{{graph && graph.nodes && graph.nodes.length}}">
+    <view class="title">关联节点 ({{graph.nodes.length}})</view>
+    <view class="item" wx:for="{{graph.nodes}}" wx:key="cardId" data-id="{{item.cardId}}" bindtap="openCard">
+      <text class="item-title">#{{item.cardId}} {{item.title}}</text>
+      <text class="badge">深度 {{item.depth || 0}}</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{similarCards.length}}">
+    <view class="title">相似考点卡片 ({{similarCards.length}})</view>
+    <view class="item" wx:for="{{similarCards}}" wx:key="cardId" data-id="{{item.cardId}}" bindtap="openCard">
+      <text class="item-title">{{item.frontContent}}</text>
+      <text class="badge">相似度 {{item.similarity}}</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{suggestedEdges.length}}">
+    <view class="title">科目推荐知识边 ({{suggestedEdges.length}})</view>
+    <view class="item" wx:for="{{suggestedEdges}}" wx:key="index">
+      <text class="item-title">#{{item.sourceCardId}} → #{{item.targetCardId}}</text>
+      <text class="muted">{{item.reason || item.edgeType || '语义关联'}}</text>
+    </view>
+  </view>
+</view>

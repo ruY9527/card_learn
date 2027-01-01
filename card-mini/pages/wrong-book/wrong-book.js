@@ -6,6 +6,7 @@ const {
   batchDismissWrongCards,
   exportWrongBook,
   createDeckFromWrongBook,
+  getWrongWeeklyDigest,
   getSubjectList,
   getLearnerTodayQuestionSummary
 } = require('../../utils/request')
@@ -15,6 +16,7 @@ Page({
     isLoggedIn: false,
     loading: true,
     summary: { totalCount: 0, todayDismissed: 0, subjectCounts: [] },
+    weeklyDigest: null,
     wrongQuestionCount: 0,
     subjects: [],
     subjectId: null,
@@ -59,6 +61,9 @@ Page({
   fetchSummary() {
     getWrongBookSummary().then(res => {
       this.setData({ summary: res.data || this.data.summary })
+    }).catch(() => {})
+    getWrongWeeklyDigest().then(res => {
+      this.setData({ weeklyDigest: (res && res.data) || null })
     }).catch(() => {})
   },
 

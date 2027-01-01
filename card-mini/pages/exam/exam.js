@@ -1,5 +1,7 @@
 const {
   listExamPapers,
+  listExamHistory,
+  gradeExamEssays,
   startExamAttempt,
   resumeExamAttempt,
   listInProgressAttempts,
@@ -14,6 +16,7 @@ Page({
   data: {
     mode: 'list',
     papers: [],
+    history: [],
     inProgressAttempts: [],
     session: null,
     report: null,
@@ -25,6 +28,24 @@ Page({
   onLoad() {
     this.loadPapers()
     this.loadInProgress()
+    this.loadHistory()
+  },
+
+  loadHistory() {
+    listExamHistory().then((res) => {
+      this.setData({ history: (res && res.data) || [] })
+    }).catch(() => {
+      this.setData({ history: [] })
+    })
+  },
+
+  onGradeEssays() {
+    const attemptId = this.data.report && this.data.report.attemptId
+    if (!attemptId) return
+    gradeExamEssays(attemptId).then(() => {
+      wx.showToast({ title: 'AI 简答批改已完成', icon: 'success' })
+      this.loadHistory()
+    })
   },
 
   onUnload() {

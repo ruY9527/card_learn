@@ -597,6 +597,18 @@ Page({
     wx.navigateTo({ url: '/pages/tutor/tutor' })
   },
 
+  goGraph() {
+    wx.navigateTo({ url: '/pages/graph/graph' })
+  },
+
+  goFsrsSettings() {
+    wx.navigateTo({ url: '/pages/fsrs-settings/fsrs-settings' })
+  },
+
+  goBackupSync() {
+    wx.navigateTo({ url: '/pages/backup-sync/backup-sync' })
+  },
+
   // 下拉刷新
   onPullDownRefresh() {
     this.checkLoginStatus()

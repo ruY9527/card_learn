@@ -1,6 +1,9 @@
 const {
   getSubjectList,
   getLearnerQuestionStats,
+  listLearnerQuestionSources,
+  getQuestionDetail,
+  getLearnerMistakeStats,
   drillLearnerQuestions,
   submitQuestionAttempt,
   updateQuestionUserStat,
@@ -40,6 +43,8 @@ const OBJECTIVE_TYPES = ['SINGLE', 'MULTIPLE', 'JUDGE', 'FILL_BLANK']
 Page({
   data: {
     stats: {},
+    sources: [],
+    mistakeStats: null,
     userFilterOptions: [
       { value: 'ALL', label: '全部' },
       { value: 'UNATTEMPTED', label: '未做' },
@@ -98,6 +103,19 @@ Page({
   loadStats() {
     getLearnerQuestionStats().then((res) => {
       if (res && res.data) this.setData({ stats: res.data })
+    }).catch(() => {})
+    listLearnerQuestionSources().then((res) => {
+      this.setData({ sources: (res && res.data) || [] })
+    }).catch(() => {})
+    getLearnerMistakeStats().then((res) => {
+      if (res && res.data) this.setData({ mistakeStats: res.data })
+    }).catch(() => {})
+  },
+
+  loadActiveQuestionDetail(questionId) {
+    if (!questionId) return
+    getQuestionDetail(questionId).then((res) => {
+      if (res && res.data) this.setData({ activeQuestion: this.decorateQuestion(res.data) })
     }).catch(() => {})
   },
 

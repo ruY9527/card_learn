@@ -1,9 +1,14 @@
 const {
   listPlazaDecks,
   toggleDeckSubscribe,
+  ratePlazaDeck,
+  syncDeckSubscription,
+  listMySubscriptions,
   listStudyGroups,
+  createStudyGroup,
   joinStudyGroup,
   checkinStudyGroup,
+  getStudyGroupRanking,
   getGroupPresence,
   cheerGroupMember
 } = require('../../utils/request')
@@ -12,7 +17,9 @@ Page({
   data: {
     tab: 'decks',
     decks: [],
+    subscriptions: [],
     groups: [],
+    groupRanking: null,
     presenceGroupId: null,
     presence: { focusingCount: 0, members: [] }
   },
@@ -46,6 +53,43 @@ Page({
       this.setData({ decks: (res && res.data) || [] })
     }).catch(() => {
       this.setData({ decks: [] })
+    })
+    listMySubscriptions().then((res) => {
+      this.setData({ subscriptions: (res && res.data) || [] })
+    }).catch(() => {
+      this.setData({ subscriptions: [] })
+    })
+  },
+
+  onRateDeck(e) {
+    const deckId = e.currentTarget.dataset.id
+    ratePlazaDeck(deckId, 5).then(() => {
+      wx.showToast({ title: '评分成功', icon: 'success' })
+      this.loadDecks()
+    })
+  },
+
+  onSyncDeck(e) {
+    const deckId = e.currentTarget.dataset.id
+    syncDeckSubscription(deckId).then(() => {
+      wx.showToast({ title: '已同步最新内容', icon: 'success' })
+      this.loadDecks()
+    })
+  },
+
+  onLoadGroupRanking(e) {
+    const groupId = e.currentTarget.dataset.id
+    if (!groupId) return
+    getStudyGroupRanking(groupId).then((res) => {
+      this.setData({ groupRanking: (res && res.data) || null })
+    })
+  },
+
+  onCreateGroup(e) {
+    const groupName = e && e.detail && e.detail.value ? String(e.detail.value).trim() : '我的自习室'
+    createStudyGroup({ groupName, description: '每日坚持打卡', dailyTargetCards: 20, maxMembers: 30, isPublic: 1 }).then(() => {
+      wx.showToast({ title: '自习室已创建', icon: 'success' })
+      this.loadGroups()
     })
   },
 
