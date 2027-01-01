@@ -23,6 +23,12 @@ public class ReportOverviewVO {
     /** 学习时长(分钟) */
     private Integer studyDuration;
 
+    /** 周期内题库刷题次数（v7.4 闭环） */
+    private Integer questionAttempts;
+
+    /** 周期内题库刷题正确率 0-100（v7.4 闭环） */
+    private Integer questionAccuracy;
+
     /** 与上期对比 */
     private ComparisonVO comparison;
 }

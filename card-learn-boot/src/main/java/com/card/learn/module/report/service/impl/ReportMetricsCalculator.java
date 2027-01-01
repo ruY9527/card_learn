@@ -8,6 +8,8 @@ import com.card.learn.module.report.mapper.BizDailyStatsSnapshotMapper;
 import com.card.learn.module.learning.service.IBizStudyHistoryService;
 import com.card.learn.module.learning.service.IBizUserProgressService;
 import com.card.learn.module.learning.service.IWeakPointService;
+import com.card.learn.module.question.model.vo.QuestionPeriodMetricsVO;
+import com.card.learn.module.question.service.IQuestionBankService;
 import com.card.learn.module.report.model.vo.ComparisonVO;
 import com.card.learn.module.report.model.vo.LearningHabitsVO;
 import com.card.learn.module.report.model.vo.MasteryTrendVO;
@@ -90,6 +92,13 @@ public class ReportMetricsCalculator {
 
     private final BizDailyStatsSnapshotMapper dailyStatsMapper;
 
+    private IQuestionBankService questionBankService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setQuestionBankService(IQuestionBankService questionBankService) {
+        this.questionBankService = questionBankService;
+    }
+
     /**
      * 构建报告概览
      */
@@ -108,7 +117,18 @@ public class ReportMetricsCalculator {
         overview.setForgotten(forgotten != null ? forgotten.intValue() : 0);
 
         overview.setStreakDays(calculateStreakDays(userId));
-        overview.setStudyDuration(overview.getTotalCards() * AppConstants.MINUTES_PER_CARD);
+        int questionAttempts = 0;
+        int questionAccuracy = 0;
+        if (questionBankService != null) {
+            QuestionPeriodMetricsVO qMetrics = questionBankService.getPeriodMetrics(userId, start, end);
+            if (qMetrics != null) {
+                questionAttempts = qMetrics.getAttemptCount() == null ? 0 : qMetrics.getAttemptCount();
+                questionAccuracy = qMetrics.getAccuracyRate() == null ? 0 : qMetrics.getAccuracyRate();
+            }
+        }
+        overview.setQuestionAttempts(questionAttempts);
+        overview.setQuestionAccuracy(questionAccuracy);
+        overview.setStudyDuration(overview.getTotalCards() * AppConstants.MINUTES_PER_CARD + questionAttempts * 2);
 
         // 环比上一等长周期
         long periodDays = java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate) + 1;

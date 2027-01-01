@@ -31,8 +31,11 @@ import com.card.learn.module.learning.model.vo.ExamReportVO;
 import com.card.learn.module.learning.model.vo.ExamStartVO;
 import com.card.learn.module.learning.service.IExamService;
 import com.card.learn.module.learning.service.ILearningService;
+import com.card.learn.module.question.service.IQuestionBankService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +53,7 @@ import static com.card.learn.common.util.Preconditions.requireUser;
 /**
  * 学习端真题模考与错题回流服务实现（v2.0）
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ExamServiceImpl implements IExamService {
@@ -64,6 +68,13 @@ public class ExamServiceImpl implements IExamService {
     private final ExamAttemptResumeSupport examAttemptResumeSupport;
     private final ExamAttemptDiscardSupport examAttemptDiscardSupport;
     private final ExamQuerySupport examQuerySupport;
+
+    private IQuestionBankService questionBankService;
+
+    @Autowired(required = false)
+    public void setQuestionBankService(IQuestionBankService questionBankService) {
+        this.questionBankService = questionBankService;
+    }
 
     @Override
     public List<ExamPaperVO> listPublishedPapers(Long userId, Long subjectId) {
@@ -180,6 +191,14 @@ public class ExamServiceImpl implements IExamService {
                     ans.setIsCorrect(out.getIsCorrect());
                     ans.setScoreAwarded(out.getScoreAwarded());
                     answerMapper.updateById(ans);
+                }
+                if (questionBankService != null) {
+                    try {
+                        questionBankService.syncExamAnswerToBank(
+                                userId, q.getQuestionId(), ans.getUserAnswer(), Integer.valueOf(1).equals(ans.getIsCorrect()));
+                    } catch (Exception e) {
+                        log.warn("模考作答回流统一题库降级 examQuestionId={}: {}", q.getQuestionId(), e.getMessage());
+                    }
                 }
             }
         }

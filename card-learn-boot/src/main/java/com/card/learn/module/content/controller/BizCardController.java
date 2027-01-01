@@ -2,6 +2,7 @@ package com.card.learn.module.content.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.card.learn.common.model.Result;
+import com.card.learn.module.content.event.CardDeletedEvent;
 import com.card.learn.module.content.model.dto.CardBatchUpdateDTO;
 import com.card.learn.module.content.model.dto.CardQueryDTO;
 import com.card.learn.module.content.model.entity.BizCard;
@@ -13,6 +14,7 @@ import com.card.learn.module.content.service.IBizCardTagService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +37,7 @@ import java.util.List;
 public class BizCardController {
 
     private final IBizCardService cardService;
+    private final ApplicationEventPublisher eventPublisher;
 
     private final IBizCardTagService cardTagService;
 
@@ -80,6 +83,7 @@ public class BizCardController {
     @ApiOperation("删除卡片")
     public Result<Void> delete(@PathVariable Long id) {
         cardService.removeById(id);
+        eventPublisher.publishEvent(new CardDeletedEvent(id));
         return Result.success();
     }
 

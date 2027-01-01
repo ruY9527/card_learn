@@ -118,6 +118,15 @@
           <div class="kpi-val">{{ report.overview.studyDuration ?? 0 }}<small> min</small></div>
           <div class="kpi-sub">高峰时段：{{ report.learningHabits?.peakHour || '无数据' }}</div>
         </div>
+
+        <div class="kpi-card primary">
+          <div class="kpi-top">
+            <span class="kpi-lbl">本期题库刷题</span>
+            <span class="delta-pill">正确率 {{ report.overview.questionAccuracy ?? 0 }}%</span>
+          </div>
+          <div class="kpi-val">{{ report.overview.questionAttempts ?? 0 }}<small> 题</small></div>
+          <div class="kpi-sub">已纳入预估学习时长统计</div>
+        </div>
       </section>
 
       <!-- 中段双栏：掌握率每日趋势 ECharts + 学习习惯时段分布 -->
@@ -470,6 +479,7 @@ const exportMarkdown = () => {
     `- 本期遗忘：${r.overview.forgotten} 张`,
     `- 连续学习天数：${r.overview.streakDays} 天`,
     `- 预估学习时长：${r.overview.studyDuration ?? 0} 分钟`,
+    `- 本期题库刷题：${r.overview.questionAttempts ?? 0} 题（正确率 ${r.overview.questionAccuracy ?? 0}%）`,
     ''
   ]
   if (r.masteryTrend) {

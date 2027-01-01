@@ -149,7 +149,10 @@
             </div>
 
             <div class="shortcut-hint">
-              快捷键：<kbd>Space</kbd> 播放/暂停 · <kbd>←</kbd>/<kbd>→</kbd> 切换卡片 · <kbd>R</kbd> 重读本卡 · <kbd>A</kbd> 显隐答案
+              <span>快捷键：<kbd>Space</kbd> 播放/暂停 · <kbd>←</kbd>/<kbd>→</kbd> 切换卡片 · <kbd>R</kbd> 重读本卡 · <kbd>A</kbd> 显隐答案</span>
+              <span style="margin-left: 12px">
+                <el-checkbox v-model="autoTrackReview" size="small">听完自动记录复习与打卡（已记 {{ recordedCount }} 张）</el-checkbox>
+              </span>
             </div>
           </template>
 
@@ -226,6 +229,8 @@ import { ElMessage } from 'element-plus'
 import { ArrowLeft, ArrowRight, VideoPlay, VideoPause, RefreshRight } from '@element-plus/icons-vue'
 import request from '@/api/request'
 import { getSubjectList } from '@/api/content'
+import { submitSimpleReview } from '@/api/learn'
+import { useUserStore } from '@/store/user'
 import { AUDIO_RATE_STORAGE_KEY, normalizeAudioRate } from '@/utils/focusTimer'
 import { useLearnPlatformConfig } from '@/composables/useLearnPlatformConfig'
 
@@ -247,6 +252,23 @@ const customPauseSec = ref<number>(0)
 const showAnswer = ref(false)
 const sleepMinutes = ref<number>(0)
 const sleepRemainingSec = ref<number>(0)
+const autoTrackReview = ref(true)
+const recordedCount = ref(0)
+const trackedCardIds = new Set<number>()
+const userStore = useUserStore()
+
+const recordListenedCard = async (cardId?: number) => {
+  if (!autoTrackReview.value || !cardId || trackedCardIds.has(cardId)) return
+  const userId = userStore.userInfo?.userId
+  if (!userId) return
+  trackedCardIds.add(cardId)
+  try {
+    await submitSimpleReview({ cardId, userId, status: 1, source: 'audio' })
+    recordedCount.value++
+  } catch {
+    trackedCardIds.delete(cardId)
+  }
+}
 let sleepTimer: number | null = null
 
 const voices = ref<SpeechSynthesisVoice[]>([])
@@ -405,7 +427,11 @@ const playCurrent = () => {
       clearPauseTimers()
       if (!playing.value || !current.value) return
       phase.value = 'back'
-      speakText(current.value.backSpeech || '暂无解析内容', advanceTrack)
+      const finishingCardId = current.value.cardId
+      speakText(current.value.backSpeech || '暂无解析内容', () => {
+        void recordListenedCard(finishingCardId)
+        advanceTrack()
+      })
     }, waitSec * 1000)
   })
 }

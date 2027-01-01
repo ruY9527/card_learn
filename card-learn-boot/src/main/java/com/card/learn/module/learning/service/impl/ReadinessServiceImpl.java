@@ -24,7 +24,10 @@ import com.card.learn.module.learning.model.entity.BizStudyHistory;
 import com.card.learn.module.learning.model.entity.BizStudyRoadmap;
 import com.card.learn.module.learning.model.entity.BizUserProgress;
 import com.card.learn.module.learning.service.IReadinessService;
+import com.card.learn.module.question.model.vo.QuestionPeriodMetricsVO;
+import com.card.learn.module.question.service.IQuestionBankService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -52,6 +55,13 @@ public class ReadinessServiceImpl implements IReadinessService {
     private final BizFocusSessionMapper focusMapper;
     private final BizStudyHistoryMapper historyMapper;
     private final IBizCardService cardService;
+
+    private IQuestionBankService questionBankService;
+
+    @Autowired(required = false)
+    public void setQuestionBankService(IQuestionBankService questionBankService) {
+        this.questionBankService = questionBankService;
+    }
 
     @Override
     public ReadinessResult getReadiness(Long userId) {
@@ -179,10 +189,7 @@ public class ReadinessServiceImpl implements IReadinessService {
                 new LambdaQueryWrapper<BizExamAttempt>().eq(BizExamAttempt::getUserId, userId)
                         .eq(BizExamAttempt::getStatus, ExamAttemptStatus.SUBMITTED.getCode())
                         .orderByDesc(BizExamAttempt::getSubmittedAt));
-        if (attempts.isEmpty()) {
-            return 0.0;
-        }
-        double sumRate = 0.0;
+        double examScore = 0.0;
         int count = 0;
         for (BizExamAttempt a : attempts) {
             if (a.getTotalScore() == null || a.getTotalScore().compareTo(java.math.BigDecimal.ZERO) <= 0) {
@@ -191,10 +198,25 @@ public class ReadinessServiceImpl implements IReadinessService {
             double rate = a.getObtainedScore() == null ? 0.0
                     : a.getObtainedScore().multiply(java.math.BigDecimal.valueOf(100.0))
                             .divide(a.getTotalScore(), 2, java.math.RoundingMode.HALF_UP).doubleValue();
-            sumRate += Math.max(0.0, Math.min(100.0, rate));
+            examScore += Math.max(0.0, Math.min(100.0, rate));
             count++;
         }
-        return count == 0 ? 0.0 : sumRate / count;
+        double paperAvg = count == 0 ? -1.0 : (examScore / count);
+        double qBankAvg = -1.0;
+        if (questionBankService != null) {
+            QuestionPeriodMetricsVO qMetrics = questionBankService.getPeriodMetrics(
+                    userId, LocalDate.now().minusDays(30).atStartOfDay(), LocalDateTime.now());
+            if (qMetrics != null && qMetrics.getAttemptCount() != null && qMetrics.getAttemptCount() > 0) {
+                qBankAvg = qMetrics.getAccuracyRate() == null ? 0.0 : qMetrics.getAccuracyRate().doubleValue();
+            }
+        }
+        if (paperAvg >= 0.0 && qBankAvg >= 0.0) {
+            return paperAvg * 0.6 + qBankAvg * 0.4;
+        }
+        if (paperAvg >= 0.0) {
+            return paperAvg;
+        }
+        return qBankAvg >= 0.0 ? qBankAvg : 0.0;
     }
 
     private double focusConsistencyScore(Long userId) {

@@ -1,6 +1,7 @@
 package com.card.learn.module.question.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.card.learn.module.content.event.CardDeletedEvent;
 import com.card.learn.module.content.model.entity.BizCard;
 import com.card.learn.module.content.service.IBizCardService;
 import com.card.learn.module.incentive.service.IIncentiveService;
@@ -21,15 +22,21 @@ import com.card.learn.module.question.model.entity.BizUserQuestionStat;
 import com.card.learn.module.question.model.vo.CardQuestionNoteVO;
 import com.card.learn.module.question.model.vo.ChapterQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
+import com.card.learn.module.question.model.vo.QuestionBackupItemVO;
 import com.card.learn.module.question.model.vo.QuestionBankHealthVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
+import com.card.learn.module.question.model.vo.QuestionPeriodMetricsVO;
 import com.card.learn.module.question.model.vo.QuestionTodaySummaryVO;
 import com.card.learn.module.question.support.QuestionHydrationSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -360,6 +367,154 @@ public class QuestionClosedLoopHelper {
             return 0;
         }
         return cardRelMapper.deleteBatchIds(orphanRelIds);
+    }
+
+    /**
+     * 模考交卷错题/作答回流统一题库（通过 legacyExamQuestionId 桥接）
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void syncExamAnswerToBank(Long userId, Long legacyExamQuestionId, String userAnswer, boolean isCorrect) {
+        if (userId == null || legacyExamQuestionId == null) {
+            return;
+        }
+        BizQuestion question = questionMapper.selectOne(new LambdaQueryWrapper<BizQuestion>()
+                .eq(BizQuestion::getLegacyExamQuestionId, legacyExamQuestionId)
+                .last("LIMIT 1"));
+        if (question == null) {
+            return;
+        }
+        int correctFlag = isCorrect ? 1 : 0;
+        LocalDateTime now = LocalDateTime.now();
+
+        BizQuestionAttempt attempt = new BizQuestionAttempt();
+        attempt.setUserId(userId);
+        attempt.setQuestionId(question.getQuestionId());
+        attempt.setPracticeScene("EXAM_PAPER");
+        attempt.setUserAnswer(userAnswer != null ? userAnswer.trim() : "");
+        attempt.setIsCorrect(correctFlag);
+        attempt.setSpentSeconds(0);
+        attemptMapper.insert(attempt);
+
+        int totalAttempts = (question.getAttemptCount() == null ? 0 : question.getAttemptCount()) + 1;
+        int totalCorrect = (question.getCorrectCount() == null ? 0 : question.getCorrectCount()) + correctFlag;
+        BigDecimal accuracy = BigDecimal.valueOf(totalCorrect)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(BigDecimal.valueOf(totalAttempts), 2, RoundingMode.HALF_UP);
+        question.setAttemptCount(totalAttempts);
+        question.setCorrectCount(totalCorrect);
+        question.setAccuracyRate(accuracy);
+        questionMapper.updateById(question);
+
+        BizUserQuestionStat stat = userStatMapper.selectOne(new LambdaQueryWrapper<BizUserQuestionStat>()
+                .eq(BizUserQuestionStat::getUserId, userId)
+                .eq(BizUserQuestionStat::getQuestionId, question.getQuestionId())
+                .last("LIMIT 1"));
+        if (stat == null) {
+            stat = new BizUserQuestionStat();
+            stat.setUserId(userId);
+            stat.setQuestionId(question.getQuestionId());
+            stat.setAttemptCount(1);
+            stat.setCorrectCount(correctFlag);
+            stat.setWrongCount(correctFlag == 1 ? 0 : 1);
+            stat.setLastIsCorrect(correctFlag);
+            stat.setLastAttemptAt(now);
+            stat.setFavorited(0);
+            userStatMapper.insert(stat);
+        } else {
+            stat.setAttemptCount((stat.getAttemptCount() == null ? 0 : stat.getAttemptCount()) + 1);
+            stat.setCorrectCount((stat.getCorrectCount() == null ? 0 : stat.getCorrectCount()) + correctFlag);
+            stat.setWrongCount((stat.getWrongCount() == null ? 0 : stat.getWrongCount()) + (correctFlag == 1 ? 0 : 1));
+            stat.setLastIsCorrect(correctFlag);
+            stat.setLastAttemptAt(now);
+            userStatMapper.updateById(stat);
+        }
+    }
+
+    /**
+     * 统计指定时间窗口内的刷题指标（供学习周报/月报与备考就绪度使用）
+     */
+    public QuestionPeriodMetricsVO getPeriodMetrics(Long userId, LocalDateTime startTime, LocalDateTime endTime) {
+        QuestionPeriodMetricsVO vo = new QuestionPeriodMetricsVO();
+        vo.setAttemptCount(0);
+        vo.setCorrectCount(0);
+        vo.setWrongCount(0);
+        vo.setAccuracyRate(0);
+        if (userId == null) {
+            return vo;
+        }
+        LambdaQueryWrapper<BizQuestionAttempt> baseQw = new LambdaQueryWrapper<BizQuestionAttempt>()
+                .eq(BizQuestionAttempt::getUserId, userId);
+        if (startTime != null) {
+            baseQw.ge(BizQuestionAttempt::getCreateTime, startTime);
+        }
+        if (endTime != null) {
+            baseQw.le(BizQuestionAttempt::getCreateTime, endTime);
+        }
+        Long total = attemptMapper.selectCount(baseQw);
+        long totalVal = total == null ? 0L : total;
+        if (totalVal <= 0L) {
+            return vo;
+        }
+        LambdaQueryWrapper<BizQuestionAttempt> okQw = new LambdaQueryWrapper<BizQuestionAttempt>()
+                .eq(BizQuestionAttempt::getUserId, userId)
+                .eq(BizQuestionAttempt::getIsCorrect, 1);
+        if (startTime != null) {
+            okQw.ge(BizQuestionAttempt::getCreateTime, startTime);
+        }
+        if (endTime != null) {
+            okQw.le(BizQuestionAttempt::getCreateTime, endTime);
+        }
+        Long ok = attemptMapper.selectCount(okQw);
+        long okVal = ok == null ? 0L : ok;
+        vo.setAttemptCount((int) totalVal);
+        vo.setCorrectCount((int) okVal);
+        vo.setWrongCount((int) Math.max(0L, totalVal - okVal));
+        vo.setAccuracyRate((int) Math.round(okVal * 100.0 / totalVal));
+        return vo;
+    }
+
+    /**
+     * 导出用户刷题统计与解题心得（供个人记忆备份使用）
+     */
+    public List<QuestionBackupItemVO> exportUserQuestionStats(Long userId) {
+        if (userId == null) {
+            return Collections.emptyList();
+        }
+        List<BizUserQuestionStat> stats = userStatMapper.selectList(new LambdaQueryWrapper<BizUserQuestionStat>()
+                .eq(BizUserQuestionStat::getUserId, userId));
+        if (stats == null || stats.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<QuestionBackupItemVO> items = new ArrayList<QuestionBackupItemVO>(stats.size());
+        for (BizUserQuestionStat st : stats) {
+            QuestionBackupItemVO item = new QuestionBackupItemVO();
+            item.setQuestionId(st.getQuestionId());
+            item.setAttemptCount(st.getAttemptCount());
+            item.setCorrectCount(st.getCorrectCount());
+            item.setWrongCount(st.getWrongCount());
+            item.setLastIsCorrect(st.getLastIsCorrect());
+            item.setFavorited(st.getFavorited());
+            item.setLastMistakeReason(st.getLastMistakeReason());
+            item.setPersonalNote(st.getPersonalNote());
+            items.add(item);
+        }
+        return items;
+    }
+
+    /**
+     * 监听知识卡删除事件，自动清理指向该卡片的孤儿题卡关联
+     */
+    @EventListener
+    public void onCardDeleted(CardDeletedEvent event) {
+        if (event == null || event.getCardId() == null) {
+            return;
+        }
+        try {
+            cardRelMapper.delete(new LambdaQueryWrapper<BizQuestionCardRel>()
+                    .eq(BizQuestionCardRel::getCardId, event.getCardId()));
+        } catch (Exception e) {
+            log.warn("清理已删除卡片关联题卡记录失败 cardId={}: {}", event.getCardId(), e.getMessage());
+        }
     }
 
     private List<Long> countOrphanRels(List<BizQuestionCardRel> rels) {

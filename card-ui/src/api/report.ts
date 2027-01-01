@@ -21,6 +21,8 @@ export interface ReportOverview {
   forgotten: number
   streakDays: number
   studyDuration: number | null
+  questionAttempts?: number | null
+  questionAccuracy?: number | null
   comparison: Comparison | null
 }
 

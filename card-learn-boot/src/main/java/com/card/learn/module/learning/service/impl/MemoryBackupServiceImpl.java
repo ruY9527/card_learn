@@ -19,7 +19,9 @@ import com.card.learn.module.learning.model.entity.BizUserFavorite;
 import com.card.learn.module.learning.model.entity.BizUserLearningProfile;
 import com.card.learn.module.learning.model.entity.BizUserProgress;
 import com.card.learn.module.learning.service.IMemoryBackupService;
+import com.card.learn.module.question.service.IQuestionBankService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,6 +48,13 @@ public class MemoryBackupServiceImpl implements IMemoryBackupService {
     private final BizUserDeckCardMapper deckCardMapper;
     private final BizUserLearningProfileMapper profileMapper;
     private final MemoryArchiveSupport archiveSupport;
+
+    private IQuestionBankService questionBankService;
+
+    @Autowired(required = false)
+    public void setQuestionBankService(IQuestionBankService questionBankService) {
+        this.questionBankService = questionBankService;
+    }
 
     @Override
     public String exportArchive(Long userId) {
@@ -82,6 +91,9 @@ public class MemoryBackupServiceImpl implements IMemoryBackupService {
             deckItems.add(toDeckItem(d));
         }
         payload.setDecks(deckItems);
+        if (questionBankService != null) {
+            payload.setQuestionStats(questionBankService.exportUserQuestionStats(userId));
+        }
         return archiveSupport.serialize(payload);
     }
 

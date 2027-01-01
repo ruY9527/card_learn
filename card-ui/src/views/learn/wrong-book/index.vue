@@ -155,6 +155,8 @@
                 </template>
               </el-table-column>
             </el-table>
+
+            <FavoriteQuestionSection />
           </el-tab-pane>
         </el-tabs>
       </section>
@@ -251,6 +253,7 @@ import OcrQuickDraftDialog from '@/components/OcrQuickDraftDialog.vue'
 import WrongWeeklyDigestCard from './components/WrongWeeklyDigestCard.vue'
 import DeckTabPanel from './components/DeckTabPanel.vue'
 import WrongQuestionTabPanel from './components/WrongQuestionTabPanel.vue'
+import FavoriteQuestionSection from './components/FavoriteQuestionSection.vue'
 import CardQuickPreviewDrawer from './components/CardQuickPreviewDrawer.vue'
 import { getSubjectList } from '@/api/content'
 import {

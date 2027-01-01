@@ -16,17 +16,20 @@ import com.card.learn.module.question.model.vo.CardQuestionNoteVO;
 import com.card.learn.module.question.model.vo.CardQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.ChapterQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
+import com.card.learn.module.question.model.vo.QuestionBackupItemVO;
 import com.card.learn.module.question.model.vo.QuestionBankHealthVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
 import com.card.learn.module.question.model.vo.QuestionImportPreviewVO;
 import com.card.learn.module.question.model.vo.QuestionMaterialVO;
 import com.card.learn.module.question.model.vo.QuestionMistakeStatsVO;
+import com.card.learn.module.question.model.vo.QuestionPeriodMetricsVO;
 import com.card.learn.module.question.model.vo.QuestionSourceVO;
 import com.card.learn.module.question.model.vo.QuestionTodaySummaryVO;
 import com.card.learn.module.question.model.vo.QuestionUserStatVO;
 import com.card.learn.module.question.model.vo.QuestionVO;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -124,4 +127,10 @@ public interface IQuestionBankService {
     QuestionBankHealthVO getQuestionBankHealth();
 
     int cleanOrphanCardRelations();
+
+    void syncExamAnswerToBank(Long userId, Long legacyExamQuestionId, String userAnswer, boolean isCorrect);
+
+    QuestionPeriodMetricsVO getPeriodMetrics(Long userId, LocalDateTime startTime, LocalDateTime endTime);
+
+    List<QuestionBackupItemVO> exportUserQuestionStats(Long userId);
 }

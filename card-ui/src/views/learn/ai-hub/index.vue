@@ -1196,6 +1196,16 @@ onMounted(async () => {
   if (route.query.mode === 'tutor' || route.query.mode === 'roundtable' || route.query.mode === 'arena') {
     activeMode.value = route.query.mode
   }
+  const incomingTopic = typeof route.query.topic === 'string' ? route.query.topic.trim() : ''
+  if (incomingTopic) {
+    tutorInput.value = incomingTopic
+    createDiscForm.topic = incomingTopic
+    arenaForm.prompt = incomingTopic
+  }
+  const incomingSubjectId = Number(route.query.subjectId)
+  if (Number.isFinite(incomingSubjectId) && incomingSubjectId > 0) {
+    createDiscForm.subjectId = incomingSubjectId
+  }
   try {
     const [quotaRes, modelRes, scriptRes, subRes] = await Promise.allSettled([
       getAiQuota(),

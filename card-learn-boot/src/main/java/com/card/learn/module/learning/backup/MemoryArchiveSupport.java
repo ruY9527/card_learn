@@ -1,6 +1,7 @@
 package com.card.learn.module.learning.backup;
 
 import com.card.learn.common.exception.BusinessException;
+import com.card.learn.module.question.model.vo.QuestionBackupItemVO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Data;
 import org.springframework.stereotype.Component;
@@ -75,6 +76,9 @@ public class MemoryArchiveSupport {
         if (payload.getDecks() == null) {
             payload.setDecks(new ArrayList<DeckItem>());
         }
+        if (payload.getQuestionStats() == null) {
+            payload.setQuestionStats(new ArrayList<QuestionBackupItemVO>());
+        }
         if (payload.getProgresses().size() > MAX_PROGRESSES) {
             throw new BusinessException("归档学习进度条数超过上限 " + MAX_PROGRESSES);
         }
@@ -109,6 +113,7 @@ public class MemoryArchiveSupport {
         private List<ProgressItem> progresses = new ArrayList<ProgressItem>();
         private List<Long> favoriteCardIds = new ArrayList<Long>();
         private List<DeckItem> decks = new ArrayList<DeckItem>();
+        private List<QuestionBackupItemVO> questionStats = new ArrayList<QuestionBackupItemVO>();
     }
 
     @Data

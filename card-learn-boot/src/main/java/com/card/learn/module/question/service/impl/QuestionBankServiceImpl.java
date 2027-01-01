@@ -25,12 +25,14 @@ import com.card.learn.module.question.model.vo.CardQuestionNoteVO;
 import com.card.learn.module.question.model.vo.CardQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.ChapterQuestionSummaryVO;
 import com.card.learn.module.question.model.vo.QuestionAttemptResultVO;
+import com.card.learn.module.question.model.vo.QuestionBackupItemVO;
 import com.card.learn.module.question.model.vo.QuestionBankHealthVO;
 import com.card.learn.module.question.model.vo.QuestionBankStatsVO;
 import com.card.learn.module.question.model.vo.QuestionCardLinkVO;
 import com.card.learn.module.question.model.vo.QuestionImportPreviewVO;
 import com.card.learn.module.question.model.vo.QuestionMaterialVO;
 import com.card.learn.module.question.model.vo.QuestionMistakeStatsVO;
+import com.card.learn.module.question.model.vo.QuestionPeriodMetricsVO;
 import com.card.learn.module.question.model.vo.QuestionSourceVO;
 import com.card.learn.module.question.model.vo.QuestionTodaySummaryVO;
 import com.card.learn.module.question.model.vo.QuestionUserStatVO;
@@ -44,6 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -319,6 +322,21 @@ public class QuestionBankServiceImpl implements IQuestionBankService {
     @Override
     public int cleanOrphanCardRelations() {
         return closedLoopHelper.cleanOrphanCardRelations();
+    }
+
+    @Override
+    public void syncExamAnswerToBank(Long userId, Long legacyExamQuestionId, String userAnswer, boolean isCorrect) {
+        closedLoopHelper.syncExamAnswerToBank(userId, legacyExamQuestionId, userAnswer, isCorrect);
+    }
+
+    @Override
+    public QuestionPeriodMetricsVO getPeriodMetrics(Long userId, LocalDateTime startTime, LocalDateTime endTime) {
+        return closedLoopHelper.getPeriodMetrics(userId, startTime, endTime);
+    }
+
+    @Override
+    public List<QuestionBackupItemVO> exportUserQuestionStats(Long userId) {
+        return closedLoopHelper.exportUserQuestionStats(userId);
     }
 
     // ================= 兼容静态委托 =================
