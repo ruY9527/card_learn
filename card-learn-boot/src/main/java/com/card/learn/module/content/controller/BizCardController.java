@@ -15,6 +15,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -61,12 +62,14 @@ public class BizCardController {
 
     @PostMapping
     @ApiOperation("新增卡片")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin','ROLE_system_admin','ROLE_content_editor')")
     public Result<Long> save(@RequestBody @Validated BizCard card) {
         return Result.success(cardService.validateAndSave(card));
     }
 
     @PutMapping
     @ApiOperation("更新卡片")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin','ROLE_system_admin','ROLE_content_editor')")
     public Result<Void> update(@RequestBody @Validated BizCard card) {
         cardService.validateAndUpdate(card);
         return Result.success();
@@ -74,6 +77,7 @@ public class BizCardController {
 
     @PutMapping("/{id}/tags")
     @ApiOperation("设置卡片的标签")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin','ROLE_system_admin','ROLE_content_editor')")
     public Result<Void> setCardTags(@PathVariable Long id, @RequestBody List<Long> tagIds) {
         cardTagService.setCardTags(id, tagIds);
         return Result.success();
@@ -81,6 +85,7 @@ public class BizCardController {
 
     @DeleteMapping("/{id}")
     @ApiOperation("删除卡片")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin','ROLE_system_admin','ROLE_content_editor')")
     public Result<Void> delete(@PathVariable Long id) {
         cardService.removeById(id);
         eventPublisher.publishEvent(new CardDeletedEvent(id));
@@ -89,6 +94,7 @@ public class BizCardController {
 
     @PostMapping("/batch")
     @ApiOperation("批量治理卡片（章节/难度/标签/删除，v7.3）")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin','ROLE_system_admin','ROLE_content_editor')")
     public Result<Integer> batchOperate(@RequestBody CardBatchUpdateDTO dto) {
         return Result.success(cardService.batchOperate(dto));
     }

@@ -65,4 +65,24 @@ public class SecurityUtils {
     public boolean isAdmin() {
         return hasAnyAuthority("ROLE_admin", "ROLE_system_admin");
     }
+
+    /** 当前登录用户是否具备内容编辑权限 */
+    public boolean isContentEditor() {
+        return hasAnyAuthority("ROLE_admin", "ROLE_system_admin", "ROLE_content_editor");
+    }
+
+    /** 当前登录用户是否具备审核与社区治理权限 */
+    public boolean isReviewer() {
+        return hasAnyAuthority("ROLE_admin", "ROLE_system_admin", "ROLE_reviewer");
+    }
+
+    /** 当前登录用户是否具备数据分析只读权限 */
+    public boolean isDataAnalyst() {
+        return hasAnyAuthority("ROLE_admin", "ROLE_system_admin", "ROLE_data_analyst");
+    }
+
+    /** 当前登录用户是否为高级学习者（或管理员） */
+    public boolean isPremiumLearner() {
+        return hasAnyAuthority("ROLE_admin", "ROLE_system_admin", "ROLE_premium_learner");
+    }
 }

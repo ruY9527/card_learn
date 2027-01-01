@@ -62,25 +62,49 @@ public class SecurityConfig {
             // v3.4 Obsidian 增量同步：登录用户可导出/预演，普通用户仅写自身待审草稿，
             // 仅管理员可直接更新主库（由 ObsidianSyncSupport 按 isAdmin() 判定）
             .antMatchers("/content/transfer/obsidian/export", "/content/transfer/obsidian/sync").authenticated()
-            // 后台管理接口：强制管理员角色
+            // 1) 系统与安全治理：仅超级管理员与系统管理员
             .antMatchers(
                 "/system/**",
-                "/admin/**",
-                "/card/audit/**",
-                "/card/batch",
-                "/feedback/**",
-                "/learning/admin/**",
+                "/ai/config",
+                "/ai/config/**"
+            ).hasAnyAuthority("ROLE_admin", "ROLE_system_admin")
+            // 2) 数据统计与运维可观测（只读）：开放给数据分析师
+            .antMatchers(HttpMethod.GET,
                 "/dashboard/stats",
                 "/dashboard/user-ranking",
-                "/ai/config",
-                "/ai/config/**",
+                "/ai/usage/**",
+                "/admin/ops/**",
+                "/admin/learning/**",
+                "/learning/admin/**"
+            ).hasAnyAuthority("ROLE_admin", "ROLE_system_admin", "ROLE_data_analyst")
+            // 3) 内容审核与社区治理：开放给审核员
+            .antMatchers(
+                "/card/audit/**",
+                "/feedback/**",
+                "/admin/comment/**",
+                "/admin/plaza/**",
+                "/admin/groups/**",
+                "/admin/incentive/**"
+            ).hasAnyAuthority("ROLE_admin", "ROLE_system_admin", "ROLE_reviewer")
+            // 4) 内容生产与编排：开放给内容编辑员
+            .antMatchers(
+                "/card/batch",
                 "/ai/convert/v2",
                 "/ai/convert/url",
-                "/ai/usage/**",
                 "/content/pipeline/**",
                 "/content/transfer/**",
                 "/content/quality/**",
-                "/content/question-bank/**"
+                "/content/question-bank/**",
+                "/content/exam/**",
+                "/content/graph/**"
+            ).hasAnyAuthority("ROLE_admin", "ROLE_system_admin", "ROLE_content_editor")
+            // 5) 其余后台管理接口兜底：强制管理员角色
+            .antMatchers(
+                "/admin/**",
+                "/learning/admin/**",
+                "/dashboard/stats",
+                "/dashboard/user-ranking",
+                "/ai/usage/**"
             ).hasAnyAuthority("ROLE_admin", "ROLE_system_admin")
             // 放行接口 - 认证相关
             .antMatchers(

@@ -45,14 +45,14 @@ public class BizChapterController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin')")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin', 'ROLE_content_editor')")
     @ApiOperation("新增章节")
     public Result<Long> create(@RequestBody @Validated ChapterDTO dto) {
         return Result.success(chapterService.createChapter(dto, securityUtils.getCurrentUserId()));
     }
 
     @PutMapping
-    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin')")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin', 'ROLE_content_editor')")
     @ApiOperation("修改章节")
     public Result<Void> update(@RequestBody @Validated ChapterDTO dto) {
         chapterService.updateChapter(dto, securityUtils.getCurrentUserId());
@@ -60,7 +60,7 @@ public class BizChapterController {
     }
 
     @DeleteMapping("/{chapterId}")
-    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin')")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin', 'ROLE_content_editor')")
     @ApiOperation("删除章节")
     public Result<Void> delete(@PathVariable Long chapterId) {
         chapterService.deleteChapter(chapterId);
@@ -68,14 +68,14 @@ public class BizChapterController {
     }
 
     @PostMapping("/assign-cards")
-    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin')")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin', 'ROLE_content_editor')")
     @ApiOperation("批量归类卡片")
     public Result<Integer> assignCards(@RequestBody @Validated ChapterAssignDTO dto) {
         return Result.success(chapterService.assignCards(dto));
     }
 
     @PostMapping("/auto-match")
-    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin')")
+    @PreAuthorize("hasAnyAuthority('ROLE_admin', 'ROLE_system_admin', 'ROLE_content_editor')")
     @ApiOperation("标签自动匹配章节建议")
     public Result<List<ChapterAutoMatchVO>> autoMatch(@RequestBody @Validated ChapterAutoMatchDTO dto) {
         return Result.success(chapterService.autoMatch(dto));

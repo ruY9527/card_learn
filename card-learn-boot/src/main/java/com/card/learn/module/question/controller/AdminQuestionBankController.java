@@ -45,6 +45,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/content/question-bank")
 @Api(tags = "统一题库与题源管理（管理端）")
+@PreAuthorize("hasAnyAuthority('ROLE_admin','ROLE_system_admin','ROLE_content_editor')")
 @RequiredArgsConstructor
 public class AdminQuestionBankController {
 
