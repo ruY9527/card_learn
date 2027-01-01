@@ -15,7 +15,9 @@ const {
   checkFavorite,
   getDeckList,
   addDeckCards,
-  getCardResources
+  getCardResources,
+  getQuestionsByCard,
+  getCardQuestionNotesBridge
 } = require('../../utils/request')
 
 Page({
@@ -77,7 +79,12 @@ Page({
     feynmanResult: null,
     feynmanStatusText: '',
     feynmanHistory: [],
-    cardResources: []
+    cardResources: [],
+    cardQuestionSummary: null,
+    questionNotes: [],
+    cardTheme: 'default',
+    verifyBannerCardId: null,
+    verifyBannerCount: 0
   },
 
   onLoad(options) {
@@ -276,6 +283,7 @@ Page({
       return
     }
     const targetCardId = card.cardId
+    this.loadCardQuestionBridge(targetCardId)
     getCardResources(targetCardId).then(res => {
       if (!this.data.currentCard || this.data.currentCard.cardId !== targetCardId) return
       const rows = (res.data || []).map(item => {
@@ -376,7 +384,7 @@ Page({
   createNewDeck() {
     this.setData({ showDeckPicker: false })
     wx.navigateTo({ url: '/pages/deck/deck' })
-  }
+  },
 
   // 处理学习状态
   handleStatus(e) {
@@ -420,6 +428,17 @@ Page({
 
       // 保存到本地存储（传入旧状态，避免被新状态覆盖导致重复计数）
       this.saveProgressLocal(status, prevStatus)
+
+      // v7.4 闭环：标为「掌握」且本卡关联真题时提示 1 题验真
+      const qSummary = this.data.cardQuestionSummary
+      if (status === 2 && qSummary && qSummary.totalCount > 0) {
+        this.setData({
+          verifyBannerCardId: card.cardId,
+          verifyBannerCount: qSummary.totalCount
+        })
+      } else {
+        this.setData({ verifyBannerCardId: null, verifyBannerCount: 0 })
+      }
 
       // 单卡模式不自动跳转
       if (!this.data.isSingleMode) {
@@ -877,6 +896,47 @@ Page({
     const status = result.suggestedStatus
     this.setData({ showAiSheet: false })
     this.handleStatus({ currentTarget: { dataset: { status: String(status) } } })
+  },
+
+  loadCardQuestionBridge(cardId) {
+    if (!cardId) {
+      this.setData({ cardQuestionSummary: null, questionNotes: [] })
+      return
+    }
+    const storedTheme = wx.getStorageSync('mini_card_theme') || 'default'
+    this.setData({ cardTheme: storedTheme })
+    getQuestionsByCard(cardId).then((res) => {
+      if (!this.data.currentCard || this.data.currentCard.cardId !== cardId) return
+      this.setData({ cardQuestionSummary: (res && res.data) || null })
+    }).catch(() => {
+      this.setData({ cardQuestionSummary: null })
+    })
+    getCardQuestionNotesBridge(cardId).then((res) => {
+      if (!this.data.currentCard || this.data.currentCard.cardId !== cardId) return
+      this.setData({ questionNotes: (res && res.data) || [] })
+    }).catch(() => {
+      this.setData({ questionNotes: [] })
+    })
+  },
+
+  cycleCardTheme() {
+    const order = ['default', 'paper', 'mint', 'sky', 'night']
+    const idx = order.indexOf(this.data.cardTheme || 'default')
+    const next = order[(idx + 1) % order.length]
+    wx.setStorageSync('mini_card_theme', next)
+    this.setData({ cardTheme: next })
+  },
+
+  goCardQuestions(e) {
+    const targetId = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.cardId)
+      || (this.data.currentCard && this.data.currentCard.cardId)
+    if (!targetId) return
+    this.setData({ verifyBannerCardId: null, verifyBannerCount: 0 })
+    wx.navigateTo({ url: `/pages/question-bank/question-bank?cardId=${targetId}` })
+  },
+
+  dismissVerifyBanner() {
+    this.setData({ verifyBannerCardId: null, verifyBannerCount: 0 })
   },
 
   // 分享功能

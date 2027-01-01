@@ -1,0 +1,243 @@
+<view class="qb-page">
+  <!-- 顶部统计概览 -->
+  <view class="qb-kpi-bar">
+    <view class="kpi-item">
+      <text class="kpi-val">{{stats.totalQuestions || 0}}</text>
+      <text class="kpi-lbl">总题库</text>
+    </view>
+    <view class="kpi-item hot">
+      <text class="kpi-val">{{stats.realExamQuestions || 0}}</text>
+      <text class="kpi-lbl">真题</text>
+    </view>
+    <view class="kpi-item ok">
+      <text class="kpi-val">{{stats.userAttemptedCount || 0}}</text>
+      <text class="kpi-lbl">已刷</text>
+    </view>
+    <view class="kpi-item err">
+      <text class="kpi-val">{{stats.userWrongCount || 0}}</text>
+      <text class="kpi-lbl">错题</text>
+    </view>
+  </view>
+
+  <!-- 状态与科目筛选 -->
+  <view class="qb-filter-bar">
+    <scroll-view class="filter-tabs" scroll-x enable-flex>
+      <view
+        wx:for="{{userFilterOptions}}"
+        wx:key="value"
+        class="filter-pill {{userFilter === item.value ? 'active' : ''}}"
+        data-val="{{item.value}}"
+        bindtap="onSelectUserFilter"
+      >{{item.label}}</view>
+    </scroll-view>
+    <view class="filter-row">
+      <picker
+        mode="selector"
+        range="{{subjectOptions}}"
+        range-key="subjectName"
+        value="{{subjectPickerIdx}}"
+        bindchange="onSubjectChange"
+      >
+        <view class="picker-chip">科目：{{subjectOptions[subjectPickerIdx].subjectName || '全部'}}</view>
+      </picker>
+      <view class="picker-chip" bindtap="toggleAutoDemote">
+        {{autoDemoteOnWrong ? '已开启：错题自动降级假会卡' : '未开启：错题手动降级'}}
+      </view>
+      <view wx:if="{{cardId}}" class="picker-chip active" bindtap="clearCardFilter">
+        限定卡 #{{cardId}} ×
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载与空态 -->
+  <view wx:if="{{loading}}" class="qb-empty">正在加载题目...</view>
+  <view wx:elif="{{!activeQuestion}}" class="qb-empty">当前筛选条件下暂无题目</view>
+
+  <!-- 沉浸刷题主舞台 -->
+  <view wx:else class="qb-stage">
+    <view class="stage-meta">
+      <text class="seq-badge">{{activeIndex + 1}} / {{questions.length}}</text>
+      <text class="source-badge">{{activeQuestion._sourceLabel}}</text>
+      <text class="type-badge">{{activeQuestion._typeLabel}}</text>
+      <view class="fav-btn {{activeQuestion.userStat && activeQuestion.userStat.favorited === 1 ? 'active' : ''}}" bindtap="onToggleFavorite">
+        {{activeQuestion.userStat && activeQuestion.userStat.favorited === 1 ? '已收藏' : '收藏'}}
+      </view>
+    </view>
+
+    <!-- 共享材料 -->
+    <view wx:if="{{activeQuestion.materialContent}}" class="material-box">
+      <text class="mat-title">{{activeQuestion.materialTitle || '背景材料'}}</text>
+      <text class="mat-body">{{activeQuestion.materialContent}}</text>
+    </view>
+
+    <!-- 题干 -->
+    <view class="stem-box">
+      <text selectable>{{activeQuestion.stem}}</text>
+    </view>
+
+    <!-- 选项区（支持长按排除干扰项） -->
+    <view wx:if="{{activeQuestion.options && activeQuestion.options.length > 0}}" class="options-list">
+      <view
+        wx:for="{{activeQuestion.options}}"
+        wx:key="key"
+        class="opt-item {{item._cls}} {{eliminatedMap[item.key] ? 'eliminated' : ''}}"
+        data-key="{{item.key}}"
+        bindtap="onSelectOption"
+        bindlongpress="onEliminateOption"
+      >
+        <text class="opt-key">{{item.key}}</text>
+        <text class="opt-text">{{item.text}}</text>
+      </view>
+      <text class="opt-hint">提示：点击作答，长按选项可划掉排除干扰项</text>
+    </view>
+
+    <!-- 判断题 -->
+    <view wx:elif="{{activeQuestion.questionType === 'JUDGE'}}" class="judge-row">
+      <view class="judge-btn {{currentAnswer === '正确' ? 'selected' : ''}}" data-val="正确" bindtap="onSelectJudge">正确</view>
+      <view class="judge-btn {{currentAnswer === '错误' ? 'selected' : ''}}" data-val="错误" bindtap="onSelectJudge">错误</view>
+    </view>
+
+    <!-- 填空/简答题 -->
+    <view wx:else class="textarea-wrap">
+      <textarea
+        class="answer-textarea"
+        value="{{currentAnswer}}"
+        placeholder="输入你的答案或解题要点，再展开参考答案自评"
+        bindinput="onAnswerInput"
+      />
+    </view>
+
+    <!-- 提交与切题栏 -->
+    <view class="action-bar">
+      <view class="nav-btn {{activeIndex <= 0 ? 'disabled' : ''}}" bindtap="onPrevQuestion">上一题</view>
+      <view wx:if="{{isObjective}}" class="submit-btn" bindtap="onSubmitAttempt">
+        {{submitting ? '判分中...' : (attemptResult ? '重新提交' : '提交判分')}}
+      </view>
+      <view wx:else class="submit-btn" bindtap="onToggleSubjective">
+        {{subjectiveRevealed ? '隐藏参考答案' : '查看参考答案'}}
+      </view>
+      <view class="nav-btn {{activeIndex >= questions.length - 1 ? 'disabled' : ''}}" bindtap="onNextQuestion">下一题</view>
+    </view>
+
+    <view wx:if="{{!isObjective && subjectiveRevealed}}" class="self-eval-row">
+      <view class="eval-btn ok" data-eval="1" bindtap="onSelfEval">自评：已掌握</view>
+      <view class="eval-btn err" data-eval="0" bindtap="onSelfEval">自评：待巩固</view>
+    </view>
+
+    <!-- 判分反馈与深度闭环区 -->
+    <view wx:if="{{attemptResult || subjectiveRevealed}}" class="feedback-card">
+      <view wx:if="{{attemptResult}}" class="grade-banner {{attemptResult.isCorrect === 1 ? 'ok' : 'err'}}">
+        <text>{{attemptResult.isCorrect === 1 ? '回答正确！' : '回答有误'}} · 标准答案：{{attemptResult.correctAnswer}}</text>
+        <text wx:if="{{attemptResult.expAwarded > 0}}" class="exp-pill">+{{attemptResult.expAwarded}} EXP</text>
+      </view>
+      <view wx:else class="grade-banner neutral">
+        <text>参考答案：{{activeQuestion.answer}}</text>
+      </view>
+
+      <!-- 正向巩固提示 -->
+      <view wx:if="{{attemptResult && attemptResult.reinforcedCardTitles && attemptResult.reinforcedCardTitles.length > 0}}" class="notice-bar ok">
+        已正向巩固主考点卡：{{attemptResult.reinforcedCardTitles[0]}}
+      </view>
+
+      <!-- 精准干扰卡预警 -->
+      <view wx:if="{{attemptResult && attemptResult.matchedDistractorCards && attemptResult.matchedDistractorCards.length > 0}}" class="notice-bar err">
+        <text>误选干扰项对应易混卡：</text>
+        <view
+          wx:for="{{attemptResult.matchedDistractorCards}}"
+          wx:key="cardId"
+          class="jump-chip"
+          data-card-id="{{item.cardId}}"
+          bindtap="onJumpCard"
+        >{{item.cardFront || ('卡片 #' + item.cardId)}}</view>
+      </view>
+
+      <!-- 假会预警 -->
+      <view wx:if="{{attemptResult && attemptResult.fakeMasteryWarning}}" class="notice-bar warn">
+        <text wx:if="{{attemptResult.autoDemotedCardIds && attemptResult.autoDemotedCardIds.length > 0}}">
+          假会预警：已自动降级关联卡至今日复习队列
+        </text>
+        <view wx:else class="warn-flex">
+          <text>假会预警：关联已掌握卡片建议降级巩固</text>
+          <view class="demote-btn" bindtap="onManualDemoteFakeCards">一键降级</view>
+        </view>
+      </view>
+
+      <!-- 错因标签 -->
+      <view wx:if="{{attemptResult && attemptResult.isCorrect === 0}}" class="mistake-row">
+        <text class="sub-lbl">标记错因：</text>
+        <view
+          wx:for="{{mistakeReasons}}"
+          wx:key="value"
+          class="reason-chip {{selectedMistakeTag === item.value ? 'active' : ''}}"
+          data-tag="{{item.value}}"
+          bindtap="onSaveMistakeTag"
+        >{{item.label}}</view>
+      </view>
+
+      <!-- 解析 -->
+      <view wx:if="{{activeQuestion.analysis}}" class="analysis-box">
+        <text class="sub-lbl">详细解析</text>
+        <text class="analysis-text" selectable>{{activeQuestion.analysis}}</text>
+      </view>
+
+      <!-- 个人解题心得 -->
+      <view class="note-box">
+        <view class="note-head">
+          <text class="sub-lbl">我的解题心得</text>
+          <text class="save-link" bindtap="onSavePersonalNote">保存心得</text>
+        </view>
+        <textarea
+          class="note-input"
+          value="{{personalNoteDraft}}"
+          placeholder="记录本题避坑要点或速记口诀"
+          bindinput="onNoteInput"
+        />
+      </view>
+
+      <!-- AI 闭环工具 -->
+      <view class="ai-tools-row">
+        <view class="ai-chip" bindtap="onAskAiDeep">AI 伴学深挖本题</view>
+        <view class="ai-chip secondary" bindtap="onAiExtractCard">AI 提炼知识卡</view>
+      </view>
+    </view>
+
+    <!-- 双向溯源关联知识卡 -->
+    <view class="linked-cards-box">
+      <view class="lc-head">
+        <text class="lc-title">关联知识卡片（{{linkedCards.length}} 张）</text>
+      </view>
+      <view wx:if="{{linkedCards.length === 0}}" class="lc-empty">本题暂未关联知识卡</view>
+      <view
+        wx:for="{{linkedCards}}"
+        wx:key="cardId"
+        class="lc-item"
+        data-card-id="{{item.cardId}}"
+        bindtap="onJumpCard"
+      >
+        <view class="lc-item-top">
+          <text class="role-tag">{{item._roleLabel}}</text>
+          <text class="mastery-tag">{{item._masteryLabel}}</text>
+        </view>
+        <text class="lc-front">{{item.cardFront || ('知识卡片 #' + item.cardId)}}</text>
+        <text class="lc-go">前往刷此卡</text>
+      </view>
+    </view>
+
+    <!-- 同考点变式题 -->
+    <view wx:if="{{relatedQuestions.length > 0}}" class="linked-cards-box">
+      <view class="lc-head">
+        <text class="lc-title">同考点 / 变式举一反三</text>
+      </view>
+      <view
+        wx:for="{{relatedQuestions}}"
+        wx:key="questionId"
+        class="lc-item"
+        data-qid="{{item.questionId}}"
+        bindtap="onSwitchRelated"
+      >
+        <text class="lc-front">{{item.stem}}</text>
+        <text class="lc-go">换这题练</text>
+      </view>
+    </view>
+  </view>
+</view>

@@ -19,6 +19,21 @@
     </view>
   </view>
 
+  <view class="ds-card rep-grid" bindtap="goWrongQuestions">
+    <view class="rep-cell">
+      <text class="rep-num">{{questionSummary.todayAttemptCount || 0}}</text>
+      <text class="rep-label">今日刷题</text>
+    </view>
+    <view class="rep-cell">
+      <text class="rep-num">{{questionSummary.todayAccuracyRate || 0}}%</text>
+      <text class="rep-label">今日正确率</text>
+    </view>
+    <view class="rep-cell">
+      <text class="rep-num">{{questionSummary.totalWrongCount || 0}}</text>
+      <text class="rep-label">待攻克错题</text>
+    </view>
+  </view>
+
   <view class="rep-sec-title">薄弱知识点（点击直达攻克）</view>
   <view wx:if="{{weakPoints.length === 0}}" class="ds-card rep-empty">
     <text>暂无高危薄弱知识点，继续保持</text>

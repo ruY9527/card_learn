@@ -1,0 +1,107 @@
+<view class="ai-disc-page">
+  <!-- 模式切换 -->
+  <view class="mode-tabs">
+    <view class="mode-tab {{activeMode === 'roundtable' ? 'active' : ''}}" data-mode="roundtable" bindtap="onSwitchMode">
+      多 AI 圆桌讨论室
+    </view>
+    <view class="mode-tab {{activeMode === 'arena' ? 'active' : ''}}" data-mode="arena" bindtap="onSwitchMode">
+      双模型对比盲测
+    </view>
+  </view>
+
+  <!-- 圆桌讨论室模式 -->
+  <block wx:if="{{activeMode === 'roundtable'}}">
+    <view class="card-box">
+      <text class="sec-title">发起新圆桌讨论</text>
+      <scroll-view class="script-scroll" scroll-x enable-flex wx:if="{{scripts.length > 0}}">
+        <view
+          wx:for="{{scripts}}"
+          wx:key="scriptCode"
+          class="script-chip {{selectedScriptCode === item.scriptCode ? 'active' : ''}}"
+          data-code="{{item.scriptCode}}"
+          bindtap="onSelectScript"
+        >{{item.title || item.scriptCode}}</view>
+      </scroll-view>
+      <textarea
+        class="topic-input"
+        value="{{topic}}"
+        placeholder="输入想让多 AI 探讨的知识点、真题难点或辩论议题"
+        bindinput="onTopicInput"
+      />
+      <view class="primary-btn" bindtap="onCreateDiscussion">
+        {{creating ? '发起中...' : '创建并开始多 AI 讨论'}}
+      </view>
+    </view>
+
+    <!-- 历史讨论会话 -->
+    <scroll-view wx:if="{{sessions.length > 0}}" class="session-scroll" scroll-x enable-flex>
+      <view
+        wx:for="{{sessions}}"
+        wx:key="discussionId"
+        class="session-chip {{activeDiscussionId === item.discussionId ? 'active' : ''}}"
+        data-id="{{item.discussionId}}"
+        bindtap="onSelectSession"
+      >{{item.title || item.topic}}</view>
+    </scroll-view>
+
+    <!-- 讨论消息流 -->
+    <view wx:if="{{activeDiscussionId}}" class="card-box">
+      <view class="msg-head">
+        <text class="sec-title">讨论实况</text>
+        <view class="mini-actions">
+          <text class="link-btn" bindtap="onNextTurn">{{advancing ? '生成中...' : '下一轮发言'}}</text>
+          <text class="link-btn warn" bindtap="onSummarize">总结纪要</text>
+        </view>
+      </view>
+      <view wx:if="{{messages.length === 0}}" class="empty-tip">点击「下一轮发言」触发 AI 角色轮流观点交锋</view>
+      <view wx:for="{{messages}}" wx:key="messageId" class="msg-item">
+        <view class="msg-speaker">{{item.speakerName || item.speakerRole || 'AI'}} · 第 {{item.roundNo || 1}} 轮</view>
+        <text class="msg-content" selectable>{{item.content}}</text>
+      </view>
+      <view class="interject-row">
+        <input
+          class="interject-input"
+          value="{{interjectText}}"
+          placeholder="作为主持人插话引导方向..."
+          bindinput="onInterjectInput"
+        />
+        <view class="send-mini-btn" bindtap="onSendInterject">插话</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 双模型对比 Arena 模式 -->
+  <block wx:else>
+    <view class="card-box">
+      <text class="sec-title">同一问题双模型同台对比</text>
+      <view class="picker-row" wx:if="{{models.length >= 1}}">
+        <picker mode="selector" range="{{models}}" range-key="displayName" value="{{leftModelIdx}}" bindchange="onLeftModelChange">
+          <view class="model-chip">左模型：{{models[leftModelIdx].displayName || '默认'}}</view>
+        </picker>
+        <picker mode="selector" range="{{models}}" range-key="displayName" value="{{rightModelIdx}}" bindchange="onRightModelChange">
+          <view class="model-chip">右模型：{{models[rightModelIdx].displayName || '默认'}}</view>
+        </picker>
+      </view>
+      <textarea
+        class="topic-input"
+        value="{{arenaPrompt}}"
+        placeholder="输入一道考研真题或知识点提问，同时对比两位 AI 导师的解答"
+        bindinput="onArenaInput"
+      />
+      <view class="primary-btn" bindtap="onRunArena">
+        {{arenaLoading ? '双模型并行推理中...' : '开始双模型对比'}}
+      </view>
+    </view>
+
+    <view wx:if="{{arenaResult}}" class="arena-results">
+      <view class="card-box">
+        <text class="sec-title">{{arenaResult.leftModelName || '模型 A'}}（{{arenaResult.leftLatencyMs || 0}}ms）</text>
+        <text class="msg-content" selectable>{{arenaResult.leftReply || '无回复'}}</text>
+      </view>
+      <view class="card-box">
+        <text class="sec-title">{{arenaResult.rightModelName || '模型 B'}}（{{arenaResult.rightLatencyMs || 0}}ms）</text>
+        <text class="msg-content" selectable>{{arenaResult.rightReply || '无回复'}}</text>
+      </view>
+    </view>
+  </block>
+</view>

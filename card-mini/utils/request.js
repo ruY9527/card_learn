@@ -629,9 +629,11 @@ const getSmartReviewQueue = () =>
 const { createLearningExtApis } = require('./api/learningExt')
 const { createDeepStudyApis } = require('./api/deepStudy')
 const { createV2Apis } = require('./api/v2')
+const { createQuestionAndV7Apis } = require('./api/questionAndV7')
 const learningExtApis = createLearningExtApis(request)
 const deepStudyApis = createDeepStudyApis(request)
 const v2Apis = createV2Apis(request)
+const questionAndV7Apis = createQuestionAndV7Apis(request)
 
 // 导出API方法
 module.exports = {
@@ -686,5 +688,6 @@ module.exports = {
   getSmartReviewQueue,
   ...learningExtApis,
   ...deepStudyApis,
-  ...v2Apis
+  ...v2Apis,
+  ...questionAndV7Apis
 }

@@ -28,14 +28,21 @@ Page({
   onLoad(options) {
     const rawTag = options && options.weakTag ? decodeURIComponent(options.weakTag).trim() : ''
     const rawStage = options && options.stageCode ? decodeURIComponent(options.stageCode).trim().toUpperCase() : ''
+    const rawTopic = options && options.topic ? decodeURIComponent(options.topic).trim() : ''
     const patch = {}
     if (rawStage) patch.stageCode = rawStage
     if (rawTag) {
       patch.weakTag = rawTag
       patch.inputText = `我正在进行薄弱标签「${rawTag}」的专项特训。请先用 1~2 个关键问题诊断我是否真正理解它的核心概念和易错点，再逐步引导我掌握。`
+    } else if (rawTopic) {
+      patch.inputText = rawTopic
     }
     if (Object.keys(patch).length > 0) this.setData(patch)
     this.loadSessions()
+  },
+
+  goAiDiscussion() {
+    wx.navigateTo({ url: '/pages/ai-discussion/ai-discussion' })
   },
 
   onDismissWeakTag() {
@@ -53,8 +60,8 @@ Page({
       if (sessions.length > 0) {
         this.setData({ sessionId: sessions[0].sessionId })
         this.loadMessages()
-      } else if (this.data.weakTag) {
-        // v6.0 bugfix: 新用户从薄弱标签直达时自动创建会话，避免预填输入框被隐藏
+      } else if (this.data.weakTag || this.data.inputText) {
+        // 新用户从薄弱标签或题库深挖直达时自动创建会话，避免预填输入框被隐藏
         this.onCreateSession()
       }
     }).catch(() => {

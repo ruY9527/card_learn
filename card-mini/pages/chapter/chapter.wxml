@@ -55,11 +55,15 @@
             </view>
             <text class="chapter-rate ds-num">{{item.masteryRate}}%</text>
           </view>
-          <text class="chapter-meta">{{item.masteredCards}} / {{item.totalCards}} 已掌握 · {{item.dueCards}} 待复习</text>
+          <text class="chapter-meta">
+            {{item.masteredCards}} / {{item.totalCards}} 已掌握 · {{item.dueCards}} 待复习
+            <text wx:if="{{item.questionCount > 0}}"> · {{item.questionCount}} 题</text>
+          </text>
         </view>
       </view>
       <view class="chapter-actions">
         <view class="chapter-btn" data-chapter="{{item}}" bindtap="studyChapter">刷卡</view>
+        <view wx:if="{{item.questionCount > 0}}" class="chapter-btn" data-chapter="{{item}}" bindtap="practiceChapterQuestions">刷题</view>
         <view class="chapter-btn is-primary" data-chapter="{{item}}" bindtap="startChapter">快测</view>
       </view>
     </view>

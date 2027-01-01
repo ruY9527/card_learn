@@ -6,7 +6,8 @@ const {
   batchDismissWrongCards,
   exportWrongBook,
   createDeckFromWrongBook,
-  getSubjectList
+  getSubjectList,
+  getLearnerTodayQuestionSummary
 } = require('../../utils/request')
 
 Page({
@@ -14,6 +15,7 @@ Page({
     isLoggedIn: false,
     loading: true,
     summary: { totalCount: 0, todayDismissed: 0, subjectCounts: [] },
+    wrongQuestionCount: 0,
     subjects: [],
     subjectId: null,
     sortBy: 'failStreak',
@@ -38,6 +40,9 @@ Page({
     this.setData({ isLoggedIn: true }, () => {
       this.fetchSummary()
       this.fetchSubjects()
+      getLearnerTodayQuestionSummary().then((res) => {
+        if (res && res.data) this.setData({ wrongQuestionCount: res.data.totalWrongCount || 0 })
+      }).catch(() => {})
       this.fetchList()
     })
   },
@@ -204,5 +209,9 @@ Page({
 
   goLogin() {
     wx.switchTab({ url: '/pages/profile/profile' })
+  },
+
+  goWrongQuestions() {
+    wx.navigateTo({ url: '/pages/question-bank/question-bank?userFilter=WRONG' })
   }
 })

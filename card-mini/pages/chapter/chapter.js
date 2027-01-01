@@ -1,5 +1,5 @@
 // pages/chapter/chapter.js — v1.6 按章节学习视图
-const { getChapterTree, getSubjectList } = require('../../utils/request')
+const { getChapterTree, getSubjectList, getChapterQuestionSummaries } = require('../../utils/request')
 
 Page({
   data: {
@@ -50,8 +50,23 @@ Page({
 
   loadTree(subjectId) {
     this.setData({ loading: true })
-    getChapterTree(subjectId).then(res => {
-      const tree = res.data || []
+    Promise.all([
+      getChapterTree(subjectId).catch(() => ({ data: [] })),
+      getChapterQuestionSummaries(subjectId).catch(() => ({ data: [] }))
+    ]).then(([res, qRes]) => {
+      const qMap = {}
+      ;((qRes && qRes.data) || []).forEach((item) => {
+        qMap[item.chapterId] = item
+      })
+      const attach = (nodes) => (nodes || []).map((n) => {
+        const qInfo = qMap[n.chapterId] || null
+        return Object.assign({}, n, {
+          questionCount: qInfo ? qInfo.totalCount : 0,
+          questionAccuracy: qInfo ? qInfo.accuracyRate : 0,
+          children: attach(n.children || [])
+        })
+      })
+      const tree = attach(res.data || [])
       // 默认展开顶级章
       const expanded = {}
       for (let i = 0; i < tree.length; i++) {
@@ -59,6 +74,14 @@ Page({
       }
       this.setData({ tree, expanded, hasChapters: tree.length > 0, loading: false })
     }).catch(() => this.setData({ tree: [], hasChapters: false, loading: false }))
+  },
+
+  practiceChapterQuestions(e) {
+    const ch = e.currentTarget.dataset.chapter
+    if (!ch) return
+    wx.navigateTo({
+      url: `/pages/question-bank/question-bank?subjectId=${ch.subjectId || this.data.subjectId}&chapterId=${ch.chapterId}`
+    })
   },
 
   toggleExpand(e) {

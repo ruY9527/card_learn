@@ -1,6 +1,8 @@
 // pages/index/index.js
 const {
   getLearningStages,
+  getLearnerTodayQuestionSummary,
+  getLearnPlatformConfig,
   getMajorList,
   getSubjectList,
   getSprintConfig,
@@ -18,6 +20,8 @@ const {
 Page({
   data: {
     stages: [],
+    questionSummary: null,
+    platformConfig: null,
     activeStageCode: '',
     majorList: [],
     filteredMajorList: [], // 搜索过滤后的专业列表
@@ -271,6 +275,14 @@ Page({
     }).catch(() => {
       this.setData({ stages: [] })
     })
+    getLearnPlatformConfig().then(cfgRes => {
+      if (cfgRes && cfgRes.data) this.setData({ platformConfig: cfgRes.data })
+    }).catch(() => {})
+    if (wx.getStorageSync('token')) {
+      getLearnerTodayQuestionSummary().then(qRes => {
+        if (qRes && qRes.data) this.setData({ questionSummary: qRes.data })
+      }).catch(() => {})
+    }
 
     // 获取专业列表
     getMajorList().then(majorRes => {
@@ -560,6 +572,14 @@ Page({
   },
 
   // ==================== v2.6 备考工具入口 ====================
+  goQuestionBank() {
+    wx.navigateTo({ url: '/pages/question-bank/question-bank' })
+  },
+
+  goAiDiscussion() {
+    wx.navigateTo({ url: '/pages/ai-discussion/ai-discussion' })
+  },
+
   goRoadmap() {
     wx.navigateTo({ url: '/pages/roadmap/roadmap' })
   },

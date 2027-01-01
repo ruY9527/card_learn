@@ -26,6 +26,11 @@
       >{{item.subjectName}}</view>
     </scroll-view>
 
+    <!-- 收藏题目直达卡（v7.4 闭环） -->
+    <view class="fav-toolbar" bindtap="goFavoriteQuestions">
+      <view class="toolbar-btn pack-btn">收藏的题目（{{favQuestionCount}} 道）去刷收藏题</view>
+    </view>
+
     <!-- 顶部快捷操作栏（v4.1） -->
     <view class="fav-toolbar" wx:if="{{list.length > 0}}">
       <view class="toolbar-btn pack-btn" bindtap="handlePackFavoritesToDeck">打包为专项卡组</view>

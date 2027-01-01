@@ -27,6 +27,13 @@
       </view>
     </view>
 
+    <!-- 题库错题直达卡（v7.4 闭环） -->
+    <view class="filter-bar ds-card" bindtap="goWrongQuestions">
+      <text class="filter-label">题库错题真题</text>
+      <text class="filter-value">{{wrongQuestionCount > 0 ? (wrongQuestionCount + ' 道待攻克') : '前往题库错题专练'}}</text>
+      <view class="ds-chevron"></view>
+    </view>
+
     <!-- 排序切换 -->
     <view class="ds-segmented sort-wrap">
       <view

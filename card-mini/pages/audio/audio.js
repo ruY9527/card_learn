@@ -1,4 +1,4 @@
-const { getAudioPlaylist } = require('../../utils/request')
+const { getAudioPlaylist, submitReview } = require('../../utils/request')
 
 Page({
   data: {
@@ -86,6 +86,7 @@ Page({
         this.setData({ countdown: next })
       } else {
         this.setData({ countdown: 0, showAnswer: true })
+        this.recordListenedCard(this.data.current && this.data.current.cardId)
         if (this.timer) {
           clearInterval(this.timer)
           this.timer = null
@@ -113,6 +114,18 @@ Page({
   onPrev() {
     if (this.data.items.length === 0) return
     this.syncCurrent(this.data.currentIndex - 1)
+  },
+
+  recordListenedCard(cardId) {
+    if (!cardId) return
+    this._trackedIds = this._trackedIds || {}
+    if (this._trackedIds[cardId]) return
+    const userInfo = wx.getStorageSync('userInfo')
+    if (!userInfo || !userInfo.userId) return
+    this._trackedIds[cardId] = true
+    submitReview({ cardId, userId: userInfo.userId, status: 1, source: 'audio' }).catch(() => {
+      delete this._trackedIds[cardId]
+    })
   },
 
   onNext() {

@@ -15,7 +15,6 @@
     "pages/wrong-book/wrong-book",
     "pages/deck/deck",
     "pages/deck-cards/deck-cards",
-    "pages/deck-share/deck-share",
     "pages/quiz/quiz",
     "pages/quiz-result/quiz-result",
     "pages/chapter/chapter",
@@ -30,7 +29,9 @@
     "pages/sprint/sprint",
     "pages/focus/focus",
     "pages/tutor/tutor",
-    "pages/search/search"
+    "pages/search/search",
+    "pages/question-bank/question-bank",
+    "pages/ai-discussion/ai-discussion"
   ],
   "window": {
     "navigationBarTextStyle": "black",

@@ -170,6 +170,26 @@
   </view>
 
   <view class="quick-tools">
+    <view class="quick-tool ds-card" bindtap="goQuestionBank">
+      <view class="quick-tool-tray">
+        <view class="ds-icon ds-icon-quiz quick-tool-icon"></view>
+      </view>
+      <view class="quick-tool-texts">
+        <text class="quick-tool-title">统一题库专练</text>
+        <text class="quick-tool-sub">{{questionSummary && questionSummary.totalWrongCount > 0 ? ('今日 ' + (questionSummary.todayAttemptCount || 0) + ' 题 · 待攻克错题 ' + questionSummary.totalWrongCount) : '真题溯源与题卡双向联动'}}</text>
+      </view>
+      <view class="ds-chevron"></view>
+    </view>
+    <view class="quick-tool ds-card" bindtap="goAiDiscussion">
+      <view class="quick-tool-tray">
+        <view class="ds-icon ds-icon-book quick-tool-icon"></view>
+      </view>
+      <view class="quick-tool-texts">
+        <text class="quick-tool-title">多 AI 讨论室</text>
+        <text class="quick-tool-sub">圆桌辩论与双模型盲测</text>
+      </view>
+      <view class="ds-chevron"></view>
+    </view>
     <view class="quick-tool ds-card" bindtap="goRoadmap">
       <view class="quick-tool-tray">
         <view class="ds-icon ds-icon-book quick-tool-icon"></view>

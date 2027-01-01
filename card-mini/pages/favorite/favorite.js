@@ -4,13 +4,15 @@ const {
   getSubjectList,
   updateFavoriteRemark,
   createDeckFromFavorites,
-  exportFavorites
+  exportFavorites,
+  getLearnerTodayQuestionSummary
 } = require('../../utils/request')
 
 Page({
   data: {
     loading: true,
     list: [],
+    favQuestionCount: 0,
     subjects: [],
     subjectId: null,
     pageNum: 1,
@@ -30,6 +32,9 @@ Page({
     this.setData({ isLoggedIn: true }, () => {
       this.fetchSubjects()
       this.fetchList()
+      getLearnerTodayQuestionSummary().then((res) => {
+        if (res && res.data) this.setData({ favQuestionCount: res.data.totalFavoritedCount || 0 })
+      }).catch(() => {})
     })
   },
 
@@ -190,5 +195,9 @@ Page({
         if (res.confirm) wx.switchTab({ url: '/pages/profile/profile' })
       }
     })
+  },
+
+  goFavoriteQuestions() {
+    wx.navigateTo({ url: '/pages/question-bank/question-bank?userFilter=FAVORITED' })
   }
 })

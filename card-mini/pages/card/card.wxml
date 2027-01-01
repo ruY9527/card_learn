@@ -8,6 +8,9 @@
     </view>
     <text class="topbar-title">{{subjectName || '知识点学习'}}</text>
     <view class="topbar-actions">
+      <view class="topbar-action theme-toggle-pill" catchtap="cycleCardTheme">
+        <text>配色</text>
+      </view>
       <view class="topbar-action" catchtap="toggleFav">
         <view class="ds-icon {{isFavorited ? 'ds-icon-star-on' : 'ds-icon-star'}} topbar-action-icon"></view>
       </view>
@@ -54,7 +57,7 @@
       <view class="stack-layer layer-1"></view>
 
       <!-- 翻转卡主体 -->
-      <view class="flip-card {{isFlipped ? 'flipped' : ''}}" bindtap="toggleFlip">
+      <view class="flip-card card-theme-{{cardTheme}} {{isFlipped ? 'flipped' : ''}}" bindtap="toggleFlip">
 
         <!-- ---------- 正面 ---------- -->
         <view class="face face-front">
@@ -79,6 +82,16 @@
                 clozeMode="{{currentCard.cardType === 'CLOZE'}}"
                 revealed="{{clozeRevealed}}"
               ></markdown-render>
+              <view class="q-note-bridge" wx:if="{{questionNotes.length > 0}}" catchtap="noop">
+                <view class="resource-box-head">
+                  <text class="resource-box-title">关联真题解题心得（{{questionNotes.length}}）</text>
+                  <text class="resource-box-tip" catchtap="goCardQuestions">去练题</text>
+                </view>
+                <view class="q-note-row" wx:for="{{questionNotes}}" wx:key="questionId">
+                  <text class="q-note-badge">{{item.sourceBadge}}</text>
+                  <text class="q-note-text">{{item.personalNote}}</text>
+                </view>
+              </view>
             </view>
           </scroll-view>
 
@@ -92,6 +105,13 @@
             <view class="flip-cue">
               <view class="ds-icon ds-icon-flip flip-cue-icon"></view>
               <text class="flip-cue-text">轻触卡片翻转看答案</text>
+            </view>
+            <view
+              class="exam-heat-pill"
+              wx:if="{{cardQuestionSummary && cardQuestionSummary.totalCount > 0}}"
+              catchtap="goCardQuestions"
+            >
+              <text>练题 ({{cardQuestionSummary.totalCount}})</text>
             </view>
           </view>
         </view>
@@ -136,6 +156,16 @@
                   <text class="resource-row-summary" wx:if="{{item.extractedSummary}}">{{item.extractedSummary}}</text>
                 </view>
               </view>
+              <view class="q-note-bridge" wx:if="{{questionNotes.length > 0}}" catchtap="noop">
+                <view class="resource-box-head">
+                  <text class="resource-box-title">关联真题解题心得（{{questionNotes.length}}）</text>
+                  <text class="resource-box-tip" catchtap="goCardQuestions">去练题</text>
+                </view>
+                <view class="q-note-row" wx:for="{{questionNotes}}" wx:key="questionId">
+                  <text class="q-note-badge">{{item.sourceBadge}}</text>
+                  <text class="q-note-text">{{item.personalNote}}</text>
+                </view>
+              </view>
             </view>
           </scroll-view>
 
@@ -151,6 +181,15 @@
           </view>
         </view>
       </view>
+    </view>
+  </view>
+
+  <!-- ============ 掌握后 1 题验真提示条（v7.4） ============ -->
+  <view class="verify-banner" wx:if="{{verifyBannerCardId}}">
+    <text class="verify-text">刚掌握卡片关联 {{verifyBannerCount}} 道真题，顺手 1 题验真？</text>
+    <view class="verify-actions">
+      <text class="verify-go" data-card-id="{{verifyBannerCardId}}" bindtap="goCardQuestions">去验真</text>
+      <text class="verify-close" bindtap="dismissVerifyBanner">关闭</text>
     </view>
   </view>
 

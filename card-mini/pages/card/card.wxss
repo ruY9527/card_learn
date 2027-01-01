@@ -1351,3 +1351,89 @@
   color: #6B7280;
   line-height: 1.45;
 }
+
+/* ==================== v7.4 卡片主题 + 题卡联动闭环样式 ==================== */
+.theme-toggle-pill {
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: #eef2ff;
+  color: #4f63f0;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.exam-heat-pill {
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.card-theme-paper .face { background: #fdfbf7 !important; }
+.card-theme-mint .face { background: #f2fbf7 !important; }
+.card-theme-sky .face { background: #f2f8ff !important; }
+.card-theme-night .face { background: #1e293b !important; color: #f8fafc !important; }
+
+.q-note-bridge {
+  margin-top: 20rpx;
+  padding: 16rpx;
+  border-radius: 14rpx;
+  background: #fefce8;
+  border: 1rpx solid #fde68a;
+}
+
+.q-note-row {
+  margin-top: 10rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.q-note-badge {
+  font-size: 20rpx;
+  color: #b45309;
+  font-weight: 600;
+}
+
+.q-note-text {
+  font-size: 24rpx;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.verify-banner {
+  margin: 12rpx 28rpx 0;
+  padding: 14rpx 20rpx;
+  border-radius: 14rpx;
+  background: #fffbeb;
+  border: 1rpx solid #fcd34d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.verify-text {
+  font-size: 23rpx;
+  color: #92400e;
+  flex: 1;
+}
+
+.verify-actions {
+  display: flex;
+  gap: 16rpx;
+  flex-shrink: 0;
+}
+
+.verify-go {
+  font-size: 23rpx;
+  color: #4f63f0;
+  font-weight: 700;
+}
+
+.verify-close {
+  font-size: 23rpx;
+  color: #94a3b8;
+}

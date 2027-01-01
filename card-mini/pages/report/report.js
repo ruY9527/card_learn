@@ -1,9 +1,10 @@
-const { getLearningReport, getWeakPoints } = require('../../utils/request')
+const { getLearningReport, getWeakPoints, getLearnerTodayQuestionSummary } = require('../../utils/request')
 
 Page({
   data: {
     period: 'week',
     summary: {},
+    questionSummary: {},
     weakPoints: []
   },
 
@@ -14,13 +15,19 @@ Page({
   loadReport() {
     Promise.all([
       getLearningReport(this.data.period).catch(() => ({ data: {} })),
-      getWeakPoints({ pageNum: 1, pageSize: 30 }).catch(() => ({ data: [] }))
-    ]).then(([repRes, weakRes]) => {
+      getWeakPoints({ pageNum: 1, pageSize: 30 }).catch(() => ({ data: [] })),
+      getLearnerTodayQuestionSummary().catch(() => ({ data: {} }))
+    ]).then(([repRes, weakRes, qRes]) => {
       this.setData({
         summary: repRes.data || {},
-        weakPoints: weakRes.data?.records || weakRes.data || []
+        weakPoints: (weakRes.data && weakRes.data.records) || weakRes.data || [],
+        questionSummary: (qRes && qRes.data) || {}
       })
     })
+  },
+
+  goWrongQuestions() {
+    wx.navigateTo({ url: '/pages/question-bank/question-bank?userFilter=WRONG' })
   },
 
   switchPeriod(e) {
