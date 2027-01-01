@@ -9,6 +9,8 @@ struct ChapterTreeView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var quizChapter: ChapterTreeVO?
+    @State private var drillChapter: ChapterTreeVO?
+    @State private var questionSummaryByChapter: [Int: ChapterQuestionSummaryVO] = [:]
 
     var body: some View {
         ScrollView {
@@ -69,6 +71,9 @@ struct ChapterTreeView: View {
         .navigationDestination(item: $quizChapter) { chapter in
             QuizView(presetSubjectId: chapter.subjectId, presetChapterId: chapter.chapterId)
         }
+        .navigationDestination(item: $drillChapter) { chapter in
+            QuestionBankView(presetSubjectId: chapter.subjectId, presetChapterId: chapter.chapterId)
+        }
         .task {
             await loadSubjects()
         }
@@ -97,14 +102,24 @@ struct ChapterTreeView: View {
                     foregroundColor: AppColor.primary
                 )
 
-                HStack {
-                    if let desc = node.description, !desc.isEmpty {
+                HStack(spacing: 12) {
+                    if let qs = questionSummaryByChapter[node.chapterId], (qs.totalCount ?? 0) > 0 {
+                        Text("题库 \(qs.totalCount ?? 0) 题 · 真题 \(qs.realExamCount ?? 0) · 正确率 \(qs.accuracyRate ?? 0)%")
+                            .font(.system(size: 11))
+                            .foregroundColor(AppColor.info)
+                    } else if let desc = node.description, !desc.isEmpty {
                         Text(desc)
                             .font(.system(size: 11))
                             .foregroundColor(AppColor.textSecondary)
                             .lineLimit(1)
                     }
                     Spacer()
+                    Button("本章刷题") {
+                        drillChapter = node
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(AppColor.success)
+
                     Button("章节快测") {
                         quizChapter = node
                     }
@@ -145,6 +160,15 @@ struct ChapterTreeView: View {
         errorMessage = nil
         do {
             tree = try await DeepStudyApiService.shared.chapterTree(subjectId: subjectId, token: appState.token)
+            if let summaries = try? await QuestionAndV7ApiService.shared.getChapterQuestionSummaries(subjectId: subjectId, token: appState.token) {
+                var map: [Int: ChapterQuestionSummaryVO] = [:]
+                for s in summaries {
+                    map[s.chapterId] = s
+                }
+                questionSummaryByChapter = map
+            } else {
+                questionSummaryByChapter = [:]
+            }
         } catch {
             errorMessage = error.localizedDescription
         }

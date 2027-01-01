@@ -80,6 +80,10 @@
 		A0000056 /* AudioPlaylistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000056; };
 		A0000057 /* OfflineSyncAndBackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000057; };
 		A0000058 /* SmartReviewAndFsrsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000058; };
+		A0000059 /* QuestionBankModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000059; };
+		A000005A /* QuestionAndV7ApiService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000005A; };
+		A000005B /* QuestionBankView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000005B; };
+		A000005C /* AiDiscussionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000005C; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -157,6 +161,10 @@
 		B0000056 /* AudioPlaylistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlaylistView.swift; sourceTree = "<group>"; };
 		B0000057 /* OfflineSyncAndBackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSyncAndBackupView.swift; sourceTree = "<group>"; };
 		B0000058 /* SmartReviewAndFsrsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartReviewAndFsrsView.swift; sourceTree = "<group>"; };
+		B0000059 /* QuestionBankModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionBankModels.swift; sourceTree = "<group>"; };
+		B000005A /* QuestionAndV7ApiService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionAndV7ApiService.swift; sourceTree = "<group>"; };
+		B000005B /* QuestionBankView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionBankView.swift; sourceTree = "<group>"; };
+		B000005C /* AiDiscussionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiDiscussionView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -207,6 +215,7 @@
 				B0000018 /* DateUtils.swift */,
 				B0000047 /* DeepStudyModels.swift */,
 				B0000049 /* OfflineSyncModels.swift */,
+				B0000059 /* QuestionBankModels.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -232,6 +241,7 @@
 				B0000044 /* AiCompanionApiService.swift */,
 				B0000046 /* DeepStudyApiService.swift */,
 				B000004A /* OfflineSyncService.swift */,
+				B000005A /* QuestionAndV7ApiService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -284,6 +294,8 @@
 				B0000056 /* AudioPlaylistView.swift */,
 				B0000057 /* OfflineSyncAndBackupView.swift */,
 				B0000058 /* SmartReviewAndFsrsView.swift */,
+				B000005B /* QuestionBankView.swift */,
+				B000005C /* AiDiscussionView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -447,6 +459,10 @@
 				A0000056 /* AudioPlaylistView.swift in Sources */,
 				A0000057 /* OfflineSyncAndBackupView.swift in Sources */,
 				A0000058 /* SmartReviewAndFsrsView.swift in Sources */,
+				A0000059 /* QuestionBankModels.swift in Sources */,
+				A000005A /* QuestionAndV7ApiService.swift in Sources */,
+				A000005B /* QuestionBankView.swift in Sources */,
+				A000005C /* AiDiscussionView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -26,6 +26,10 @@ struct CardDetailView: View {
     // FSRS 实时记忆保留率与四档间隔预览（v2.7）
     @State private var fsrsPreview: V2FsrsCardPreviewVO?
 
+    // v7.2 - v7.4 双向题卡闭环：真题考频徽章与关联真题验真
+    @State private var cardExamMeta: CardExamMetaVO?
+    @State private var showLinkedQuestions: Bool = false
+
     private let apiService = LearningApiService.shared
 
     private var currentCard: Card? {
@@ -90,25 +94,45 @@ struct CardDetailView: View {
             )
 
             if let card = currentCard {
-                // FSRS 实时记忆保留率标签
-                if let preview = fsrsPreview {
-                    HStack(spacing: 6) {
-                        Image(systemName: "brain.head.profile")
-                        Text("记忆保留率 \(formatPercent(preview.currentRetrievabilityPercent))")
-                        if let algo = preview.schedulerAlgorithm {
-                            Text(algo)
+                // FSRS 实时记忆保留率标签 + v7.3/v7.4 真题考频徽章
+                HStack(spacing: 8) {
+                    if let preview = fsrsPreview {
+                        HStack(spacing: 5) {
+                            Image(systemName: "brain.head.profile")
+                            Text("保留率 \(formatPercent(preview.currentRetrievabilityPercent))")
+                            if let algo = preview.schedulerAlgorithm {
+                                Text(algo)
+                            }
                         }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(AppColor.primary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(AppColor.primarySoft)
+                        .clipShape(Capsule())
                     }
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(AppColor.primary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(AppColor.primarySoft)
-                    .clipShape(Capsule())
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, AppSpacing.lg)
-                    .padding(.top, AppSpacing.sm)
+
+                    if let meta = cardExamMeta, (meta.totalCount ?? 0) > 0 {
+                        Button {
+                            showLinkedQuestions = true
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "flame.fill")
+                                Text("关联 \(meta.totalCount ?? 0) 题" + ((meta.realExamCount ?? 0) > 0 ? " · 真题 \(meta.realExamCount ?? 0)" : ""))
+                            }
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(AppColor.warning)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(AppColor.warningLight)
+                            .clipShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Spacer()
                 }
+                .padding(.horizontal, AppSpacing.lg)
+                .padding(.top, AppSpacing.sm)
 
                 // 统一 3D 翻转卡片
                 UnifiedFlashcardView(
@@ -209,6 +233,11 @@ struct CardDetailView: View {
                 FeedbackView(cardId: card.cardId, cardContent: card.frontContent)
             }
         }
+        .navigationDestination(isPresented: $showLinkedQuestions) {
+            if let card = currentCard {
+                QuestionBankView(presetSubjectId: card.subjectId, presetCardId: card.cardId)
+            }
+        }
         .sheet(isPresented: $showComments) {
             if let card = currentCard {
                 // 游客不传 userId=0：未登录时传 nil，避免后端把 0 当作真实用户查询
@@ -233,13 +262,16 @@ struct CardDetailView: View {
             fetchCommentCount()
             loadAiQuota()
             loadFsrsPreview()
+            loadCardExamMeta()
         }
         .onChange(of: currentCardIndex) { _ in
             commentCount = 0
             showAiSheet = false
             fsrsPreview = nil
+            cardExamMeta = nil
             fetchCommentCount()
             loadFsrsPreview()
+            loadCardExamMeta()
         }
         .alert("提交失败", isPresented: $showError) {
             Button("确定", role: .cancel) {}
@@ -251,6 +283,22 @@ struct CardDetailView: View {
     private func formatPercent(_ value: Double?) -> String {
         guard let value = value else { return "0%" }
         return String(format: "%.1f%%", value)
+    }
+
+    private func loadCardExamMeta() {
+        guard let card = currentCard else { return }
+        let cardId = card.cardId
+        let token = appState.token
+        Task {
+            if let map = try? await QuestionAndV7ApiService.shared.getCardExamMeta(cardIds: [cardId], token: token),
+               let meta = map[String(cardId)] {
+                await MainActor.run {
+                    if currentCard?.cardId == cardId {
+                        cardExamMeta = meta
+                    }
+                }
+            }
+        }
     }
 
     private func loadFsrsPreview() {

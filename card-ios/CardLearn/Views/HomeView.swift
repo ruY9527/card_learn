@@ -31,6 +31,8 @@ struct HomeView: View {
     @State private var showBriefing: Bool = false
     @State private var showGraph: Bool = false
     @State private var showAudio: Bool = false
+    @State private var showQuestionBank: Bool = false
+    @State private var showAiDiscussion: Bool = false
 
     private let apiService = CardApiService.shared
 
@@ -150,6 +152,10 @@ struct HomeView: View {
                                 showQuiz = true
                             }
                             Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "checklist", iconColor: AppColor.primary, title: "统一题库刷题", subtitle: "历年真题 · 假会预警 · 双向溯源") {
+                                showQuestionBank = true
+                            }
+                            Divider().padding(.leading, 58)
                             AppMenuRow(icon: "doc.text.fill", title: "真题模考", subtitle: "限时答题 · 断点续考 · 错题回流") {
                                 showExam = true
                             }
@@ -180,6 +186,10 @@ struct HomeView: View {
                         VStack(spacing: 0) {
                             AppMenuRow(icon: "bubble.left.and.text.bubble.right.fill", iconColor: AppColor.primary, title: "AI 私教", subtitle: "多轮追问与知识引用解答") {
                                 showTutor = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "person.2.wave.2.fill", iconColor: AppColor.info, title: "AI 圆桌与擂台", subtitle: "多模型辩论 · 共识总结 · 并排对比") {
+                                showAiDiscussion = true
                             }
                             Divider().padding(.leading, 58)
                             AppMenuRow(icon: "flame.fill", iconColor: AppColor.error, title: "考前冲刺", subtitle: "高危遗忘预测与速查讲义") {
@@ -306,6 +316,12 @@ struct HomeView: View {
             }
             .navigationDestination(isPresented: $showAudio) {
                 AudioPlaylistView()
+            }
+            .navigationDestination(isPresented: $showQuestionBank) {
+                QuestionBankView()
+            }
+            .navigationDestination(isPresented: $showAiDiscussion) {
+                AiDiscussionView()
             }
         }
         .onAppear {

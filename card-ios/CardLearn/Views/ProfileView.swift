@@ -20,6 +20,8 @@ struct ProfileView: View {
     @State private var showOfflineBackup: Bool = false
     @State private var showTutor: Bool = false
     @State private var showFocusTimer: Bool = false
+    @State private var showQuestionBank: Bool = false
+    @State private var showAiDiscussion: Bool = false
     @State private var showDeleteAlert: Bool = false
     @State private var deletePassword: String = ""
     // 注销失败错误提示
@@ -58,6 +60,10 @@ struct ProfileView: View {
                                 if appState.isLoggedIn { showExam = true } else { showLoginModal = true }
                             }
                             Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "checklist", iconColor: AppColor.primary, title: "统一题库刷题", subtitle: "真题考频 · 假会预警 · 错因归类") {
+                                if appState.isLoggedIn { showQuestionBank = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
                             AppMenuRow(icon: "square.stack.3d.up", title: "卡组广场", subtitle: "共享卡组与自习室打卡") {
                                 if appState.isLoggedIn { showPlaza = true } else { showLoginModal = true }
                             }
@@ -76,6 +82,10 @@ struct ProfileView: View {
                             Divider().padding(.leading, 58)
                             AppMenuRow(icon: "bubble.left.and.text.bubble.right.fill", iconColor: AppColor.primary, title: "AI 私教", subtitle: "多轮深度答疑") {
                                 if appState.isLoggedIn { showTutor = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "person.2.wave.2.fill", iconColor: AppColor.info, title: "AI 圆桌与擂台", subtitle: "多模型圆桌辩论与擂台对比") {
+                                if appState.isLoggedIn { showAiDiscussion = true } else { showLoginModal = true }
                             }
                             Divider().padding(.leading, 58)
                             AppMenuRow(icon: "stopwatch.fill", iconColor: AppColor.success, title: "番茄专注", subtitle: "沉浸学习计时") {
@@ -196,6 +206,12 @@ struct ProfileView: View {
             }
             .navigationDestination(isPresented: $showFocusTimer) {
                 FocusTimerView()
+            }
+            .navigationDestination(isPresented: $showQuestionBank) {
+                QuestionBankView()
+            }
+            .navigationDestination(isPresented: $showAiDiscussion) {
+                AiDiscussionView()
             }
             .sheet(isPresented: $showLoginModal) {
                 LoginModal(onSuccess: {
