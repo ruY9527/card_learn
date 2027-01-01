@@ -66,6 +66,20 @@
 		A0000048 /* FsrsAlgorithm.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000048; };
 		A0000049 /* OfflineSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000049; };
 		A000004A /* OfflineSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000004A; };
+		A000004B /* WrongBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000004B; };
+		A000004C /* FavoriteListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000004C; };
+		A000004D /* DeckManageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000004D; };
+		A000004E /* ChapterTreeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000004E; };
+		A000004F /* QuizView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B000004F; };
+		A0000050 /* TutorChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000050; };
+		A0000051 /* SprintRiskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000051; };
+		A0000052 /* FocusTimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000052; };
+		A0000053 /* UnifiedSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000053; };
+		A0000054 /* BriefingAndReadinessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000054; };
+		A0000055 /* KnowledgeGraphView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000055; };
+		A0000056 /* AudioPlaylistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000056; };
+		A0000057 /* OfflineSyncAndBackupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000057; };
+		A0000058 /* SmartReviewAndFsrsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000058; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -129,6 +143,20 @@
 		B0000048 /* FsrsAlgorithm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FsrsAlgorithm.swift; sourceTree = "<group>"; };
 		B0000049 /* OfflineSyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSyncModels.swift; sourceTree = "<group>"; };
 		B000004A /* OfflineSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSyncService.swift; sourceTree = "<group>"; };
+		B000004B /* WrongBookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WrongBookView.swift; sourceTree = "<group>"; };
+		B000004C /* FavoriteListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteListView.swift; sourceTree = "<group>"; };
+		B000004D /* DeckManageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckManageView.swift; sourceTree = "<group>"; };
+		B000004E /* ChapterTreeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterTreeView.swift; sourceTree = "<group>"; };
+		B000004F /* QuizView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizView.swift; sourceTree = "<group>"; };
+		B0000050 /* TutorChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorChatView.swift; sourceTree = "<group>"; };
+		B0000051 /* SprintRiskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SprintRiskView.swift; sourceTree = "<group>"; };
+		B0000052 /* FocusTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimerView.swift; sourceTree = "<group>"; };
+		B0000053 /* UnifiedSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnifiedSearchView.swift; sourceTree = "<group>"; };
+		B0000054 /* BriefingAndReadinessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BriefingAndReadinessView.swift; sourceTree = "<group>"; };
+		B0000055 /* KnowledgeGraphView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KnowledgeGraphView.swift; sourceTree = "<group>"; };
+		B0000056 /* AudioPlaylistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlaylistView.swift; sourceTree = "<group>"; };
+		B0000057 /* OfflineSyncAndBackupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineSyncAndBackupView.swift; sourceTree = "<group>"; };
+		B0000058 /* SmartReviewAndFsrsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartReviewAndFsrsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -242,6 +270,20 @@
 				B0000042 /* ExamView.swift */,
 				B0000043 /* PlazaView.swift */,
 				B0000045 /* AiCompanionSheetView.swift */,
+				B000004B /* WrongBookView.swift */,
+				B000004C /* FavoriteListView.swift */,
+				B000004D /* DeckManageView.swift */,
+				B000004E /* ChapterTreeView.swift */,
+				B000004F /* QuizView.swift */,
+				B0000050 /* TutorChatView.swift */,
+				B0000051 /* SprintRiskView.swift */,
+				B0000052 /* FocusTimerView.swift */,
+				B0000053 /* UnifiedSearchView.swift */,
+				B0000054 /* BriefingAndReadinessView.swift */,
+				B0000055 /* KnowledgeGraphView.swift */,
+				B0000056 /* AudioPlaylistView.swift */,
+				B0000057 /* OfflineSyncAndBackupView.swift */,
+				B0000058 /* SmartReviewAndFsrsView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -391,6 +433,20 @@
 				A0000048 /* FsrsAlgorithm.swift in Sources */,
 				A0000049 /* OfflineSyncModels.swift in Sources */,
 				A000004A /* OfflineSyncService.swift in Sources */,
+				A000004B /* WrongBookView.swift in Sources */,
+				A000004C /* FavoriteListView.swift in Sources */,
+				A000004D /* DeckManageView.swift in Sources */,
+				A000004E /* ChapterTreeView.swift in Sources */,
+				A000004F /* QuizView.swift in Sources */,
+				A0000050 /* TutorChatView.swift in Sources */,
+				A0000051 /* SprintRiskView.swift in Sources */,
+				A0000052 /* FocusTimerView.swift in Sources */,
+				A0000053 /* UnifiedSearchView.swift in Sources */,
+				A0000054 /* BriefingAndReadinessView.swift in Sources */,
+				A0000055 /* KnowledgeGraphView.swift in Sources */,
+				A0000056 /* AudioPlaylistView.swift in Sources */,
+				A0000057 /* OfflineSyncAndBackupView.swift in Sources */,
+				A0000058 /* SmartReviewAndFsrsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

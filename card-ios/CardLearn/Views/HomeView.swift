@@ -19,6 +19,18 @@ struct HomeView: View {
     @State private var showRoadmap: Bool = false
     @State private var showExam: Bool = false
     @State private var showPlaza: Bool = false
+    @State private var showWrongBook: Bool = false
+    @State private var showFavorites: Bool = false
+    @State private var showDecks: Bool = false
+    @State private var showChapters: Bool = false
+    @State private var showQuiz: Bool = false
+    @State private var showTutor: Bool = false
+    @State private var showSprintRisk: Bool = false
+    @State private var showFocusTimer: Bool = false
+    @State private var showSearch: Bool = false
+    @State private var showBriefing: Bool = false
+    @State private var showGraph: Bool = false
+    @State private var showAudio: Bool = false
 
     private let apiService = CardApiService.shared
 
@@ -118,20 +130,72 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, AppSpacing.lg)
 
-                    // v2.7 备考工具入口
+                    // v2.7+ 备考工具入口（全端对齐）
                     VStack(alignment: .leading, spacing: AppSpacing.sm) {
-                        AppSectionHeader(title: "备考工具", subtitle: "路线 · 真题 · 广场")
+                        AppSectionHeader(title: "备考工具", subtitle: "路线 · 刷题 · 错题 · 广场")
                         VStack(spacing: 0) {
+                            AppMenuRow(icon: "sun.max.fill", iconColor: AppColor.warning, title: "今日晨报与诊断", subtitle: "备考就绪度 · 阶段战报 · 智能筛卡") {
+                                showBriefing = true
+                            }
+                            Divider().padding(.leading, 58)
                             AppMenuRow(icon: "calendar.badge.clock", title: "备考路线图", subtitle: "今日任务与周里程碑") {
                                 showRoadmap = true
                             }
                             Divider().padding(.leading, 58)
-                            AppMenuRow(icon: "doc.text.fill", title: "真题模考", subtitle: "限时答题与诊断报告") {
+                            AppMenuRow(icon: "list.bullet.indent", iconColor: AppColor.info, title: "章节学习", subtitle: "按章掌握度与章节快测") {
+                                showChapters = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "timer", iconColor: AppColor.success, title: "冲刺快测", subtitle: "薄弱优先 · 章节专项 · 诊断报告") {
+                                showQuiz = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "doc.text.fill", title: "真题模考", subtitle: "限时答题 · 断点续考 · 错题回流") {
                                 showExam = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "xmark.circle.fill", iconColor: AppColor.error, title: "错题本", subtitle: "连错排序 · 批量移出 · 周报导出") {
+                                showWrongBook = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "star.fill", iconColor: AppColor.gold, title: "我的收藏", subtitle: "重点备注 · 打包专项卡组") {
+                                showFavorites = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "rectangle.stack.badge.plus", iconColor: AppColor.primary, title: "自定义卡组", subtitle: "创建管理 · 分享码克隆 · 导入导出") {
+                                showDecks = true
                             }
                             Divider().padding(.leading, 58)
                             AppMenuRow(icon: "square.stack.3d.up", title: "卡组广场", subtitle: "共享卡组与研友自习室") {
                                 showPlaza = true
+                            }
+                        }
+                        .appCardStyle(radius: AppRadius.lg, padding: 0)
+                    }
+                    .padding(.horizontal, AppSpacing.lg)
+
+                    // AI 与效率进阶工具
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        AppSectionHeader(title: "AI 与效率工具", subtitle: "私教 · 冲刺 · 图谱 · 听背")
+                        VStack(spacing: 0) {
+                            AppMenuRow(icon: "bubble.left.and.text.bubble.right.fill", iconColor: AppColor.primary, title: "AI 私教", subtitle: "多轮追问与知识引用解答") {
+                                showTutor = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "flame.fill", iconColor: AppColor.error, title: "考前冲刺", subtitle: "高危遗忘预测与速查讲义") {
+                                showSprintRisk = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "stopwatch.fill", iconColor: AppColor.success, title: "番茄专注", subtitle: "沉浸计时与专注经验奖励") {
+                                showFocusTimer = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "headphones", iconColor: AppColor.info, title: "语音听背", subtitle: "待复习卡片随身朗读") {
+                                showAudio = true
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "point.3.connected.trianglepath.dotted", iconColor: AppColor.warning, title: "知识图谱", subtitle: "知识点关联与语义向量") {
+                                showGraph = true
                             }
                         }
                         .appCardStyle(radius: AppRadius.lg, padding: 0)
@@ -170,6 +234,15 @@ struct HomeView: View {
             .background(AppColor.pageBackground)
             .navigationTitle("408 卡片")
             .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        showSearch = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                }
+            }
             .refreshable {
                 // 等待刷新真正完成后再结束下拉动画
                 await refreshData()
@@ -197,6 +270,42 @@ struct HomeView: View {
             }
             .navigationDestination(isPresented: $showPlaza) {
                 PlazaView()
+            }
+            .navigationDestination(isPresented: $showWrongBook) {
+                WrongBookView()
+            }
+            .navigationDestination(isPresented: $showFavorites) {
+                FavoriteListView()
+            }
+            .navigationDestination(isPresented: $showDecks) {
+                DeckManageView()
+            }
+            .navigationDestination(isPresented: $showChapters) {
+                ChapterTreeView()
+            }
+            .navigationDestination(isPresented: $showQuiz) {
+                QuizView()
+            }
+            .navigationDestination(isPresented: $showTutor) {
+                TutorChatView()
+            }
+            .navigationDestination(isPresented: $showSprintRisk) {
+                SprintRiskView()
+            }
+            .navigationDestination(isPresented: $showFocusTimer) {
+                FocusTimerView()
+            }
+            .navigationDestination(isPresented: $showSearch) {
+                UnifiedSearchView()
+            }
+            .navigationDestination(isPresented: $showBriefing) {
+                BriefingAndReadinessView()
+            }
+            .navigationDestination(isPresented: $showGraph) {
+                KnowledgeGraphView()
+            }
+            .navigationDestination(isPresented: $showAudio) {
+                AudioPlaylistView()
             }
         }
         .onAppear {

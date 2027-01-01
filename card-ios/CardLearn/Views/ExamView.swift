@@ -5,6 +5,8 @@ struct ExamView: View {
     @EnvironmentObject var appState: AppState
 
     @State private var papers: [V2ExamPaperVO] = []
+    @State private var inProgress: [V2ExamAttemptSummaryVO] = []
+    @State private var history: [V2ExamAttemptSummaryVO] = []
     @State private var session: V2ExamStartVO?
     @State private var report: V2ExamReportVO?
     @State private var answers: [Int: String] = [:]
@@ -50,6 +52,32 @@ struct ExamView: View {
 
     private var listSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.sm) {
+            if !inProgress.isEmpty {
+                AppSectionHeader(title: "未完成的模考", subtitle: "支持断点续考")
+                ForEach(inProgress, id: \.attemptId) { item in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(item.paperTitle ?? "未命名试卷")
+                            .font(.system(size: 14, weight: .semibold))
+                        Text("已用时 \(item.spentSeconds ?? 0) 秒 · 开始于 \(item.startedAt ?? "--")")
+                            .font(.system(size: 11))
+                            .foregroundColor(AppColor.textSecondary)
+                        HStack(spacing: 10) {
+                            Button("继续答题") {
+                                Task { await resumeAttempt(attemptId: item.attemptId) }
+                            }
+                            .buttonStyle(CompactActionButtonStyle(tint: AppColor.primary))
+
+                            Button("放弃") {
+                                Task { await discardAttempt(attemptId: item.attemptId) }
+                            }
+                            .buttonStyle(CompactActionButtonStyle(tint: AppColor.error))
+                        }
+                    }
+                    .appCardStyle(radius: AppRadius.md, padding: AppSpacing.md)
+                    .padding(.horizontal, AppSpacing.lg)
+                }
+            }
+
             AppSectionHeader(title: "已发布试卷", subtitle: "限时答题 · 自动判分 · 错题回流")
             if papers.isEmpty && !isLoading {
                 AppEmptyStateView(icon: "doc.text", title: "暂无已发布真题试卷")
@@ -81,6 +109,27 @@ struct ExamView: View {
                         .buttonStyle(.plain)
                     }
                     .appCardStyle(radius: AppRadius.lg, padding: AppSpacing.md)
+                    .padding(.horizontal, AppSpacing.lg)
+                }
+            }
+
+            if !history.isEmpty {
+                AppSectionHeader(title: "模考历史", subtitle: "\(history.count) 次")
+                ForEach(history, id: \.attemptId) { item in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.paperTitle ?? "试卷")
+                                .font(.system(size: 13, weight: .medium))
+                            Text(item.submittedAt ?? item.startedAt ?? "")
+                                .font(.system(size: 11))
+                                .foregroundColor(AppColor.textSecondary)
+                        }
+                        Spacer()
+                        Text("\(formatScore(item.obtainedScore))/\(formatScore(item.totalScore))")
+                            .font(.system(size: 13, weight: .bold, design: .rounded))
+                            .foregroundColor(AppColor.primary)
+                    }
+                    .appCardStyle(radius: AppRadius.md, padding: AppSpacing.md)
                     .padding(.horizontal, AppSpacing.lg)
                 }
             }
@@ -146,7 +195,7 @@ struct ExamView: View {
                 Text("得分 \(formatScore(report.obtainedScore)) / \(formatScore(report.totalScore))")
                     .font(.system(size: 26, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
-                Text("答对 \(report.correctCount) 题 · 答错 \(report.wrongCount) 题 · 待评简答 \(report.pendingEssayCount) 题")
+                Text("答对 \(report.correctCount ?? 0) 题 · 答错 \(report.wrongCount ?? 0) 题 · 待评简答 \(report.pendingEssayCount ?? 0) 题")
                     .font(.system(size: 12))
                     .foregroundColor(.white.opacity(0.85))
             }
@@ -162,7 +211,7 @@ struct ExamView: View {
                         .font(.system(size: 13))
                         .foregroundColor(AppColor.textPrimary)
                     Spacer()
-                    Text("\(item.correct)/\(item.total) · \(String(format: "%.1f%%", item.accuracyPercent))")
+                    Text("\(item.correct ?? 0)/\(item.total ?? 0) · \(String(format: "%.1f%%", item.accuracyPercent ?? 0))")
                         .font(.system(size: 12))
                         .foregroundColor(AppColor.textSecondary)
                 }
@@ -171,6 +220,20 @@ struct ExamView: View {
             }
 
             VStack(spacing: AppSpacing.sm) {
+                if (report.pendingEssayCount ?? 0) > 0 {
+                    Button {
+                        Task { await gradeEssays(attemptId: report.attemptId) }
+                    } label: {
+                        Text("AI 批改简答题")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background(AppColor.info)
+                            .clipShape(RoundedRectangle(cornerRadius: AppRadius.md, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
                 Button {
                     Task { await convertWrongToCards(attemptId: report.attemptId) }
                 } label: {
@@ -240,10 +303,54 @@ struct ExamView: View {
         errorMessage = nil
         do {
             papers = try await V2ApiService.shared.examPapers(token: appState.token)
+            inProgress = (try? await V2ApiService.shared.listInProgressAttempts(token: appState.token)) ?? []
+            history = (try? await V2ApiService.shared.examHistory(token: appState.token)) ?? []
         } catch {
             errorMessage = error.localizedDescription
         }
         isLoading = false
+    }
+
+    @MainActor
+    private func resumeAttempt(attemptId: Int) async {
+        isLoading = true
+        errorMessage = nil
+        do {
+            let resumed = try await V2ApiService.shared.resumeExamAttempt(attemptId: attemptId, token: appState.token)
+            session = resumed
+            var restored: [Int: String] = [:]
+            for q in resumed.questions {
+                if let ans = q.userAnswer, !ans.isEmpty {
+                    restored[q.questionId] = ans
+                }
+            }
+            answers = restored
+            report = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isLoading = false
+    }
+
+    @MainActor
+    private func discardAttempt(attemptId: Int) async {
+        do {
+            try await V2ApiService.shared.discardExamAttempt(attemptId: attemptId, token: appState.token)
+            inProgress.removeAll { $0.attemptId == attemptId }
+            errorMessage = "已放弃该次模考"
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func gradeEssays(attemptId: Int) async {
+        do {
+            _ = try await V2ApiService.shared.examGradeEssays(attemptId: attemptId, token: appState.token)
+            errorMessage = "简答题 AI 批改已完成"
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     @MainActor
@@ -276,10 +383,10 @@ struct ExamView: View {
     @MainActor
     private func convertWrongToCards(attemptId: Int) async {
         do {
-            let body: [String: Any] = ["syncToScheduler": true]
             _ = try await V2ApiService.shared.examConvertWrongToCards(
                 attemptId: attemptId,
-                body: body,
+                questionIds: nil,
+                syncToScheduler: true,
                 token: appState.token
             )
             errorMessage = "错题已转存并回流复习调度"

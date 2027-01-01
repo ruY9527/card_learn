@@ -13,6 +13,13 @@ struct ProfileView: View {
     @State private var showRoadmap: Bool = false
     @State private var showExam: Bool = false
     @State private var showPlaza: Bool = false
+    @State private var showWrongBook: Bool = false
+    @State private var showFavorites: Bool = false
+    @State private var showDecks: Bool = false
+    @State private var showFsrsSettings: Bool = false
+    @State private var showOfflineBackup: Bool = false
+    @State private var showTutor: Bool = false
+    @State private var showFocusTimer: Bool = false
     @State private var showDeleteAlert: Bool = false
     @State private var deletePassword: String = ""
     // 注销失败错误提示
@@ -53,6 +60,34 @@ struct ProfileView: View {
                             Divider().padding(.leading, 58)
                             AppMenuRow(icon: "square.stack.3d.up", title: "卡组广场", subtitle: "共享卡组与自习室打卡") {
                                 if appState.isLoggedIn { showPlaza = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "xmark.circle.fill", iconColor: AppColor.error, title: "错题本", subtitle: "批量移出 · 打包卡组 · 周报") {
+                                if appState.isLoggedIn { showWrongBook = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "star.fill", iconColor: AppColor.gold, title: "我的收藏", subtitle: "备注管理 · 导出 · 打包") {
+                                if appState.isLoggedIn { showFavorites = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "rectangle.stack.badge.plus", iconColor: AppColor.info, title: "自定义卡组", subtitle: "创建 · 分享码克隆 · 导出") {
+                                if appState.isLoggedIn { showDecks = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "bubble.left.and.text.bubble.right.fill", iconColor: AppColor.primary, title: "AI 私教", subtitle: "多轮深度答疑") {
+                                if appState.isLoggedIn { showTutor = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "stopwatch.fill", iconColor: AppColor.success, title: "番茄专注", subtitle: "沉浸学习计时") {
+                                if appState.isLoggedIn { showFocusTimer = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "brain.head.profile", iconColor: AppColor.warning, title: "FSRS 与智能排期", subtitle: "算法设置 · 迁移 · 校准 · 均衡") {
+                                if appState.isLoggedIn { showFsrsSettings = true } else { showLoginModal = true }
+                            }
+                            Divider().padding(.leading, 58)
+                            AppMenuRow(icon: "icloud.and.arrow.down", iconColor: AppColor.info, title: "离线同步与备份", subtitle: "增量同步包 · 记忆数据备份恢复") {
+                                if appState.isLoggedIn { showOfflineBackup = true } else { showLoginModal = true }
                             }
                         }
                         .appCardStyle(radius: AppRadius.lg, padding: 0)
@@ -140,6 +175,27 @@ struct ProfileView: View {
             }
             .navigationDestination(isPresented: $showPlaza) {
                 PlazaView()
+            }
+            .navigationDestination(isPresented: $showWrongBook) {
+                WrongBookView()
+            }
+            .navigationDestination(isPresented: $showFavorites) {
+                FavoriteListView()
+            }
+            .navigationDestination(isPresented: $showDecks) {
+                DeckManageView()
+            }
+            .navigationDestination(isPresented: $showFsrsSettings) {
+                SmartReviewAndFsrsView()
+            }
+            .navigationDestination(isPresented: $showOfflineBackup) {
+                OfflineSyncAndBackupView()
+            }
+            .navigationDestination(isPresented: $showTutor) {
+                TutorChatView()
+            }
+            .navigationDestination(isPresented: $showFocusTimer) {
+                FocusTimerView()
             }
             .sheet(isPresented: $showLoginModal) {
                 LoginModal(onSuccess: {

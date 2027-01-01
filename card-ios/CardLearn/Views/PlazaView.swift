@@ -5,8 +5,10 @@ struct PlazaView: View {
     @EnvironmentObject var appState: AppState
     @State private var tab: Int = 0
     @State private var decks: [V2PlazaDeckVO] = []
+    @State private var subscriptions: [V2PlazaDeckVO] = []
     @State private var groups: [V2StudyGroupVO] = []
     @State private var ranking: V2GroupRankingVO?
+    @State private var presence: V3GroupPresenceVO?
     @State private var isLoading = false
     @State private var message: String?
 
@@ -106,11 +108,25 @@ struct PlazaView: View {
                                 Text("评分 5")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundColor(AppColor.primary)
-                                    .frame(width: 76, height: 34)
+                                    .frame(width: 68, height: 34)
                                     .background(AppColor.primarySoft)
                                     .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
                             }
                             .buttonStyle(.plain)
+
+                            if deck.subscribed == true && deck.hasUpdate == true {
+                                Button {
+                                    Task { await syncDeck(deckId: deck.deckId) }
+                                } label: {
+                                    Text("同步")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(AppColor.warning)
+                                        .frame(width: 56, height: 34)
+                                        .background(AppColor.warningLight)
+                                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                     }
                     .appCardStyle(radius: AppRadius.lg, padding: AppSpacing.md)
@@ -167,8 +183,20 @@ struct PlazaView: View {
                                     Text("周榜")
                                         .font(.system(size: 12, weight: .semibold))
                                         .foregroundColor(AppColor.primary)
-                                        .frame(width: 68, height: 34)
+                                        .frame(width: 58, height: 34)
                                         .background(AppColor.primarySoft)
+                                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
+                                }
+                                .buttonStyle(.plain)
+
+                                Button {
+                                    Task { await loadPresence(groupId: group.groupId) }
+                                } label: {
+                                    Text("在线")
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(AppColor.info)
+                                        .frame(width: 58, height: 34)
+                                        .background(AppColor.infoLight)
                                         .clipShape(RoundedRectangle(cornerRadius: AppRadius.sm, style: .continuous))
                                 }
                                 .buttonStyle(.plain)
@@ -190,7 +218,7 @@ struct PlazaView: View {
 
                         if let ranking = ranking, ranking.groupId == group.groupId {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("近 7 天打卡榜 · 今日已打卡 \(ranking.todayCheckinCount) 人")
+                                Text("近 7 天打卡榜 · 今日已打卡 \(ranking.todayCheckinCount ?? 0) 人")
                                     .font(.system(size: 11, weight: .semibold))
                                     .foregroundColor(AppColor.textPrimary)
                                 ForEach(ranking.rankings.prefix(5), id: \.rank) { item in
@@ -202,6 +230,32 @@ struct PlazaView: View {
                                         Text("打卡 \(item.checkinDays ?? 0) 天 · \(item.totalCards ?? 0) 张")
                                             .font(.system(size: 11))
                                             .foregroundColor(AppColor.textSecondary)
+                                    }
+                                }
+                            }
+                            .padding(.top, 6)
+                        }
+
+                        if let presence = presence, presence.groupId == group.groupId, let members = presence.members, !members.isEmpty {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("正在专注 · \(presence.focusingCount ?? members.count) 人")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundColor(AppColor.info)
+                                ForEach(Array(members.prefix(5).enumerated()), id: \.offset) { _, m in
+                                    HStack {
+                                        Text(m.nickname ?? "研友 #\(m.userId ?? 0)")
+                                            .font(.system(size: 11))
+                                        Spacer()
+                                        Text("余 \(m.remainingMinutes ?? 0) 分钟 · 加油 \(m.cheerCount ?? 0)")
+                                            .font(.system(size: 10))
+                                            .foregroundColor(AppColor.textSecondary)
+                                        if let uid = m.userId {
+                                            Button("加油") {
+                                                Task { await cheer(groupId: group.groupId, targetUserId: uid) }
+                                            }
+                                            .font(.system(size: 10, weight: .semibold))
+                                            .foregroundColor(AppColor.warning)
+                                        }
                                     }
                                 }
                             }
@@ -271,9 +325,44 @@ struct PlazaView: View {
     @MainActor
     private func checkin(groupId: Int) async {
         do {
-            let body: [String: Any] = ["studiedCards": 20, "note": "已完成今日打卡"]
-            _ = try await V2ApiService.shared.groupCheckin(groupId: groupId, body: body, token: appState.token)
+            _ = try await V2ApiService.shared.groupCheckin(
+                groupId: groupId,
+                studiedCards: 20,
+                note: "已完成今日打卡",
+                token: appState.token
+            )
             message = "今日打卡成功"
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func syncDeck(deckId: Int) async {
+        do {
+            _ = try await V2ApiService.shared.plazaSyncDeck(deckId: deckId, token: appState.token)
+            decks = try await V2ApiService.shared.plazaDecks(token: appState.token)
+            message = "已同步最新卡组内容"
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func loadPresence(groupId: Int) async {
+        do {
+            presence = try await V2ApiService.shared.groupPresence(groupId: groupId, token: appState.token)
+        } catch {
+            message = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func cheer(groupId: Int, targetUserId: Int) async {
+        do {
+            let res = try await V2ApiService.shared.groupCheer(groupId: groupId, targetUserId: targetUserId, token: appState.token)
+            message = res.message ?? "已送出加油！"
+            await loadPresence(groupId: groupId)
         } catch {
             message = error.localizedDescription
         }

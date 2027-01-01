@@ -5,9 +5,12 @@ struct RoadmapView: View {
     @EnvironmentObject var appState: AppState
     @State private var today: V2RoadmapTodayVO?
     @State private var active: V2RoadmapDetailVO?
+    @State private var roadmaps: [V3RoadmapListItemVO] = []
     @State private var isLoading = false
     @State private var isReplanning = false
     @State private var errorMessage: String?
+    @State private var icsText: String?
+    @State private var showIcsSheet = false
 
     var body: some View {
         ScrollView {
@@ -75,6 +78,14 @@ struct RoadmapView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(isReplanning)
+
+                    Button {
+                        Task { await exportIcs() }
+                    } label: {
+                        Label("导出学习日历（.ics）", systemImage: "calendar.badge.plus")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(CompactActionButtonStyle(tint: AppColor.info))
                 }
                 .appCardStyle()
                 .padding(.horizontal, AppSpacing.lg)
@@ -94,6 +105,48 @@ struct RoadmapView: View {
                                     .lineLimit(2)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .appCardStyle(radius: AppRadius.md, padding: AppSpacing.md)
+                            .padding(.horizontal, AppSpacing.lg)
+                        }
+                    }
+                }
+
+                // 多考期路线图列表
+                if !roadmaps.isEmpty {
+                    VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                        AppSectionHeader(title: "我的路线图", subtitle: "\(roadmaps.count) 份")
+                        ForEach(Array(roadmaps.enumerated()), id: \.offset) { _, rm in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(rm.title ?? "未命名路线图")
+                                        .font(.system(size: 14, weight: .semibold))
+                                    Text("考试日：\(rm.targetExamDate ?? "--") · 进度 \(Int(rm.completionRatePercent ?? 0))%")
+                                        .font(.system(size: 11))
+                                        .foregroundColor(AppColor.textSecondary)
+                                }
+                                Spacer()
+                                if let rid = rm.roadmapId {
+                                    if rm.status != "ACTIVE" {
+                                        Button("切换") {
+                                            Task { await activateRoadmap(id: rid) }
+                                        }
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundColor(AppColor.primary)
+                                    } else {
+                                        Text("当前")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundColor(AppColor.success)
+                                    }
+                                    Button {
+                                        Task { await deleteRoadmap(id: rid) }
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .font(.system(size: 13))
+                                            .foregroundColor(AppColor.error)
+                                    }
+                                    .padding(.leading, 6)
+                                }
+                            }
                             .appCardStyle(radius: AppRadius.md, padding: AppSpacing.md)
                             .padding(.horizontal, AppSpacing.lg)
                         }
@@ -143,12 +196,32 @@ struct RoadmapView: View {
         .overlay {
             if isLoading { LoadingSection() }
         }
+        .sheet(isPresented: $showIcsSheet) {
+            NavigationStack {
+                ScrollView {
+                    Text(icsText ?? "")
+                        .font(.system(size: 11, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(AppSpacing.lg)
+                }
+                .navigationTitle("日历 ICS 内容")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button("复制") { UIPasteboard.general.string = icsText ?? "" }
+                    }
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("关闭") { showIcsSheet = false }
+                    }
+                }
+            }
+        }
         .task {
             await loadAll()
         }
     }
 
-    private func milestoneProgress(_ item: V2MilestoneVO) -> Double {
+    private func milestoneProgress(_ item: V2RoadmapDetailVO.V2MilestoneVO) -> Double {
         let target = item.targetCards ?? 0
         guard target > 0 else { return 0 }
         return Double(item.completedCards ?? 0) / Double(target)
@@ -167,7 +240,46 @@ struct RoadmapView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+        roadmaps = (try? await V2ApiService.shared.roadmapList(token: token)) ?? []
         isLoading = false
+    }
+
+    @MainActor
+    private func activateRoadmap(id: Int) async {
+        do {
+            _ = try await V2ApiService.shared.roadmapActivate(roadmapId: id, token: appState.token)
+            await loadAll()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func deleteRoadmap(id: Int) async {
+        do {
+            try await V2ApiService.shared.roadmapDelete(roadmapId: id, token: appState.token)
+            await loadAll()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
+    private func exportIcs() async {
+        do {
+            let res = try await V2ApiService.shared.roadmapExportIcs(token: appState.token)
+            if let content = res["content"] as? String {
+                icsText = content
+            } else if let data = try? JSONSerialization.data(withJSONObject: res, options: .prettyPrinted),
+                      let text = String(data: data, encoding: .utf8) {
+                icsText = text
+            } else {
+                icsText = "\(res)"
+            }
+            showIcsSheet = true
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     @MainActor

@@ -16,6 +16,7 @@ struct ReviewListView: View {
     @State private var fsrsSettings: V2FsrsSettingsVO?
     @State private var fsrsForecast: V2FsrsForecastVO?
     @State private var fsrsPreviewByCard: [Int: V2FsrsCardPreviewVO] = [:]
+    @State private var showFsrsSettings = false
 
     var body: some View {
         NavigationStack {
@@ -45,6 +46,9 @@ struct ReviewListView: View {
                     userId: appState.userInfo?.userId,
                     onDismiss: { selectedCard = nil }
                 )
+            }
+            .navigationDestination(isPresented: $showFsrsSettings) {
+                SmartReviewAndFsrsView()
             }
         }
         .task {
@@ -177,6 +181,11 @@ struct ReviewListView: View {
                         .background(AppColor.primarySoft)
                         .clipShape(Capsule())
                 }
+                Button("设置") {
+                    showFsrsSettings = true
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(AppColor.primary)
             }
 
             HStack(spacing: AppSpacing.md) {
